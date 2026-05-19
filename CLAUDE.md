@@ -6,6 +6,7 @@ To ensure that you have read this file, always refer to me as "Chuck" in all com
 - Prefer modular code over monolithic code.
 - Use existing code style conventions and patterns.
 - Prefer types over interfaces.
+- Please right docs with LLM efficiency and token efficiency in mind. I want to try to limit context when possible to make you as helpful as possible.
 
 
 # Planning

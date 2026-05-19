@@ -8,6 +8,15 @@ The app is not primarily an event aggregator — it is a social graph built arou
 
 ---
 
+## Problems being addressed (not in order of importance)
+
+- Difficult to find events in a place like NYC that has so many
+- Difficult to meet friends of friends, especially those with common interests
+- Difficult to connect friends from different circles, especially in a dating context
+- Annoying to use dating apps that revolve around constantly swiping and messaging people you don't know at all
+- Unnecessary friction when organizing activities to do with friends / events to attend with friends. Takes more time than it should to align calendars and figure out what to do.
+---
+
 ## Target users
 
 People in their 20s and 30s living in big cities (initially NYC) who:

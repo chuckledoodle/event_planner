@@ -1,0 +1,169 @@
+-- ============================================================
+-- event_planner — initial schema
+-- Paste this entire file into the Supabase SQL editor and run.
+-- ============================================================
+
+-- Enums
+create type event_source as enum ('eventbrite', 'user_created');
+create type interest_status as enum ('going', 'interested');
+create type friendship_status as enum ('pending', 'accepted');
+
+-- ============================================================
+-- Tables
+-- ============================================================
+
+-- Mirrors auth.users; auto-populated via trigger below
+create table public.users (
+  id               uuid references auth.users(id) on delete cascade primary key,
+  email            text unique not null,
+  name             text not null,
+  bio              text,
+  profile_photo_url text,
+  created_at       timestamptz default now() not null
+);
+
+create table public.events (
+  id               uuid default gen_random_uuid() primary key,
+  title            text not null,
+  description      text not null,
+  date             timestamptz not null,
+  venue_name       text not null,
+  neighborhood     text not null,
+  cover_image_url  text,
+  external_url     text,
+  source           event_source not null,
+  eventbrite_id    text,
+  created_by       uuid references public.users(id) on delete set null,
+  created_at       timestamptz default now() not null
+);
+
+create table public.event_interests (
+  id         uuid default gen_random_uuid() primary key,
+  user_id    uuid references public.users(id) on delete cascade not null,
+  event_id   uuid references public.events(id) on delete cascade not null,
+  status     interest_status not null,
+  created_at timestamptz default now() not null,
+  unique (user_id, event_id)
+);
+
+create table public.friendships (
+  id           uuid default gen_random_uuid() primary key,
+  requester_id uuid references public.users(id) on delete cascade not null,
+  addressee_id uuid references public.users(id) on delete cascade not null,
+  status       friendship_status not null default 'pending',
+  created_at   timestamptz default now() not null
+);
+
+create table public.fof_allowlist (
+  id              uuid default gen_random_uuid() primary key,
+  granting_user_id uuid references public.users(id) on delete cascade not null,
+  visible_user_id  uuid references public.users(id) on delete cascade not null,
+  created_at       timestamptz default now() not null,
+  unique (granting_user_id, visible_user_id)
+);
+
+-- ============================================================
+-- Indexes
+-- ============================================================
+
+create index on public.events (neighborhood);
+create index on public.events (date);
+create index on public.events (source);
+create index on public.events (eventbrite_id) where eventbrite_id is not null;
+create index on public.event_interests (user_id);
+create index on public.event_interests (event_id);
+create index on public.friendships (requester_id);
+create index on public.friendships (addressee_id);
+create index on public.fof_allowlist (granting_user_id);
+create index on public.fof_allowlist (visible_user_id);
+
+-- ============================================================
+-- Trigger: auto-create public.users row on sign-up
+-- ============================================================
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  insert into public.users (id, email, name)
+  values (
+    new.id,
+    new.email,
+    coalesce(
+      new.raw_user_meta_data->>'full_name',
+      new.raw_user_meta_data->>'name',
+      split_part(new.email, '@', 1)
+    )
+  );
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ============================================================
+-- Row Level Security
+-- ============================================================
+
+alter table public.users enable row level security;
+alter table public.events enable row level security;
+alter table public.event_interests enable row level security;
+alter table public.friendships enable row level security;
+alter table public.fof_allowlist enable row level security;
+
+-- users
+create policy "Authenticated users can read all profiles"
+  on public.users for select
+  using (auth.uid() is not null);
+
+create policy "Users can update their own profile"
+  on public.users for update
+  using (auth.uid() = id);
+
+-- events
+create policy "Authenticated users can read events"
+  on public.events for select
+  using (auth.uid() is not null);
+
+create policy "Users can create events"
+  on public.events for insert
+  with check (auth.uid() = created_by);
+
+create policy "Users can update their own events"
+  on public.events for update
+  using (auth.uid() = created_by);
+
+-- event_interests
+create policy "Authenticated users can read event interests"
+  on public.event_interests for select
+  using (auth.uid() is not null);
+
+create policy "Users can manage their own event interests"
+  on public.event_interests for all
+  using (auth.uid() = user_id);
+
+-- friendships
+create policy "Users can read their own friendships"
+  on public.friendships for select
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+create policy "Users can send friend requests"
+  on public.friendships for insert
+  with check (auth.uid() = requester_id);
+
+create policy "Addressee can accept or decline"
+  on public.friendships for update
+  using (auth.uid() = addressee_id);
+
+-- fof_allowlist
+create policy "Users can read their own fof allowlist entries"
+  on public.fof_allowlist for select
+  using (auth.uid() = granting_user_id or auth.uid() = visible_user_id);
+
+create policy "Users can manage entries they grant"
+  on public.fof_allowlist for all
+  using (auth.uid() = granting_user_id);
