@@ -19,7 +19,7 @@ Header: `Ocp-Apim-Subscription-Key: <key>`
 | `sort` | `DATE` | |
 | `agency` | `nyc_gov` | required for full results |
 | `categoryOperator` | `OR` | required for full results |
-| `page` | `2` | 1-indexed; derived from `pagination.currentPage` |
+| `pageNumber` | `2` | 1-indexed. **`page` is silently ignored** — always use `pageNumber` |
 
 10 results per page max. **Do not use `URLSearchParams` to build the request URL** — it encodes `+` as `%2B`, breaking the date format. Template the URL string directly.
 
@@ -37,7 +37,8 @@ Response includes `pagination.numPages` — loop `page=1..numPages`.
 
 ## Response Shape (fields we use)
 ```
-items[].id           → external_id (number)
+items[].guid         → external_id (UUID, unique per occurrence)
+items[].id           → base event ID (same across recurring sequences, not unique alone)
 items[].name         → title
 items[].desc         → description (contains HTML — strip tags)
 items[].shortDesc    → fallback description

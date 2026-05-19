@@ -2,7 +2,7 @@
   "framework": "nextjs",
   "crons": [
     {
-      "path": "/api/cron/sync-events",
+      "path": "/api/cron/sync-nyc-gov-events",
       "schedule": "0 8 * * *"
     }
   ]

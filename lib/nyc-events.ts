@@ -2,6 +2,8 @@ import type { Event } from '@/types/database'
 
 type NycItem = {
   id: number
+  guid: string
+  sequence: number
   name: string
   desc?: string
   shortDesc?: string
@@ -59,13 +61,14 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
   const startDate = formatApiDate(now, false)
   const endDate = formatApiDate(end, true)
 
+  const seen = new Set<string>()
   const events: EventInsert[] = []
   let page = 1
   let numPages = 1
 
   while (page <= numPages && page <= maxPages) {
     const res = await fetch(
-      `https://api.nyc.gov/calendar/search?startDate=${startDate}&endDate=${endDate}&sort=DATE&agency=nyc_gov&categoryOperator=OR&page=${page}`,
+      `https://api.nyc.gov/calendar/search?startDate=${startDate}&endDate=${endDate}&sort=DATE&agency=nyc_gov&categoryOperator=OR&pageNumber=${page}`,
       {
       headers: { 'Ocp-Apim-Subscription-Key': apiKey },
       cache: 'no-store',
@@ -77,7 +80,8 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
     numPages = data.pagination.numPages
 
     for (const item of data.items) {
-      if (item.canceled) continue
+      if (item.canceled || seen.has(item.guid)) continue
+      seen.add(item.guid)
       const borough = BOROUGH_MAP[item.boroughs?.[0]]
       if (!borough) continue
 
@@ -89,7 +93,7 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
         borough,
         cover_image_url: item.imageUrl ?? null,
         external_url: item.permalink,
-        external_id: String(item.id),
+        external_id: item.guid,
         source: 'nyc_gov',
       })
     }
