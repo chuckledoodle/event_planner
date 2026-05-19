@@ -36,11 +36,11 @@ export default async function FriendsPage() {
       .eq('status', 'pending'),
   ])
 
-  const friends = (acceptedData as FriendshipRow[] ?? []).map((f) => ({
+  const friends = ((acceptedData as unknown as FriendshipRow[]) ?? []).map((f) => ({
     ...(f.requester_id === user.id ? f.addressee! : f.requester!),
   }))
 
-  const pendingRequests = (pendingData as PendingRow[] ?? [])
+  const pendingRequests = ((pendingData as unknown as PendingRow[]) ?? [])
     .filter((r) => r.requester !== null)
     .map((r) => ({ id: r.id, requester: r.requester! }))
 
