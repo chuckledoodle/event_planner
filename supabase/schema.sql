@@ -6,6 +6,7 @@
 -- Enums
 create type interest_status as enum ('going', 'interested');
 create type friendship_status as enum ('pending', 'accepted');
+create type event_source as enum ('nyc_gov', 'user_created');
 
 -- ============================================================
 -- Tables
@@ -27,10 +28,10 @@ create table public.events (
   description      text not null,
   date             timestamptz not null,
   venue_name       text not null,
-  borough          text not null,
+  borough          text,
   cover_image_url  text,
   external_url     text,
-  source           text not null,
+  source           event_source not null,
   external_id      text,
   created_by       uuid references public.users(id) on delete set null,
   created_at       timestamptz default now() not null

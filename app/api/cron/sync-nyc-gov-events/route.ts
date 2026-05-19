@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
     const { data, error } = await supabase
       .from('events')
-      .upsert(events, { onConflict: 'external_id' })
+      .upsert(events, { onConflict: 'source,external_id' })
       .select('id')
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

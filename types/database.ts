@@ -1,3 +1,5 @@
+export type EventSource = 'nyc_gov' | 'user_created'
+
 export type User = {
   id: string
   email: string
@@ -28,10 +30,10 @@ export type Event = {
   description: string | null
   date: string
   venue_name: string
-  borough: string
+  borough: string | null
   cover_image_url: string | null
   external_url: string | null
-  source: string
+  source: EventSource
   external_id: string | null
   created_by: string | null
   created_at: string

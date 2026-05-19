@@ -39,9 +39,11 @@ export default function EventCard({ event, userInterest }: Props) {
           <p className="text-xs text-gray-500 mt-1">{event.venue_name}</p>
         </div>
         <div className="flex items-center justify-between mt-auto">
-          <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
-            {event.borough}
-          </span>
+          {event.borough && (
+            <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
+              {event.borough}
+            </span>
+          )}
           {event.external_url && (
             <a
               href={event.external_url}

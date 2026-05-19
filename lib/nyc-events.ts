@@ -1,4 +1,4 @@
-import type { Event } from '@/types/database'
+import type { Event, EventSource } from '@/types/database'
 
 type NycItem = {
   id: number
@@ -94,7 +94,7 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
         cover_image_url: item.imageUrl ?? null,
         external_url: item.permalink,
         external_id: item.guid,
-        source: 'nyc_gov',
+        source: 'nyc_gov' as EventSource,
       })
     }
 

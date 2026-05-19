@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import type { EventSource } from '@/types/database'
 
 export async function setEventInterest(eventId: string, status: 'going' | 'interested') {
   const supabase = await createClient()
@@ -44,7 +45,7 @@ export async function createUserEvent(formData: FormData) {
     venue_name: formData.get('venue_name') as string,
     borough: formData.get('borough') as string,
     external_url: externalUrl,
-    source: 'user_created',
+    source: 'user_created' as EventSource,
     created_by: user.id,
   })
 
