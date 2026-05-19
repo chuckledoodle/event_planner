@@ -1,0 +1,101 @@
+import type { Event } from '@/types/database'
+
+type NycItem = {
+  id: number
+  name: string
+  desc?: string
+  shortDesc?: string
+  startDate: string
+  location?: string
+  address?: string
+  boroughs: string[]
+  imageUrl?: string
+  permalink: string
+  canceled: boolean
+}
+
+type NycResponse = {
+  items: NycItem[]
+  pagination: { currentPage: number; numPages: number }
+}
+
+type EventInsert = Omit<Event, 'id' | 'created_at' | 'created_by'>
+
+const BOROUGH_MAP: Record<string, string> = {
+  Mn: 'Manhattan',
+  Bk: 'Brooklyn',
+  Qn: 'Queens',
+  Bx: 'Bronx',
+  SI: 'Staten Island',
+}
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&lsquo;|&rsquo;/g, "'")
+    .replace(/&ndash;/g, '–')
+    .replace(/&mdash;/g, '—')
+    .replace(/&hellip;/g, '...')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function formatApiDate(date: Date, endOfDay: boolean): string {
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const y = date.getFullYear()
+  return `${m}/${d}/${y}+${endOfDay ? '11:59+PM' : '12:00+AM'}`
+}
+
+export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promise<EventInsert[]> {
+  const now = new Date()
+  const end = new Date(now)
+  end.setDate(end.getDate() + 60)
+
+  const startDate = formatApiDate(now, false)
+  const endDate = formatApiDate(end, true)
+
+  const events: EventInsert[] = []
+  let page = 1
+  let numPages = 1
+
+  while (page <= numPages && page <= maxPages) {
+    const res = await fetch(
+      `https://api.nyc.gov/calendar/discover?startDate=${startDate}&endDate=${endDate}&sort=DATE&page=${page}`,
+      {
+      headers: { 'Ocp-Apim-Subscription-Key': apiKey },
+      cache: 'no-store',
+    })
+
+    if (!res.ok) throw new Error(`NYC API ${res.status}`)
+
+    const data: NycResponse = await res.json()
+    numPages = data.pagination.numPages
+
+    for (const item of data.items) {
+      if (item.canceled) continue
+      const borough = BOROUGH_MAP[item.boroughs?.[0]]
+      if (!borough) continue
+
+      events.push({
+        title: item.name,
+        description: item.desc ? stripHtml(item.desc) : (item.shortDesc ?? null),
+        date: item.startDate,
+        venue_name: item.location || item.address || '',
+        borough,
+        cover_image_url: item.imageUrl ?? null,
+        external_url: item.permalink,
+        external_id: String(item.id),
+        source: 'nyc_gov',
+      })
+    }
+
+    page++
+  }
+
+  return events
+}
