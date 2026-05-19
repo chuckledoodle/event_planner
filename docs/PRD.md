@@ -4,7 +4,7 @@
 
 event_planner is a web application that serves as a social layer on top of events. The core value proposition is helping friends in big cities discover events and coordinate attendance together, while also enabling connections between friends-of-friends through shared event interests.
 
-The app is not primarily an event aggregator — it is a social graph built around events. The event data (sourced from Eventbrite and user-created listings) is the content that makes the social features meaningful.
+The app is not primarily an event aggregator — it is a social graph built around events. The event data (sourced from external APIs and user-created listings) is the content that makes the social features meaningful.
 
 ---
 
@@ -31,7 +31,7 @@ People in their 20s and 30s living in big cities (initially NYC) who:
 - **Frontend/backend:** Next.js (web only for MVP)
 - **Database, auth, real-time, storage:** Supabase
 - **Deployment:** Vercel
-- **Event data:** Eventbrite API + user-created events
+- **Event data:** NYC.gov Events API + user-created events (additional sources TBD)
 - **Authentication:** Google OAuth (primary), email/password fallback via Supabase Auth
 
 ---
@@ -55,8 +55,8 @@ People in their 20s and 30s living in big cities (initially NYC) who:
 
 ### 4. Discover mode
 - Browse events in NYC filtered by neighborhood
-- Events sourced from Eventbrite API + user-created events
-- Predefined NYC neighborhood list (no GPS/radius for MVP)
+- Events sourced from NYC.gov API + user-created events
+- Filtered by NYC borough (no GPS/radius for MVP)
 - Mark any event as "Going" or "Interested"
 
 ### 5. Friend-of-friend mode ("dating mode")
@@ -75,19 +75,21 @@ People in their 20s and 30s living in big cities (initially NYC) who:
 
 ## Event data
 
-### Eventbrite API
+### NYC.gov Events API
 - Primary source for external events
-- Covers concerts, shows, cultural events, workshops, community events in NYC
-- Filtered by neighborhood/location
-- Fields used: name, description, date/time, venue, neighborhood, URL, cover image
+- Covers city-sponsored events: parks programs, free outdoor events, community
+  festivals, cultural events, recreational activities across all 5 boroughs
+- Filtered by borough
+- Fields used: name, description, date/time, venue, borough, URL, cover image
 
 ### User-created events
-- Users can post their own events (informal hangouts, things not on Eventbrite)
-- Same data structure as Eventbrite events in the app
+- Users can post their own events (informal hangouts, things not on NYC.gov)
+- Same data structure as API-sourced events in the app
 - Stored in Supabase
 
-### Not in MVP
+### Additional sources under consideration
 - Ticketmaster (major concerts) — v2
+- Songkick (concerts + touring artists) — v2
 - Resident Advisor (nightlife) — v2
 - Meetup — v2 (access requires Pro subscription + approval)
 
@@ -139,7 +141,7 @@ This is a key privacy and trust feature:
 
 A working web app that can be shown to friends where:
 - Friends can sign up via Google login
-- Users can browse real NYC events (Eventbrite data)
+- Users can browse real NYC events (NYC.gov data)
 - Users can mark events as Going or Interested
 - Users can see what events their friends are interested in
 - The friend-of-friend connection mechanic is demonstrable
@@ -153,7 +155,7 @@ A working web app that can be shown to friends where:
 2. Authentication — Google OAuth + email/password, user session handling
 3. User profiles — bio, profile photo upload (Supabase storage)
 4. Friend connections — email search, friend requests, shareable invite link
-5. Event data layer — Eventbrite API integration + user-created events, neighborhood filtering
+5. Event data layer — NYC.gov API integration + user-created events, borough filtering
 6. Discover mode — browse and filter events, mark Going/Interested
 7. Friend mode — feed of friends' event interests
 8. Friend-of-friend mode — allowlist mechanic, visibility into friends-of-friends' interests
@@ -183,8 +185,8 @@ A working web app that can be shown to friends where:
 | neighborhood | string | from predefined NYC list |
 | cover_image_url | string | nullable |
 | external_url | string | nullable |
-| source | enum | 'eventbrite' or 'user_created' |
-| eventbrite_id | string | nullable, for deduplication |
+| source | text | e.g. 'nyc_gov', 'user_created' |
+| external_id | string | nullable, for deduplication |
 | created_by | uuid | FK → users, nullable |
 | created_at | timestamp | |
 
@@ -235,8 +237,7 @@ A working web app that can be shown to friends where:
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
-EVENTBRITE_API_KEY=
-NEXTAUTH_SECRET= (if using Auth.js)
+NYC_GOV_API_KEY=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ```

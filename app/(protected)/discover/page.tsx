@@ -1,33 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { NYC_BOROUGHS } from '@/lib/boroughs'
-import { fetchEventbriteEvents, mapEventbriteToSupabase } from '@/lib/eventbrite'
 import BoroughFilter from './_components/borough-filter'
 import EventCard from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
-
-async function syncBorough(borough: string) {
-  const events = await fetchEventbriteEvents(borough)
-  if (!events.length) return
-
-  const admin = createAdminClient()
-  const ebIds = events.map((e) => e.id)
-
-  const { data: existing } = await admin
-    .from('events')
-    .select('external_id')
-    .eq('source', 'eventbrite')
-    .in('external_id', ebIds)
-
-  const existingIds = new Set(existing?.map((e) => e.external_id) ?? [])
-  const toInsert = events
-    .filter((e) => !existingIds.has(e.id))
-    .map((e) => mapEventbriteToSupabase(e, borough))
-
-  if (toInsert.length) {
-    await admin.from('events').insert(toInsert)
-  }
-}
 
 function parseBoroughs(param: string | string[] | undefined): string[] {
   if (!param) return []
@@ -41,8 +16,6 @@ export default async function DiscoverPage({
 }) {
   const { borough: boroughParam } = await searchParams
   const boroughs = parseBoroughs(boroughParam)
-
-  await Promise.all(boroughs.map(syncBorough))
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
