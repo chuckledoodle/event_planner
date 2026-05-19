@@ -1,7 +1,11 @@
 # NYC.gov Events Calendar API
 
+## Endpoints
+- `/discover` — returns ~6 curated/featured events; not useful for bulk sync
+- `/search` — full dataset; use this ✓
+
 ## Base URL
-`https://api.nyc.gov/calendar/discover`
+`https://api.nyc.gov/calendar/search`
 
 ## Auth
 Header: `Ocp-Apim-Subscription-Key: <key>`
@@ -13,8 +17,8 @@ Header: `Ocp-Apim-Subscription-Key: <key>`
 | `endDate` | `05/21/2026+11:59+PM` | Same format |
 | `boroughs` | `Mn` | Code string (see mapping below). Omit to get all. |
 | `sort` | `DATE` | |
-| `agency` | `nyc_gov` | |
-| `categoryOperator` | `OR` | |
+| `agency` | `nyc_gov` | required for full results |
+| `categoryOperator` | `OR` | required for full results |
 | `page` | `2` | 1-indexed; derived from `pagination.currentPage` |
 
 10 results per page max. **Do not use `URLSearchParams` to build the request URL** — it encodes `+` as `%2B`, breaking the date format. Template the URL string directly.

@@ -65,7 +65,7 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
 
   while (page <= numPages && page <= maxPages) {
     const res = await fetch(
-      `https://api.nyc.gov/calendar/discover?startDate=${startDate}&endDate=${endDate}&sort=DATE&page=${page}`,
+      `https://api.nyc.gov/calendar/search?startDate=${startDate}&endDate=${endDate}&sort=DATE&agency=nyc_gov&categoryOperator=OR&page=${page}`,
       {
       headers: { 'Ocp-Apim-Subscription-Key': apiKey },
       cache: 'no-store',
