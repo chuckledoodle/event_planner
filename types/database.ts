@@ -1,0 +1,46 @@
+export type User = {
+  id: string
+  email: string
+  name: string
+  bio: string | null
+  profile_photo_url: string | null
+  created_at: string
+}
+
+export type Friendship = {
+  id: string
+  requester_id: string
+  addressee_id: string
+  status: 'pending' | 'accepted'
+  created_at: string
+}
+
+export type InviteLink = {
+  id: string
+  user_id: string
+  token: string
+  created_at: string
+}
+
+export type Event = {
+  id: string
+  title: string
+  description: string | null
+  date: string
+  venue_name: string
+  borough: string
+  cover_image_url: string | null
+  external_url: string | null
+  source: string
+  external_id: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export type EventInterest = {
+  id: string
+  user_id: string
+  event_id: string
+  status: 'going' | 'interested'
+  created_at: string
+}

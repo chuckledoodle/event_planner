@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import Nav from '@/components/nav'
 
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -7,5 +8,10 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
   if (!user) redirect('/auth/login')
 
-  return <>{children}</>
+  return (
+    <>
+      <Nav />
+      {children}
+    </>
+  )
 }

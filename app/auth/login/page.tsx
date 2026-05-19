@@ -16,10 +16,11 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     setLoading(true)
     setError(null)
+    const next = new URLSearchParams(window.location.search).get('next') ?? '/'
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     })
     if (error) setError(error.message)
@@ -41,8 +42,10 @@ export default function LoginPage() {
       if (error) setError(error.message)
       else setMessage('Check your email for a confirmation link.')
     } else {
+      const next = new URLSearchParams(window.location.search).get('next') ?? '/'
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setError(error.message)
+      else window.location.href = next
     }
 
     setLoading(false)

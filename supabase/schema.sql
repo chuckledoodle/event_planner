@@ -4,7 +4,6 @@
 -- ============================================================
 
 -- Enums
-create type event_source as enum ('eventbrite', 'user_created');
 create type interest_status as enum ('going', 'interested');
 create type friendship_status as enum ('pending', 'accepted');
 
@@ -28,11 +27,11 @@ create table public.events (
   description      text not null,
   date             timestamptz not null,
   venue_name       text not null,
-  neighborhood     text not null,
+  borough          text not null,
   cover_image_url  text,
   external_url     text,
-  source           event_source not null,
-  eventbrite_id    text,
+  source           text not null,
+  external_id      text,
   created_by       uuid references public.users(id) on delete set null,
   created_at       timestamptz default now() not null
 );
@@ -66,10 +65,10 @@ create table public.fof_allowlist (
 -- Indexes
 -- ============================================================
 
-create index on public.events (neighborhood);
+create index on public.events (borough);
 create index on public.events (date);
 create index on public.events (source);
-create index on public.events (eventbrite_id) where eventbrite_id is not null;
+create unique index on public.events (source, external_id) where external_id is not null;
 create index on public.event_interests (user_id);
 create index on public.event_interests (event_id);
 create index on public.friendships (requester_id);
