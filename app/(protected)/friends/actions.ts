@@ -114,6 +114,21 @@ export async function generateInviteLink(): Promise<{ token?: string; error?: st
   return { token: data.token as string }
 }
 
+export async function toggleFofAllowlist(visibleUserId: string, grant: boolean): Promise<void> {
+  const supabase = await createClient()
+  const { data: { user: me } } = await supabase.auth.getUser()
+  if (!me) return
+
+  if (grant) {
+    await supabase.from('fof_allowlist').upsert({ granting_user_id: me.id, visible_user_id: visibleUserId })
+  } else {
+    await supabase.from('fof_allowlist').delete().eq('granting_user_id', me.id).eq('visible_user_id', visibleUserId)
+  }
+
+  revalidatePath('/friends')
+  revalidatePath('/friends-of-friends')
+}
+
 export async function processInviteLink(token: string): Promise<ActionState & { alreadyFriends?: boolean }> {
   const supabase = await createClient()
   const { data: { user: me } } = await supabase.auth.getUser()

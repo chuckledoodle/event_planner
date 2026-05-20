@@ -160,9 +160,20 @@ create policy "Addressee can accept or decline"
   using (auth.uid() = addressee_id);
 
 -- fof_allowlist
-create policy "Users can read their own fof allowlist entries"
+create policy "Users can read relevant fof allowlist entries"
   on public.fof_allowlist for select
-  using (auth.uid() = granting_user_id or auth.uid() = visible_user_id);
+  using (
+    auth.uid() = granting_user_id
+    or auth.uid() = visible_user_id
+    or exists (
+      select 1 from public.friendships
+      where status = 'accepted'
+      and (
+        (requester_id = auth.uid() and addressee_id = fof_allowlist.granting_user_id)
+        or (addressee_id = auth.uid() and requester_id = fof_allowlist.granting_user_id)
+      )
+    )
+  );
 
 create policy "Users can manage entries they grant"
   on public.fof_allowlist for all
