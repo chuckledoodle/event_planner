@@ -4,6 +4,8 @@ import EmailSearch from '@/components/friends/email-search'
 import PendingRequests from '@/components/friends/pending-requests'
 import FriendsList from '@/components/friends/friends-list'
 import InviteLink from '@/components/friends/invite-link'
+import TabNav from '@/components/friends/tab-nav'
+import FriendCalendar, { type FriendActivityEvent } from '@/components/friends/friend-calendar'
 
 type FriendshipRow = {
   id: string
@@ -18,7 +20,31 @@ type PendingRow = {
   requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null
 }
 
-export default async function FriendsPage() {
+type ActivityRow = {
+  status: string
+  user_id: string
+  user: { id: string; name: string; profile_photo_url: string | null } | null
+  event: {
+    id: string
+    title: string
+    date: string
+    venue_name: string
+    borough: string | null
+    external_url: string | null
+    source: string
+    created_by: string | null
+    creator: { id: string; name: string; profile_photo_url: string | null } | null
+  } | null
+}
+
+export default async function FriendsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>
+}) {
+  const { tab } = await searchParams
+  const activeTab = tab === 'friends' ? 'friends' : 'activity'
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
@@ -44,29 +70,82 @@ export default async function FriendsPage() {
     .filter((r) => r.requester !== null)
     .map((r) => ({ id: r.id, requester: r.requester! }))
 
+  const { data: allowlistData } = await supabase
+    .from('fof_allowlist')
+    .select('visible_user_id')
+    .eq('granting_user_id', user.id)
+
+  const fofAllowlistIds = allowlistData?.map((r) => r.visible_user_id as string) ?? []
+
+  let activityEvents: FriendActivityEvent[] = []
+
+  if (activeTab === 'activity' && friends.length > 0) {
+    const friendIds = friends.map(f => f.id)
+    const { data: activityData } = await supabase
+      .from('event_interests')
+      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url))')
+      .in('user_id', friendIds)
+
+    activityEvents = ((activityData as unknown as ActivityRow[]) ?? [])
+      .filter(r => r.event !== null && r.user !== null)
+      .map(r => ({
+        eventId: r.event!.id,
+        title: r.event!.title,
+        date: r.event!.date,
+        venueName: r.event!.venue_name,
+        borough: r.event!.borough,
+        externalUrl: r.event!.external_url,
+        source: r.event!.source,
+        status: r.status as 'going' | 'interested',
+        friend: {
+          id: r.user!.id,
+          name: r.user!.name,
+          profilePhotoUrl: r.user!.profile_photo_url,
+        },
+        creator: r.event!.creator
+          ? { id: r.event!.creator.id, name: r.event!.creator.name, profilePhotoUrl: r.event!.creator.profile_photo_url }
+          : null,
+      }))
+  }
+
   return (
-    <main className="mx-auto max-w-lg px-6 py-10 space-y-10">
+    <main className="mx-auto max-w-lg px-6 py-10 space-y-6">
       <h1 className="text-xl font-semibold text-gray-900">Friends</h1>
 
-      <section>
-        <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">Add by email</h2>
-        <EmailSearch />
-      </section>
+      <TabNav activeTab={activeTab} />
 
-      <section>
-        <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">Invite link</h2>
-        <p className="text-sm text-gray-500 mb-3">Share this link with friends to connect instantly.</p>
-        <InviteLink />
-      </section>
+      {activeTab === 'friends' ? (
+        <div className="space-y-10">
+          <section>
+            <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">Add by email</h2>
+            <EmailSearch />
+          </section>
 
-      {pendingRequests.length > 0 && <PendingRequests requests={pendingRequests} />}
+          <section>
+            <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">Invite link</h2>
+            <p className="text-sm text-gray-500 mb-3">Share this link with friends to connect instantly.</p>
+            <InviteLink />
+          </section>
 
-      <section>
-        <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
-          Your friends ({friends.length})
-        </h2>
-        <FriendsList friends={friends} />
-      </section>
+          {pendingRequests.length > 0 && <PendingRequests requests={pendingRequests} />}
+
+          <section>
+            <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
+              Your friends ({friends.length})
+            </h2>
+            <p className="text-xs text-gray-400 mb-3">
+              Toggle FOF to let a friend see your other friends&apos; activity — and make them visible to your network.
+            </p>
+            <FriendsList friends={friends} fofAllowlistIds={fofAllowlistIds} />
+          </section>
+        </div>
+      ) : friends.length === 0 ? (
+        <p className="text-sm text-gray-500 text-center py-12">
+          Add friends to see their event activity here.
+        </p>
+      ) : (
+        <FriendCalendar events={activityEvents} />
+      )}
     </main>
   )
 }
