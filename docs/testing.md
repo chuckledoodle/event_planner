@@ -36,16 +36,42 @@
 
 ## Running tests
 ```
-npm test           # unit tests, one-shot
-npm run test:watch # unit tests, watch mode
+npm test              # unit tests (no server needed)
+npm run test:watch    # unit tests, watch mode
+npm run test:e2e      # Playwright e2e (starts dev server automatically)
+npm run test:e2e:ui   # Playwright with visual UI
+npm run seed          # re-seed test users + events (idempotent, refreshes dates)
 ```
 
-## Adding Playwright (next step)
-1. `npx playwright install chromium`
-2. Create `playwright.config.ts` with `baseURL: 'http://localhost:3000'`
-3. Seed two test users in Supabase and store credentials in `.env.test`
-4. Write an `auth.setup.ts` that signs in and saves `storageState`
-5. Priority test flows: auth redirect, discover loads, interest toggle, friend request
+## E2E tests (`tests/e2e/`)
+
+Playwright, Chromium only. Dev server auto-started by config (`reuseExistingServer: true`).
+
+### Test users (password: `Playwright!Test1`)
+| User  | Email                           | Role in graph |
+|-------|---------------------------------|---------------|
+| alice | test_alice@eventplanner.test    | Primary (logged-in user for all tests) |
+| bob   | test_bob@eventplanner.test      | Alice's accepted friend; FOF-enables Carol |
+| carol | test_carol@eventplanner.test    | Bob's friend → Alice's FOF |
+| dave  | test_dave@eventplanner.test     | Alice's friend; no FOF entries |
+| eve   | test_eve@eventplanner.test      | No connection to Alice |
+| frank | test_frank@eventplanner.test    | Pending request to Alice |
+
+### Seed idempotency
+`npm run seed` refreshes event dates (keeps them in current month). Safe to re-run.
+Events expire over time — re-run seed if e2e tests start failing with "element not found".
+
+### Auth flow
+`auth.setup.ts` runs first, signs in alice/bob/frank via fresh browser contexts, saves
+`tests/e2e/.auth/*.json`. All e2e specs load alice's session via `storageState`.
+
+### What's covered
+| File | Tests |
+|------|-------|
+| `auth.spec.ts` | Unauthed redirects, login page renders, bad credentials error |
+| `discover.spec.ts` | Page loads, nav visible, event cards, borough filter, interest toggle, create-event form + validation |
+| `friends.spec.ts` | Tabs, friend list (Bob/Dave not Carol/Eve/Frank), pending request, activity calendar, email search, friend profile, non-friend 404 |
+| `fof.spec.ts` | Carol visible via Bob, Bob shown as mutual, Eve/Dave excluded, detail panel |
 
 ## Bugs fixed during this pass
 - `createUserEvent`: added server-side title/venue/date validation (bypassing frontend `required` was trivial)
