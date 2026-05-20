@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
+import NavLinks from './nav-links'
 
 export default async function Nav() {
   const supabase = await createClient()
@@ -21,9 +22,8 @@ export default async function Nav() {
   return (
     <nav className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
       <div className="flex items-center gap-6">
-        <Link href="/" className="font-semibold text-gray-900">event_planner</Link>
-        <Link href="/discover" className="text-sm text-gray-600 hover:text-gray-900">Discover</Link>
-        <Link href="/friends" className="text-sm text-gray-600 hover:text-gray-900">Friends</Link>
+        <Link href="/discover" className="text-2xl font-bold text-gray-900">Turnout</Link>
+        <NavLinks />
       </div>
       <Link
         href="/profile"

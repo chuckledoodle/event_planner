@@ -12,6 +12,19 @@ export default function ProfileForm({ user }: { user: User }) {
   return (
     <form action={formAction} className="space-y-4">
       <div>
+        <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+          Email
+        </label>
+        <input
+          id="email"
+          type="email"
+          value={user.email}
+          disabled
+          className="mt-1 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-400 bg-gray-50 cursor-not-allowed"
+        />
+      </div>
+
+      <div>
         <label htmlFor="name" className="block text-sm font-medium text-gray-700">
           Name
         </label>

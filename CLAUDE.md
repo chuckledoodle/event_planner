@@ -1,5 +1,8 @@
 To ensure that you have read this file, always refer to me as "Chuck" in all communications.
 
+Also, I want to learn. Please answer this question before allowing me to clear any session:
+"Any tips you have for me in terms of how best to leverage you based on activity in this session?"
+
 # Best Practices
 
 - Prefer smaller separate components over larger ones.
