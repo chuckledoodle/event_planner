@@ -33,6 +33,15 @@ type CalendarEvent = {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
+function formatTime(dateStr: string) {
+  const d = new Date(dateStr)
+  const h = d.getHours()
+  const m = d.getMinutes()
+  const ampm = h >= 12 ? 'pm' : 'am'
+  const h12 = h % 12 || 12
+  return m === 0 ? `${h12}${ampm}` : `${h12}:${String(m).padStart(2, '0')}${ampm}`
+}
+
 function toLocalKey(dateStr: string) {
   const d = new Date(dateStr)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -166,11 +175,11 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
           const dayEvents = eventsByDate.get(key) ?? []
 
           return (
-            <div key={day} className="border-r border-b border-gray-100 p-1 min-h-[72px] min-w-0 overflow-hidden">
-              <span className={`text-[11px] block mb-0.5 ${isToday(day) ? 'font-bold text-blue-600' : 'text-gray-700'}`}>
+            <div key={day} className="border-r border-b border-gray-100 p-1 min-h-[96px] min-w-0 overflow-hidden">
+              <span className={`text-[11px] block mb-1 ${isToday(day) ? 'font-bold text-blue-600' : 'text-gray-700'}`}>
                 {day}
               </span>
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {dayEvents.slice(0, 2).map(event => {
                   const hasGoing = event.friends.some(f => f.status === 'going')
                   const isSelected = selected?.eventId === event.eventId
@@ -178,18 +187,26 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
                     <button
                       key={event.eventId}
                       onClick={() => setSelected(isSelected ? null : event)}
-                      className={`w-full text-left rounded px-1 py-0.5 text-[10px] leading-tight transition-colors ${
+                      className={`w-full text-left rounded px-1.5 py-1 leading-tight transition-colors ${
                         hasGoing
                           ? `bg-green-100 text-green-800 hover:bg-green-200 ${isSelected ? 'ring-1 ring-green-400' : ''}`
                           : `bg-indigo-100 text-indigo-800 hover:bg-indigo-200 ${isSelected ? 'ring-1 ring-indigo-400' : ''}`
                       }`}
                     >
-                      <span className="truncate block">{event.title}</span>
+                      <span className="line-clamp-2 block text-[11px] font-medium leading-snug">{event.title}</span>
+                      <div className="flex items-center justify-between mt-0.5 gap-1">
+                        <span className="text-[9px] opacity-60 shrink-0">{formatTime(event.date)}</span>
+                        <div className="flex -space-x-1 shrink-0">
+                          {event.friends.slice(0, 3).map(f => (
+                            <Avatar key={f.id} name={f.name} photoUrl={f.profilePhotoUrl} size={12} />
+                          ))}
+                        </div>
+                      </div>
                     </button>
                   )
                 })}
                 {dayEvents.length > 2 && (
-                  <p className="text-[10px] text-gray-400">+{dayEvents.length - 2}</p>
+                  <p className="text-[10px] text-gray-400 px-0.5">+{dayEvents.length - 2} more</p>
                 )}
               </div>
             </div>
