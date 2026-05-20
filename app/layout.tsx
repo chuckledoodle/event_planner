@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "event_planner",
+  title: "Turnout",
   description: "Find events. Go with friends.",
 };
 

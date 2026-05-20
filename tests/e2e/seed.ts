@@ -157,7 +157,8 @@ async function main() {
     }
 
     const { key, ...row } = ev
-    const { data, error } = await admin.from('events').insert(row).select('id').single()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await admin.from('events').insert(row as any).select('id').single()
     if (error) throw new Error(`insert event(${ev.title}): ${error.message}`)
     eventIds[key] = data.id
     console.log(`  created: ${ev.title} → ${data.id}`)

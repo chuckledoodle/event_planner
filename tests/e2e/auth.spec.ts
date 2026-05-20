@@ -20,7 +20,7 @@ test('unauthenticated /friends redirects to login', async ({ page }) => {
 
 test('login page renders sign-in form and Google button', async ({ page }) => {
   await page.goto('/auth/login')
-  await expect(page.getByRole('heading', { name: 'event_planner' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Turnout' })).toBeVisible()
   await expect(page.getByLabel('Email')).toBeVisible()
   await expect(page.getByLabel('Password')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
