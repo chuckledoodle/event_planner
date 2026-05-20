@@ -25,7 +25,7 @@ export default async function FriendProfilePage({ params }: { params: Promise<{ 
   const [{ data: profile }, { data: interestsData }] = await Promise.all([
     supabase
       .from('users')
-      .select('id, name, email, bio, profile_photo_url')
+      .select('id, name, bio, profile_photo_url')
       .eq('id', id)
       .single(),
     supabase

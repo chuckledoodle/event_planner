@@ -10,13 +10,19 @@ type Props = {
 export default function CreateEventForm({ boroughs }: Props) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
+    setError(null)
     startTransition(async () => {
-      await createUserEvent(formData)
-      setOpen(false)
+      const result = await createUserEvent(formData)
+      if (result?.error) {
+        setError(result.error)
+      } else {
+        setOpen(false)
+      }
     })
   }
 
@@ -81,6 +87,7 @@ export default function CreateEventForm({ boroughs }: Props) {
                 placeholder="Link (optional)"
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
               />
+              {error && <p className="text-sm text-red-600">{error}</p>}
               <div className="flex gap-2 justify-end pt-1">
                 <button
                   type="button"

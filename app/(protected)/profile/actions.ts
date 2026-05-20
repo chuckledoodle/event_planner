@@ -59,6 +59,8 @@ export async function updateProfile(_prev: State, formData: FormData): Promise<S
   const bio = (formData.get('bio') as string).trim()
 
   if (!name) return { error: 'Name is required' }
+  if (name.length > 100) return { error: 'Name must be 100 characters or fewer' }
+  if (bio.length > 500) return { error: 'Bio must be 500 characters or fewer' }
 
   const { error } = await supabase
     .from('users')

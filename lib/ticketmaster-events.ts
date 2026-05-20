@@ -50,13 +50,13 @@ const ZIP_BOROUGH: [string, string][] = [
   ['116', 'Queens'],
 ]
 
-function zipToBorough(zip: string | undefined): string | null {
+export function zipToBorough(zip: string | undefined): string | null {
   if (!zip) return null
   const prefix = zip.slice(0, 3)
   return ZIP_BOROUGH.find(([p]) => p === prefix)?.[1] ?? null
 }
 
-function bestImage(images: TmImage[] | undefined): string | null {
+export function bestImage(images: TmImage[] | undefined): string | null {
   if (!images?.length) return null
   const candidates = images.filter(img => img.ratio === '16_9' && !img.fallback)
   const pool = candidates.length > 0 ? candidates : images

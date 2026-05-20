@@ -31,7 +31,7 @@ const BOROUGH_MAP: Record<string, string> = {
   SI: 'Staten Island',
 }
 
-function stripHtml(html: string): string {
+export function stripHtml(html: string): string {
   return html
     .replace(/<[^>]*>/g, ' ')
     .replace(/&amp;/g, '&')

@@ -30,24 +30,37 @@ export async function removeEventInterest(eventId: string) {
   revalidatePath('/discover')
 }
 
-export async function createUserEvent(formData: FormData) {
+export async function createUserEvent(formData: FormData): Promise<{ error?: string }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  if (!user) return { error: 'Not authenticated' }
 
+  const title = (formData.get('title') as string).trim()
+  const venueName = (formData.get('venue_name') as string).trim()
+  const borough = (formData.get('borough') as string).trim()
   const dateInput = formData.get('date') as string
-  const externalUrl = (formData.get('external_url') as string) || null
+  const externalUrl = (formData.get('external_url') as string).trim() || null
+
+  if (!title || title.length > 200) return { error: 'Title is required (max 200 chars)' }
+  if (!venueName || venueName.length > 200) return { error: 'Venue is required (max 200 chars)' }
+  if (!borough) return { error: 'Borough is required' }
+  if (!dateInput) return { error: 'Date is required' }
+
+  const date = new Date(dateInput)
+  if (isNaN(date.getTime())) return { error: 'Invalid date' }
+  if (date < new Date()) return { error: 'Date must be in the future' }
 
   await supabase.from('events').insert({
-    title: formData.get('title') as string,
+    title,
     description: '',
-    date: new Date(dateInput).toISOString(),
-    venue_name: formData.get('venue_name') as string,
-    borough: formData.get('borough') as string,
+    date: date.toISOString(),
+    venue_name: venueName,
+    borough,
     external_url: externalUrl,
     source: 'user_created' as EventSource,
     created_by: user.id,
   })
 
   revalidatePath('/discover')
+  return {}
 }

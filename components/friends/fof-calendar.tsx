@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Image from 'next/image'
+import { toLocalKey, formatTime } from '@/lib/calendar-utils'
 
 type Person = { id: string; name: string; profilePhotoUrl: string | null }
 type EventCreator = Person
@@ -33,20 +34,6 @@ type CalendarEvent = {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-
-function formatTime(dateStr: string) {
-  const d = new Date(dateStr)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const ampm = h >= 12 ? 'pm' : 'am'
-  const h12 = h % 12 || 12
-  return m === 0 ? `${h12}${ampm}` : `${h12}:${String(m).padStart(2, '0')}${ampm}`
-}
-
-function toLocalKey(dateStr: string) {
-  const d = new Date(dateStr)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 function buildEventsByDate(events: FofActivityEvent[]): Map<string, CalendarEvent[]> {
   const byEventId = new Map<string, CalendarEvent>()
