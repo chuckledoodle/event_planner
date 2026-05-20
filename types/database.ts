@@ -1,4 +1,4 @@
-export type EventSource = 'nyc_gov' | 'user_created'
+export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created'
 
 export type User = {
   id: string

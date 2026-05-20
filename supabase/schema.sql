@@ -6,7 +6,7 @@
 -- Enums
 create type interest_status as enum ('going', 'interested');
 create type friendship_status as enum ('pending', 'accepted');
-create type event_source as enum ('nyc_gov', 'user_created');
+create type event_source as enum ('nyc_gov', 'ticketmaster', 'user_created');
 
 -- ============================================================
 -- Tables
@@ -69,7 +69,7 @@ create table public.fof_allowlist (
 create index on public.events (borough);
 create index on public.events (date);
 create index on public.events (source);
-create unique index on public.events (source, external_id) where external_id is not null;
+alter table public.events add constraint events_source_external_id_key unique (source, external_id);
 create index on public.event_interests (user_id);
 create index on public.event_interests (event_id);
 create index on public.friendships (requester_id);

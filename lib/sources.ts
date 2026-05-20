@@ -1,5 +1,6 @@
 export const EVENT_SOURCES = [
-  { value: 'nyc_gov', label: 'NYC Events' },
+  { value: 'nyc_gov', label: 'NYC.gov Events' },
+  { value: 'ticketmaster', label: 'Ticketmaster' },
   { value: 'user_created', label: 'Friends' },
 ] as const
 
