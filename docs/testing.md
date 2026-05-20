@@ -31,7 +31,8 @@ npm test              # unit tests (no server needed)
 npm run test:watch    # unit tests, watch mode
 npm run test:e2e      # Playwright e2e (starts dev server automatically)
 npm run test:e2e:ui   # Playwright with visual UI
-npm run seed          # re-seed test users + events (idempotent, refreshes dates)
+npm run seed          # create/refresh test users + events (idempotent)
+npm run teardown      # delete all test data from Supabase (run before production)
 ```
 
 ## E2E tests (`tests/e2e/`)
@@ -48,9 +49,17 @@ Playwright, Chromium only. Dev server auto-started by config (`reuseExistingServ
 | eve   | test_eve@eventplanner.test      | No connection to Alice |
 | frank | test_frank@eventplanner.test    | Pending request to Alice |
 
-### Seed idempotency
-`npm run seed` refreshes event dates (keeps them in current month). Safe to re-run.
-Events expire over time — re-run seed if e2e tests start failing with "element not found".
+### Seed / teardown
+- `npm run seed` is idempotent — safe to re-run. Refreshes event dates so events stay in the current calendar month.
+- Re-run seed if e2e tests start failing with "element not found" (events have drifted into past months).
+- `npm run teardown` deletes all 6 test users (cascades to friendships, interests, allowlist) and all 6 test events. **Run this before going to production** — test data currently lives in the dev Supabase instance.
+
+### Test data isolation
+Test users and events share the same Supabase project as the dev app. This means:
+- Test events (e.g. "Eve's Private Rooftop") appear on the Discover page for any logged-in user
+- Test accounts are findable via the Friends email search
+
+**Long-term fix**: create a dedicated Supabase project for testing, add its URL/keys to `.env.test`, and point the seed/teardown scripts there. The app code reads from `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` — those just need to point at the test project during CI.
 
 ### Auth flow
 `auth.setup.ts` runs first, signs in alice/bob/frank via fresh browser contexts, saves
