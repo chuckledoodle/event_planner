@@ -1,8 +1,8 @@
 # Testing
 
 ## Stack
-- **Unit**: Vitest (`npm test`) — pure functions, no DB
-- **E2E**: Playwright (installed, no config yet) — needs running server + auth
+- **Unit**: Vitest (`npm test`) — pure functions, no DB, ~100ms
+- **E2E**: Playwright, Chromium (`npm run test:e2e`) — real Supabase, dev server auto-started
 
 ## Unit tests (`tests/`)
 
@@ -17,22 +17,13 @@
 
 ## What's NOT tested
 
-### Needs Playwright + auth setup
-- Event interest toggle (going/interested/remove)
-- Friend request flow (search → send → accept → calendar shows activity)
-- Invite link flow (generate → visit → auto-accept friendship)
-- FOF allowlist toggle + FOF calendar display
-- Create event form (happy path + server error display)
-- Auth redirect: unauthenticated `/` → `/auth/login?next=/`
-- Avatar upload
-
-### Needs DB seeding or mocking
-- `getFofEventIds` logic in `discover/page.tsx` — the two-part FOF graph traversal is complex and untested at the integration level
-- Supabase RLS — not tested at all; must be verified manually via dashboard or migration tests
-
-### Won't test
-- Next.js routing/middleware — framework-owned behavior
-- Supabase auth (Google OAuth, email/password) — third-party
+- **Invite link flow** — generate → visit → auto-accept friendship; token is never revoked (acceptable for MVP)
+- **FOF allowlist toggle UI** — the toggle in the Friends tab that grants/revokes FOF visibility; covered at DB level by seed but not via UI clicks
+- **Accept/decline friend request** — pending request UI buttons exist and render (tested), but the accept/decline actions aren't exercised end-to-end
+- **Avatar upload** — requires file input interaction; skip for now
+- **`getFofEventIds` in discover/page.tsx** — the two-part FOF graph traversal used on the Discover page (not the FOF page) is untested at integration level
+- **Supabase RLS** — not tested programmatically; verify manually via dashboard
+- **Google OAuth** — third-party, not testable in CI
 
 ## Running tests
 ```
