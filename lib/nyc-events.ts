@@ -1,4 +1,5 @@
 import type { Event, EventSource } from '@/types/database'
+import { forwardGeocode } from '@/lib/neighborhoods'
 
 type NycItem = {
   id: number
@@ -85,16 +86,22 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
       const borough = BOROUGH_MAP[item.boroughs?.[0]]
       if (!borough) continue
 
+      const addressStr = item.location || item.address || ''
+      const geo = addressStr ? await forwardGeocode(addressStr) : null
+
       events.push({
         title: item.name,
         description: item.desc ? stripHtml(item.desc) : (item.shortDesc ?? null),
         date: item.startDate,
-        venue_name: item.location || item.address || '',
+        venue_name: addressStr,
         borough,
         cover_image_url: item.imageUrl ?? null,
         external_url: item.permalink,
         external_id: item.guid,
         source: 'nyc_gov' as EventSource,
+        latitude: geo?.lat ?? null,
+        longitude: geo?.lng ?? null,
+        neighborhood: geo?.neighborhood ?? null,
       })
     }
 

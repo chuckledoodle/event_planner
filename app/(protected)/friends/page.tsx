@@ -5,7 +5,8 @@ import PendingRequests from '@/components/friends/pending-requests'
 import FriendsList from '@/components/friends/friends-list'
 import InviteLink from '@/components/friends/invite-link'
 import TabNav from '@/components/friends/tab-nav'
-import FriendCalendar, { type FriendActivityEvent } from '@/components/friends/friend-calendar'
+import type { FriendActivityEvent } from '@/components/friends/friend-calendar'
+import FriendsActivityView from '@/components/friends/friends-activity-view'
 
 type FriendshipRow = {
   id: string
@@ -30,6 +31,7 @@ type ActivityRow = {
     date: string
     venue_name: string
     borough: string | null
+    neighborhood: string | null
     external_url: string | null
     source: string
     created_by: string | null
@@ -83,7 +85,7 @@ export default async function FriendsPage({
     const friendIds = friends.map(f => f.id)
     const { data: activityData } = await supabase
       .from('event_interests')
-      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url))')
+      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url))')
       .in('user_id', friendIds)
 
     activityEvents = ((activityData as unknown as ActivityRow[]) ?? [])
@@ -94,6 +96,7 @@ export default async function FriendsPage({
         date: r.event!.date,
         venueName: r.event!.venue_name,
         borough: r.event!.borough,
+        neighborhood: r.event!.neighborhood,
         externalUrl: r.event!.external_url,
         source: r.event!.source,
         status: r.status as 'going' | 'interested',
@@ -139,12 +142,8 @@ export default async function FriendsPage({
             <FriendsList friends={friends} fofAllowlistIds={fofAllowlistIds} />
           </section>
         </div>
-      ) : friends.length === 0 ? (
-        <p className="text-sm text-[#52525C] text-center py-12">
-          Add friends to see their event activity here.
-        </p>
       ) : (
-        <FriendCalendar events={activityEvents} />
+        <FriendsActivityView events={activityEvents} hasFriends={friends.length > 0} />
       )}
     </main>
   )

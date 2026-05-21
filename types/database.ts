@@ -37,6 +37,9 @@ export type Event = {
   external_id: string | null
   created_by: string | null
   created_at: string
+  latitude: number | null
+  longitude: number | null
+  neighborhood: string | null
 }
 
 export type EventInterest = {

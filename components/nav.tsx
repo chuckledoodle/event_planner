@@ -22,7 +22,7 @@ export default async function Nav() {
   return (
     <nav className="border-b border-white/8 bg-[#131316] px-6 py-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-sm">
       <div className="flex items-center gap-7">
-        <Link href="/discover" className="text-xl font-bold text-brand tracking-tight">
+        <Link href="/friends" className="text-xl font-bold text-brand tracking-tight">
           Turnout
         </Link>
         <NavLinks />

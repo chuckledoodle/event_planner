@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const LINKS = [
-  { href: '/discover', label: 'Discover' },
   { href: '/friends', label: 'Friends' },
   { href: '/friends-of-friends', label: 'Network' },
+  { href: '/discover', label: 'Discover' },
 ]
 
 export default function NavLinks() {
