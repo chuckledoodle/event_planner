@@ -20,6 +20,7 @@ type AllowlistRow = {
 
 type FriendInterestRow = {
   event_id: string
+  status: 'going' | 'interested'
   user: { id: string; name: string; profile_photo_url: string | null } | null
 }
 
@@ -166,7 +167,7 @@ export default async function DiscoverPage({
 
       const { data: friendInterests } = await supabase
         .from('event_interests')
-        .select('event_id, user:users(id,name,profile_photo_url)')
+        .select('event_id, status, user:users(id,name,profile_photo_url)')
         .in('user_id', friendIds)
         .in('event_id', eventIds)
 
@@ -178,6 +179,7 @@ export default async function DiscoverPage({
             id: row.user.id,
             name: row.user.name,
             photoUrl: row.user.profile_photo_url,
+            status: row.status,
           })
         }
       }

@@ -4,7 +4,7 @@ import type { Event } from '@/types/database'
 import EventInterestButton from './event-interest-button'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
-export type FriendAttendee = { id: string; name: string; photoUrl: string | null }
+export type FriendAttendee = { id: string; name: string; photoUrl: string | null; status: 'going' | 'interested' }
 
 type Props = {
   event: Event
@@ -57,9 +57,12 @@ function CreatorAvatar({ creator }: { creator: Creator }) {
 }
 
 export default function EventCard({ event, userInterest, creator, friendActivity = [] }: Props) {
+  const goingCount = friendActivity.filter(f => f.status === 'going').length
   const friendLabel = friendActivity.length === 1
-    ? `${friendActivity[0].name.split(' ')[0]} is going`
-    : `${friendActivity.length} friends`
+    ? `${friendActivity[0].name.split(' ')[0]} is ${friendActivity[0].status}`
+    : goingCount > 0
+      ? `${goingCount} friend${goingCount > 1 ? 's' : ''} going`
+      : `${friendActivity.length} friend${friendActivity.length > 1 ? 's' : ''} interested`
 
   return (
     <div className="group rounded-2xl border border-white/8 overflow-hidden bg-[#131316] flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:border-white/12">
