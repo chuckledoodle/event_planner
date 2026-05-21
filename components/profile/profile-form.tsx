@@ -12,7 +12,7 @@ export default function ProfileForm({ user }: { user: User }) {
   return (
     <form action={formAction} className="space-y-4">
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="email" className="block text-xs font-semibold text-[#52525C] uppercase tracking-wider mb-1.5">
           Email
         </label>
         <input
@@ -20,13 +20,13 @@ export default function ProfileForm({ user }: { user: User }) {
           type="email"
           value={user.email}
           disabled
-          className="mt-1 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-400 bg-gray-50 cursor-not-allowed"
+          className="block w-full rounded-xl border border-white/8 bg-white/4 px-4 py-2.5 text-sm text-[#52525C] cursor-not-allowed"
         />
       </div>
 
       <div>
-        <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-          Name
+        <label htmlFor="name" className="block text-xs font-semibold text-[#52525C] uppercase tracking-wider mb-1.5">
+          Display name
         </label>
         <input
           id="name"
@@ -34,30 +34,30 @@ export default function ProfileForm({ user }: { user: User }) {
           type="text"
           defaultValue={user.name}
           required
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+          className="block w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-[#F2F2F5] placeholder:text-[#52525C] focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand/40 transition-colors"
         />
       </div>
 
       <div>
-        <label htmlFor="bio" className="block text-sm font-medium text-gray-700">
-          Bio
+        <label htmlFor="bio" className="block text-xs font-semibold text-[#52525C] uppercase tracking-wider mb-1.5">
+          Bio <span className="text-[#52525C] font-normal normal-case">(optional)</span>
         </label>
         <textarea
           id="bio"
           name="bio"
           rows={3}
           defaultValue={user.bio ?? ''}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none resize-none"
+          className="block w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-[#F2F2F5] placeholder:text-[#52525C] focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand/40 transition-colors resize-none"
         />
       </div>
 
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && <p className="text-sm text-green-600">Profile saved.</p>}
+      {state.error && <p className="text-sm text-red-400">{state.error}</p>}
+      {state.success && <p className="text-sm text-green-400">Profile saved.</p>}
 
       <button
         type="submit"
         disabled={isPending}
-        className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
+        className="rounded-xl bg-brand hover:bg-[#E84E20] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors"
       >
         {isPending ? 'Saving…' : 'Save changes'}
       </button>

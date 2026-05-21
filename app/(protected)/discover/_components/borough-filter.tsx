@@ -30,11 +30,13 @@ export default function BoroughFilter({ boroughs, selected }: Props) {
   }
 
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar">
+    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
       <button
         onClick={selectAll}
-        className={`shrink-0 rounded-full px-3 py-1 text-sm transition-colors ${
-          isAll ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+          isAll
+            ? 'bg-brand text-white'
+            : 'bg-white/6 text-[#8E8E98] hover:bg-white/10 hover:text-[#F2F2F5]'
         }`}
       >
         All NYC
@@ -43,10 +45,10 @@ export default function BoroughFilter({ boroughs, selected }: Props) {
         <button
           key={b}
           onClick={() => toggle(b)}
-          className={`shrink-0 rounded-full px-3 py-1 text-sm transition-colors ${
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
             selected.includes(b)
-              ? 'bg-gray-900 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              ? 'bg-brand text-white'
+              : 'bg-white/6 text-[#8E8E98] hover:bg-white/10 hover:text-[#F2F2F5]'
           }`}
         >
           {b}

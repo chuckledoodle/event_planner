@@ -34,7 +34,7 @@ export default function InviteLink() {
         <button
           onClick={handleGenerate}
           disabled={loading}
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
+          className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/8 px-4 py-2.5 text-sm font-medium text-[#F2F2F5] disabled:opacity-50 transition-colors"
         >
           {loading ? 'Generating…' : 'Generate invite link'}
         </button>
@@ -43,17 +43,21 @@ export default function InviteLink() {
           <input
             readOnly
             value={link}
-            className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-600 bg-gray-50 focus:outline-none"
+            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-[#8E8E98] focus:outline-none"
           />
           <button
             onClick={handleCopy}
-            className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
+            className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors shrink-0 ${
+              copied
+                ? 'bg-green-500/15 text-green-400 border border-green-500/20'
+                : 'bg-brand hover:bg-[#E84E20] text-white'
+            }`}
           >
             {copied ? 'Copied!' : 'Copy'}
           </button>
         </div>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-400">{error}</p>}
     </div>
   )
 }

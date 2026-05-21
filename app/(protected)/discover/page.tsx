@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { NYC_BOROUGHS } from '@/lib/boroughs'
 import BoroughFilter from './_components/borough-filter'
 import SourceFilter from './_components/source-filter'
-import EventCard from './_components/event-card'
+import EventCard, { type FriendAttendee } from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
 
 const FOF_VALUE = 'friends_of_friends'
@@ -16,6 +16,11 @@ type FriendshipRow = {
 type AllowlistRow = {
   granting_user_id: string
   visible_user_id: string
+}
+
+type FriendInterestRow = {
+  event_id: string
+  user: { id: string; name: string; profile_photo_url: string | null } | null
 }
 
 function parseMulti(param: string | string[] | undefined): string[] {
@@ -134,21 +139,61 @@ export default async function DiscoverPage({
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const eventIds = events.map((e: any) => e.id)
-  const { data: interests } = eventIds.length > 0
-    ? await supabase
+
+  // Fetch current user's interests and friend interests in parallel
+  const [{ data: interests }, friendInterestResult] = await Promise.all([
+    eventIds.length > 0
+      ? supabase
+          .from('event_interests')
+          .select('event_id, status')
+          .eq('user_id', user!.id)
+          .in('event_id', eventIds)
+      : Promise.resolve({ data: [] }),
+    (async () => {
+      if (eventIds.length === 0) return {}
+
+      const { data: friendships } = await supabase
+        .from('friendships')
+        .select('requester_id, addressee_id')
+        .or(`requester_id.eq.${user!.id},addressee_id.eq.${user!.id}`)
+        .eq('status', 'accepted')
+
+      const friendIds = ((friendships ?? []) as FriendshipRow[]).map(f =>
+        f.requester_id === user!.id ? f.addressee_id : f.requester_id
+      )
+
+      if (friendIds.length === 0) return {}
+
+      const { data: friendInterests } = await supabase
         .from('event_interests')
-        .select('event_id, status')
-        .eq('user_id', user!.id)
+        .select('event_id, user:users(id,name,profile_photo_url)')
+        .in('user_id', friendIds)
         .in('event_id', eventIds)
-    : { data: [] }
+
+      const map: Record<string, FriendAttendee[]> = {}
+      for (const row of ((friendInterests ?? []) as unknown as FriendInterestRow[])) {
+        if (!map[row.event_id]) map[row.event_id] = []
+        if (row.user) {
+          map[row.event_id].push({
+            id: row.user.id,
+            name: row.user.name,
+            photoUrl: row.user.profile_photo_url,
+          })
+        }
+      }
+      return map
+    })(),
+  ])
 
   const interestMap: Record<string, 'going' | 'interested'> = {}
   interests?.forEach((i) => { interestMap[i.event_id] = i.status })
 
+  const friendActivityMap = friendInterestResult as Record<string, FriendAttendee[]>
+
   return (
     <main className="max-w-5xl mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-gray-900">Discover</h1>
+        <h1 className="text-xl font-bold text-[#F2F2F5]">Discover</h1>
         <CreateEventForm boroughs={NYC_BOROUGHS} />
       </div>
       <div className="space-y-2">
@@ -157,9 +202,13 @@ export default async function DiscoverPage({
       </div>
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {events?.length === 0 && (
-          <p className="text-sm text-gray-500 col-span-full">
-            {isFof ? 'No friends-of-friends activity yet.' : 'No upcoming events.'}
-          </p>
+          <div className="col-span-full text-center py-20">
+            <p className="text-[#52525C] text-sm">
+              {isFof
+                ? 'No friends-of-friends activity yet.'
+                : 'No upcoming events found.'}
+            </p>
+          </div>
         )}
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
         {events.map((event: any) => {
@@ -172,6 +221,7 @@ export default async function DiscoverPage({
               event={event}
               userInterest={interestMap[event.id] ?? null}
               creator={creator}
+              friendActivity={friendActivityMap[event.id] ?? []}
             />
           )
         })}

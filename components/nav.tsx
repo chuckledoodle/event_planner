@@ -20,14 +20,16 @@ export default async function Nav() {
   const initial = profile?.name?.charAt(0).toUpperCase() ?? '?'
 
   return (
-    <nav className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-      <div className="flex items-center gap-6">
-        <Link href="/discover" className="text-2xl font-bold text-gray-900">Turnout</Link>
+    <nav className="border-b border-white/8 bg-[#131316] px-6 py-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-sm">
+      <div className="flex items-center gap-7">
+        <Link href="/discover" className="text-xl font-bold text-brand tracking-tight">
+          Turnout
+        </Link>
         <NavLinks />
       </div>
       <Link
         href="/profile"
-        className="relative h-9 w-9 overflow-hidden rounded-full bg-gray-200 flex items-center justify-center hover:opacity-80 transition-opacity"
+        className="relative h-9 w-9 overflow-hidden rounded-full bg-white/10 flex items-center justify-center hover:ring-2 hover:ring-brand/50 transition-all"
       >
         {profile?.profile_photo_url ? (
           <Image
@@ -38,7 +40,7 @@ export default async function Nav() {
             unoptimized
           />
         ) : (
-          <span className="text-sm font-medium text-gray-600">{initial}</span>
+          <span className="text-sm font-semibold text-[#F2F2F5]">{initial}</span>
         )}
       </Link>
     </nav>

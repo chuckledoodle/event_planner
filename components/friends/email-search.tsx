@@ -15,6 +15,9 @@ type SearchState = {
 
 type ActionState = { error?: string; success?: boolean }
 
+const inputClass =
+  'flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-[#F2F2F5] placeholder:text-[#52525C] focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand/40 transition-colors'
+
 export default function EmailSearch() {
   const [searchState, searchAction, isSearching] = useActionState<SearchState, FormData>(searchUserByEmail, {})
   const [requestState, requestAction, isSending] = useActionState<ActionState, FormData>(sendFriendRequest, {})
@@ -22,62 +25,62 @@ export default function EmailSearch() {
   const user = searchState.user
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <form action={searchAction} className="flex gap-2">
         <input
           name="email"
           type="email"
           placeholder="Search by email"
           required
-          className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+          className={inputClass}
         />
         <button
           type="submit"
           disabled={isSearching}
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
+          className="rounded-xl bg-brand hover:bg-[#E84E20] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors shrink-0"
         >
-          {isSearching ? 'Searching…' : 'Search'}
+          {isSearching ? '…' : 'Search'}
         </button>
       </form>
 
-      {searchState.error && <p className="text-sm text-red-600">{searchState.error}</p>}
-      {searchState.notFound && <p className="text-sm text-gray-500">No user found with that email.</p>}
+      {searchState.error && <p className="text-sm text-red-400">{searchState.error}</p>}
+      {searchState.notFound && <p className="text-sm text-[#52525C]">No user found with that email.</p>}
 
       {user && (
-        <div className="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3">
+        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#131316] px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="relative h-9 w-9 overflow-hidden rounded-full bg-gray-200 flex items-center justify-center shrink-0">
+            <div className="relative h-9 w-9 overflow-hidden rounded-full bg-white/10 flex items-center justify-center shrink-0">
               {user.profile_photo_url ? (
                 <Image src={user.profile_photo_url} alt={user.name} fill className="object-cover" unoptimized />
               ) : (
-                <span className="text-sm font-medium text-gray-600">{user.name.charAt(0).toUpperCase()}</span>
+                <span className="text-sm font-semibold text-[#8E8E98]">{user.name.charAt(0).toUpperCase()}</span>
               )}
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-900">{user.name}</p>
-              <p className="text-xs text-gray-500">{user.email}</p>
+              <p className="text-sm font-medium text-[#F2F2F5]">{user.name}</p>
+              <p className="text-xs text-[#52525C]">{user.email}</p>
             </div>
           </div>
 
           <div>
             {searchState.alreadyFriends && (
-              <span className="text-xs text-gray-500">Already friends</span>
+              <span className="text-xs text-[#52525C]">Already friends</span>
             )}
             {searchState.requestSent && (
-              <span className="text-xs text-gray-500">Request pending</span>
+              <span className="text-xs text-[#52525C]">Request pending</span>
             )}
             {!searchState.alreadyFriends && !searchState.requestSent && (
               requestState.success ? (
-                <span className="text-xs text-green-600">Request sent!</span>
+                <span className="text-xs text-green-400 font-medium">Request sent!</span>
               ) : (
                 <form action={requestAction}>
                   <input type="hidden" name="addressee_id" value={user.id} />
                   <button
                     type="submit"
                     disabled={isSending}
-                    className="rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white hover:bg-gray-700 disabled:opacity-50"
+                    className="rounded-lg bg-brand hover:bg-[#E84E20] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
                   >
-                    {isSending ? 'Sending…' : 'Add friend'}
+                    {isSending ? '…' : 'Add friend'}
                   </button>
                 </form>
               )
