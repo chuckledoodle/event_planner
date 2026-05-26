@@ -48,14 +48,15 @@ body {
 }
 
 .nmap-tooltip {
-  background: #162030;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 8px;
+  background: #1a2535;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px;
   color: #F2F2F5;
   font-size: 12px;
-  padding: 5px 10px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  padding: 6px 11px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.2);
   white-space: nowrap;
+  letter-spacing: 0.01em;
 }
 .nmap-tooltip::before { display: none; }
-.nmap-name { font-weight: 600; }
+.nmap-name { font-weight: 700; }

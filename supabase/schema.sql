@@ -182,3 +182,38 @@ create policy "Users can read relevant fof allowlist entries"
 create policy "Users can manage entries they grant"
   on public.fof_allowlist for all
   using (auth.uid() = granting_user_id);
+
+-- ============================================================
+-- Series (addendum — run after initial schema)
+-- ============================================================
+
+create table public.series (
+  id              uuid default gen_random_uuid() primary key,
+  name            text not null,
+  description     text,
+  cadence         text,                -- null = ad-hoc; e.g. "Every Tuesday evening"
+  venue_name      text,
+  cover_image_url text,
+  created_by      uuid references public.users(id) on delete set null,
+  created_at      timestamptz default now() not null
+);
+
+alter table public.events
+  add column series_id uuid references public.series(id) on delete set null;
+
+create index on public.series (created_by);
+create index on public.events (series_id);
+
+alter table public.series enable row level security;
+
+create policy "Authenticated users can read all series"
+  on public.series for select
+  using (auth.uid() is not null);
+
+create policy "Users can create series"
+  on public.series for insert
+  with check (auth.uid() = created_by);
+
+create policy "Users can update their own series"
+  on public.series for update
+  using (auth.uid() = created_by);

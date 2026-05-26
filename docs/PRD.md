@@ -82,6 +82,14 @@ People 20s–30s in NYC who want to know what their friends and extended network
 - Users can create informal events (not on any external API)
 - Same card/interest system as API-sourced events
 
+### 8. Series
+- A series is a named, repeating event concept (e.g. "Jazz Night at Bar X")
+- Events optionally belong to at most one series; not all events are in a series
+- Series have a `cadence` field (free-text, nullable): `null` = ad-hoc; otherwise e.g. "Every Tuesday evening"
+- Series also carry `venue_name` and `cover_image_url` for a visual identity independent of individual events
+- On event cards, series membership is shown as a link + cadence ("Happens every Tuesday" / "Happens ad-hoc")
+- Rationale: repeat events are key to community-building; series surfaces recurring opportunities without fragmenting them from one-off events
+
 ---
 
 ## Event data pipeline
@@ -120,6 +128,18 @@ People 20s–30s in NYC who want to know what their friends and extended network
 | profile_photo_url | text | nullable |
 | created_at | timestamptz | |
 
+### series
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | PK |
+| name | text | |
+| description | text | nullable |
+| cadence | text | nullable; null = ad-hoc; free-text e.g. "Every Tuesday evening" |
+| venue_name | text | nullable; home venue for the series |
+| cover_image_url | text | nullable |
+| created_by | uuid | FK → users, nullable |
+| created_at | timestamptz | |
+
 ### events
 | Column | Type | Notes |
 |---|---|---|
@@ -136,6 +156,7 @@ People 20s–30s in NYC who want to know what their friends and extended network
 | external_url | text | nullable |
 | source | enum | 'nyc_gov', 'ticketmaster', 'user_created' |
 | external_id | text | nullable, for dedup |
+| series_id | uuid | FK → series, nullable; at most one series per event |
 | created_by | uuid | FK → users, nullable |
 | created_at | timestamptz | |
 
@@ -186,6 +207,6 @@ Previously used for the opt-in Share toggle mechanic. FOF visibility is now on b
 
 ## Status
 
-Active development. Core features built: auth, profiles, friend connections, event discovery, Discover page, Friends map view with time slider, Network (FOF) feed. In progress: removing Share toggle in favor of default FOF visibility, Network map view, neighborhood filtering on Discover.
+Active development. Core features built: auth, profiles, friend connections, event discovery, Discover page (neighborhood + venue filters), Friends map view with time slider, Network (FOF) feed, series data model. Series detail page is a placeholder. In progress: series detail page, removing Share toggle in favor of default FOF visibility, Network map view.
 
 *Last updated: May 2026*

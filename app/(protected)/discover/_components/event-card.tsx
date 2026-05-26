@@ -6,12 +6,14 @@ import SendButton from './send-button'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
 export type FriendAttendee = { id: string; name: string; photoUrl: string | null; status: 'going' | 'interested' }
+type SeriesSummary = { id: string; name: string; cadence: string | null }
 
 type Props = {
   event: Event
   userInterest: 'going' | 'interested' | null
   creator?: Creator | null
   friendActivity?: FriendAttendee[]
+  series?: SeriesSummary | null
 }
 
 function formatDate(dateStr: string) {
@@ -57,7 +59,7 @@ function CreatorAvatar({ creator }: { creator: Creator }) {
   )
 }
 
-export default function EventCard({ event, userInterest, creator, friendActivity = [] }: Props) {
+export default function EventCard({ event, userInterest, creator, friendActivity = [], series }: Props) {
   const goingCount = friendActivity.filter(f => f.status === 'going').length
   const friendLabel = friendActivity.length === 1
     ? `${friendActivity[0].name.split(' ')[0]} is ${friendActivity[0].status}`
@@ -106,6 +108,19 @@ export default function EventCard({ event, userInterest, creator, friendActivity
               {event.title}
             </h2>
             <p className="text-xs text-[#8E8E98] mt-1">{event.venue_name}</p>
+            {series && (
+              <div className="flex items-center gap-1 mt-1.5 flex-wrap">
+                <Link
+                  href={`/series/${series.id}`}
+                  className="text-[11px] font-semibold text-brand hover:underline leading-none"
+                >
+                  {series.name}
+                </Link>
+                <span className="text-[11px] text-[#52525C] leading-none">
+                  · Happens {series.cadence ?? 'ad-hoc'}
+                </span>
+              </div>
+            )}
           </div>
           {creator && <CreatorAvatar creator={creator} />}
         </div>

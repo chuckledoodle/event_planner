@@ -37,6 +37,7 @@ type ActivityRow = {
     source: string
     created_by: string | null
     creator: { id: string; name: string; profile_photo_url: string | null } | null
+    series: { id: string; name: string; cadence: string | null } | null
   } | null
 }
 
@@ -122,7 +123,7 @@ export default async function FriendsPage({
     const friendIds = friends.map(f => f.id)
     const { data: activityData } = await supabase
       .from('event_interests')
-      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url))')
+      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence))')
       .in('user_id', friendIds)
 
     activityEvents = ((activityData as unknown as ActivityRow[]) ?? [])
@@ -145,6 +146,7 @@ export default async function FriendsPage({
         creator: r.event!.creator
           ? { id: r.event!.creator.id, name: r.event!.creator.name, profilePhotoUrl: r.event!.creator.profile_photo_url }
           : null,
+        series: r.event!.series ?? null,
         isFriend: true,
       }))
 

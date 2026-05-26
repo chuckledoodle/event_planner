@@ -1,4 +1,4 @@
-import type { FriendActivityEvent, OtherAttendee } from '@/components/friends/friend-calendar'
+import type { FriendActivityEvent, OtherAttendee, SeriesSummary } from '@/components/friends/friend-calendar'
 
 function weekday(weekIndex: number, dayOfWeek: number): string {
   const now = new Date()
@@ -14,6 +14,9 @@ const SARAH = { id: 'mock-sarah', name: 'Sarah Kim',   profilePhotoUrl: null }
 const MIKE  = { id: 'mock-mike',  name: 'Mike Torres', profilePhotoUrl: null }
 const JAKE  = { id: 'mock-jake',  name: 'Jake Osei',   profilePhotoUrl: null }
 const ALEX  = { id: 'mock-alex',  name: 'Alex Rivera', profilePhotoUrl: null } // FOF
+
+const JAZZ_SERIES: SeriesSummary = { id: 'mock-series-jazz', name: 'Jazz at Village Vanguard', cadence: 'Every Friday evening' }
+const COMEDY_SERIES: SeriesSummary = { id: 'mock-series-comedy', name: 'Late Night at Caveat', cadence: 'Every Wednesday' }
 
 // Non-friend discoverable attendees for Tribeca Film Screening
 const TRIBECA_GOING_OTHERS: OtherAttendee[] = [
@@ -70,11 +73,11 @@ export const MOCK_FRIEND_ACTIVITY: FriendActivityEvent[] = [
   { eventId: 'm1x', title: 'Tribeca Film Screening',      date: weekday(0, 2), venueName: 'Tribeca Cinemas',          borough: 'Manhattan', neighborhood: 'SoHo',              externalUrl: null, source: 'nyc_gov',      status: 'interested', friend: MIKE,  creator: null, isFriend: true, otherGoingAttendees: TRIBECA_GOING_OTHERS, otherInterestedAttendees: TRIBECA_INTERESTED_OTHERS },
   { eventId: 'm1b', title: 'SoHo Gallery Night',          date: weekday(0, 2), venueName: 'Fotografiska',             borough: 'Manhattan', neighborhood: 'SoHo',              externalUrl: null, source: 'nyc_gov',      status: 'interested', friend: MIKE,  creator: null, isFriend: true, otherInterestedAttendees: GALLERY_INTERESTED_OTHERS },
   { eventId: 'm1c', title: 'SoHo Gallery Night',          date: weekday(0, 2), venueName: 'Fotografiska',             borough: 'Manhattan', neighborhood: 'SoHo',              externalUrl: null, source: 'nyc_gov',      status: 'interested', friend: JAKE,  creator: null, isFriend: true, otherInterestedAttendees: GALLERY_INTERESTED_OTHERS },
-  { eventId: 'm2',  title: 'Comedy at Caveat',             date: weekday(0, 3), venueName: 'Caveat NYC',               borough: 'Manhattan', neighborhood: 'Lower East Side',    externalUrl: null, source: 'nyc_gov',      status: 'interested', friend: MIKE,  creator: null, isFriend: true },
+  { eventId: 'm2',  title: 'Comedy at Caveat',             date: weekday(0, 3), venueName: 'Caveat NYC',               borough: 'Manhattan', neighborhood: 'Lower East Side',    externalUrl: null, source: 'nyc_gov',      status: 'interested', friend: MIKE,  creator: null, series: COMEDY_SERIES, isFriend: true },
   { eventId: 'm3',  title: 'Brooklyn Art Opening',         date: weekday(0, 4), venueName: 'Superchief Gallery',       borough: 'Brooklyn',  neighborhood: 'Williamsburg',       externalUrl: null, source: 'user_created', status: 'going',      friend: SARAH, creator: null, isFriend: true },
   { eventId: 'm3b', title: 'Brooklyn Art Opening',         date: weekday(0, 4), venueName: 'Superchief Gallery',       borough: 'Brooklyn',  neighborhood: 'Williamsburg',       externalUrl: null, source: 'user_created', status: 'going',      friend: JAKE,  creator: null, isFriend: true },
   { eventId: 'm4',  title: 'Greek Food Festival',          date: weekday(0, 5), venueName: 'Astoria Park',             borough: 'Queens',    neighborhood: 'Astoria',            externalUrl: null, source: 'nyc_gov',      status: 'interested', friend: JAKE,  creator: null, isFriend: true },
-  { eventId: 'm5',  title: 'Jazz at the Village Vanguard', date: weekday(0, 4), venueName: 'Village Vanguard',         borough: 'Manhattan', neighborhood: 'Greenwich Village',  externalUrl: null, source: 'nyc_gov',      status: 'going',      friend: JAKE,  creator: null, isFriend: true },
+  { eventId: 'm5',  title: 'Jazz at the Village Vanguard', date: weekday(0, 4), venueName: 'Village Vanguard',         borough: 'Manhattan', neighborhood: 'Greenwich Village',  externalUrl: null, source: 'nyc_gov',      status: 'going',      friend: JAKE,  creator: null, series: JAZZ_SERIES, isFriend: true },
 
   // Week 0 — FOF only (Alex)
   { eventId: 'f1',  title: 'Greenpoint Vintage Market',   date: weekday(0, 3), venueName: 'McGolrick Park',           borough: 'Brooklyn',  neighborhood: 'Greenpoint',         externalUrl: null, source: 'nyc_gov',      status: 'going',      friend: ALEX,  creator: null, isFriend: false },

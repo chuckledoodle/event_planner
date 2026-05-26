@@ -19,6 +19,8 @@ export type OtherAttendee = {
   commonEvents: CommonEvent[]
 }
 
+export type SeriesSummary = { id: string; name: string; cadence: string | null }
+
 export type FriendActivityEvent = {
   eventId: string
   title: string
@@ -31,6 +33,7 @@ export type FriendActivityEvent = {
   status: 'going' | 'interested'
   friend: { id: string; name: string; profilePhotoUrl: string | null }
   creator: EventCreator | null
+  series?: SeriesSummary | null
   isFriend?: boolean
   otherGoingAttendees?: OtherAttendee[]
   otherInterestedAttendees?: OtherAttendee[]
@@ -45,6 +48,7 @@ type CalendarEvent = {
   externalUrl: string | null
   source: string
   creator: EventCreator | null
+  series?: SeriesSummary | null
   friends: { id: string; name: string; profilePhotoUrl: string | null; status: 'going' | 'interested' }[]
 }
 
@@ -57,7 +61,8 @@ function buildEventsByDate(events: FriendActivityEvent[]): Map<string, CalendarE
     if (!byEventId.has(e.eventId)) {
       byEventId.set(e.eventId, {
         eventId: e.eventId, title: e.title, date: e.date, venueName: e.venueName,
-        borough: e.borough, externalUrl: e.externalUrl, source: e.source, creator: e.creator, friends: [],
+        borough: e.borough, externalUrl: e.externalUrl, source: e.source, creator: e.creator,
+        series: e.series ?? null, friends: [],
       })
     }
     byEventId.get(e.eventId)!.friends.push({ ...e.friend, status: e.status })
@@ -235,6 +240,19 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
               <p className="text-xs text-[#52525C]">
                 {selected.venueName}{selected.borough ? ` · ${selected.borough}` : ''}
               </p>
+              {selected.series && (
+                <div className="flex items-center gap-1 mt-1 flex-wrap">
+                  <Link
+                    href={`/series/${selected.series.id}`}
+                    className="text-[11px] font-semibold text-brand hover:underline leading-none"
+                  >
+                    {selected.series.name}
+                  </Link>
+                  <span className="text-[11px] text-[#52525C] leading-none">
+                    · Happens {selected.series.cadence ?? 'ad-hoc'}
+                  </span>
+                </div>
+              )}
             </div>
             {selected.source === 'user_created' && selected.creator && (
               <Link

@@ -31,6 +31,7 @@ function buildByDate(events: MyPlanEvent[]) {
 
 function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => void }) {
   const [pending, startTransition] = useTransition()
+  const isPast = new Date(event.date) < new Date()
 
   function handleStatus(status: 'going' | 'interested') {
     startTransition(() => setEventInterest(event.eventId, status))
@@ -74,7 +75,7 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
             ? 'bg-green-600/20 text-green-300'
             : 'bg-brand/10 text-brand'
         }`}>
-          {event.status}
+          {event.status === 'going' && isPast ? '✓ Went' : event.status}
         </span>
       </div>
 
@@ -99,7 +100,14 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
               : 'border border-white/10 text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5]'
           }`}
         >
-          Going
+          {event.status === 'going' && isPast ? '✓ Went' : 'Going'}
+        </button>
+        <button
+          onClick={() => {/* TODO: open friend picker */}}
+          disabled={pending || new Date(event.date) < new Date()}
+          className="rounded-xl px-3 py-2 text-xs font-semibold border border-white/10 text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Send
         </button>
         <button
           onClick={handleRemove}

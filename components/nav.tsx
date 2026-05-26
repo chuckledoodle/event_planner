@@ -35,7 +35,16 @@ export default async function Nav() {
         </Link>
         <NavLinks />
       </div>
-      <NavAvatar profilePhotoUrl={profile?.profile_photo_url ?? null} initial={initial} />
+      {user ? (
+        <NavAvatar profilePhotoUrl={profile?.profile_photo_url ?? null} initial={initial} />
+      ) : (
+        <Link
+          href="/auth/login"
+          className="text-sm font-semibold text-brand hover:text-[#2D6EC9] transition-colors"
+        >
+          Sign in
+        </Link>
+      )}
     </nav>
   )
 }

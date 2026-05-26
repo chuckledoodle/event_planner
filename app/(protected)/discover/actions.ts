@@ -44,6 +44,8 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
   const borough = (formData.get('borough') as string).trim()
   const dateInput = formData.get('date') as string
   const externalUrl = (formData.get('external_url') as string).trim() || null
+  const seriesName = (formData.get('series_name') as string | null)?.trim() || null
+  const seriesCadence = (formData.get('series_cadence') as string | null)?.trim() || null
 
   if (!title || title.length > 200) return { error: 'Title is required (max 200 chars)' }
   if (!venueName || venueName.length > 200) return { error: 'Venue is required (max 200 chars)' }
@@ -54,6 +56,18 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
   if (isNaN(date.getTime())) return { error: 'Invalid date' }
   if (date < new Date()) return { error: 'Date must be in the future' }
 
+  let seriesId: string | null = null
+
+  if (seriesName) {
+    const { data: series, error: seriesError } = await supabase
+      .from('series')
+      .insert({ name: seriesName, cadence: seriesCadence, venue_name: venueName, created_by: user.id })
+      .select('id')
+      .single()
+    if (seriesError) return { error: 'Failed to create series' }
+    seriesId = series.id
+  }
+
   await supabase.from('events').insert({
     title,
     description: '',
@@ -63,6 +77,7 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
     external_url: externalUrl,
     source: 'user_created' as EventSource,
     created_by: user.id,
+    series_id: seriesId,
   })
 
   revalidatePath('/discover')

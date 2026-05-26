@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { signOut } from '@/app/(protected)/profile/actions'
 
 type Props = {
   profilePhotoUrl: string | null
@@ -51,6 +52,14 @@ export default function NavAvatar({ profilePhotoUrl, initial }: Props) {
           >
             Settings
           </Link>
+          <form action={signOut} className="border-t border-white/8">
+            <button
+              type="submit"
+              className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-white/5 transition-colors"
+            >
+              Sign out
+            </button>
+          </form>
         </div>
       )}
     </div>

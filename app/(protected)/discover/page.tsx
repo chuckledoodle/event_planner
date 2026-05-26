@@ -1,7 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NYC_BOROUGHS } from '@/lib/boroughs'
-import BoroughFilter from './_components/borough-filter'
+import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
+import { POPULAR_VENUES } from '@/lib/venues'
+import NeighborhoodFilter from './_components/neighborhood-filter'
+import VenueFilter from './_components/venue-filter'
 import SourceFilter from './_components/source-filter'
 import EventCard, { type FriendAttendee } from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
@@ -33,7 +36,8 @@ async function getFofEventIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   admin: ReturnType<typeof createAdminClient>,
   userId: string,
-  boroughs: string[]
+  neighborhoods: string[],
+  venues: string[]
 ): Promise<string[]> {
   const { data: myFriendshipData } = await supabase
     .from('friendships')
@@ -80,26 +84,28 @@ async function getFofEventIds(
 
   const { data: interestData } = await supabase
     .from('event_interests')
-    .select('event_id, event:events(id, date, borough)')
+    .select('event_id, event:events(id, date, neighborhood, venue_name)')
     .in('user_id', [...fofUserIds])
 
-  type InterestRow = { event_id: string; event: { id: string; date: string; borough: string | null } | null }
+  type InterestRow = { event_id: string; event: { id: string; date: string; neighborhood: string | null; venue_name: string } | null }
   const now = new Date().toISOString()
   const rows = (interestData as unknown as InterestRow[]) ?? []
 
   return rows
     .filter(r => r.event !== null && r.event!.date >= now)
-    .filter(r => boroughs.length === 0 || (r.event!.borough !== null && boroughs.includes(r.event!.borough)))
+    .filter(r => neighborhoods.length === 0 || (r.event!.neighborhood !== null && neighborhoods.includes(r.event!.neighborhood)))
+    .filter(r => venues.length === 0 || venues.includes(r.event!.venue_name))
     .map(r => r.event_id)
 }
 
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ borough?: string | string[]; source?: string | string[] }>
+  searchParams: Promise<{ neighborhood?: string | string[]; venue?: string | string[]; source?: string | string[] }>
 }) {
-  const { borough: boroughParam, source: sourceParam } = await searchParams
-  const boroughs = parseMulti(boroughParam)
+  const { neighborhood: neighborhoodParam, venue: venueParam, source: sourceParam } = await searchParams
+  const neighborhoods = parseMulti(neighborhoodParam)
+  const venues = parseMulti(venueParam)
   const sources = parseMulti(sourceParam)
   const isFof = sources.includes(FOF_VALUE)
 
@@ -111,12 +117,12 @@ export default async function DiscoverPage({
   let events: any[] = []
 
   if (isFof) {
-    const fofEventIds = await getFofEventIds(supabase, admin, user!.id, boroughs)
+    const fofEventIds = await getFofEventIds(supabase, admin, user!.id, neighborhoods, venues)
 
     if (fofEventIds.length > 0) {
       const { data } = await supabase
         .from('events')
-        .select('*, creator:users!created_by(id,name,profile_photo_url)')
+        .select('*, creator:users!created_by(id,name,profile_photo_url), series(id,name,cadence)')
         .in('id', fofEventIds)
         .gte('date', new Date().toISOString())
         .order('date', { ascending: true })
@@ -126,12 +132,13 @@ export default async function DiscoverPage({
   } else {
     let query = supabase
       .from('events')
-      .select('*, creator:users!created_by(id,name,profile_photo_url)')
+      .select('*, creator:users!created_by(id,name,profile_photo_url), series(id,name,cadence)')
       .gte('date', new Date().toISOString())
       .order('date', { ascending: true })
       .limit(50)
 
-    if (boroughs.length > 0) query = query.in('borough', boroughs)
+    if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods)
+    if (venues.length > 0) query = query.in('venue_name', venues)
     if (sources.length > 0) query = query.in('source', sources)
 
     const { data } = await query
@@ -199,7 +206,8 @@ export default async function DiscoverPage({
         <CreateEventForm boroughs={NYC_BOROUGHS} />
       </div>
       <div className="space-y-2">
-        <BoroughFilter boroughs={NYC_BOROUGHS} selected={boroughs} />
+        <NeighborhoodFilter neighborhoods={APPROVED_NEIGHBORHOODS} selected={neighborhoods} />
+        <VenueFilter venues={POPULAR_VENUES} selected={venues} />
         <SourceFilter selected={sources} />
       </div>
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -217,6 +225,9 @@ export default async function DiscoverPage({
           const creator = event.creator && event.source === 'user_created' && event.created_by !== user!.id
             ? { id: event.creator.id, name: event.creator.name, photoUrl: event.creator.profile_photo_url }
             : null
+          const series = event.series
+            ? { id: event.series.id, name: event.series.name, cadence: event.series.cadence as string | null }
+            : null
           return (
             <EventCard
               key={event.id}
@@ -224,6 +235,7 @@ export default async function DiscoverPage({
               userInterest={interestMap[event.id] ?? null}
               creator={creator}
               friendActivity={friendActivityMap[event.id] ?? []}
+              series={series}
             />
           )
         })}

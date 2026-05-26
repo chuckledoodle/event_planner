@@ -22,7 +22,7 @@ type NycResponse = {
   pagination: { currentPage: number; numPages: number }
 }
 
-type EventInsert = Omit<Event, 'id' | 'created_at' | 'created_by'>
+type EventInsert = Omit<Event, 'id' | 'created_at' | 'created_by' | 'series_id'>
 
 const BOROUGH_MAP: Record<string, string> = {
   Mn: 'Manhattan',

@@ -11,6 +11,7 @@ export default function CreateEventForm({ boroughs }: Props) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [hasSeries, setHasSeries] = useState(false)
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -22,6 +23,7 @@ export default function CreateEventForm({ boroughs }: Props) {
         setError(result.error)
       } else {
         setOpen(false)
+        setHasSeries(false)
       }
     })
   }
@@ -91,6 +93,40 @@ export default function CreateEventForm({ boroughs }: Props) {
                 placeholder="Link (optional)"
                 className={inputClass}
               />
+
+              <div className="border-t border-white/8 pt-3">
+                <label className="flex items-center gap-3 cursor-pointer select-none group">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={hasSeries}
+                    onClick={() => setHasSeries(v => !v)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${hasSeries ? 'bg-brand' : 'bg-white/10'}`}
+                  >
+                    <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${hasSeries ? 'translate-x-4' : 'translate-x-0'}`} />
+                  </button>
+                  <span className="text-sm text-[#8E8E98] group-hover:text-[#F2F2F5] transition-colors">
+                    Part of a recurring series
+                  </span>
+                </label>
+
+                {hasSeries && (
+                  <div className="mt-3 space-y-3">
+                    <input
+                      name="series_name"
+                      required={hasSeries}
+                      placeholder="Series name"
+                      className={inputClass}
+                    />
+                    <input
+                      name="series_cadence"
+                      placeholder="Cadence (optional) — e.g. Every Friday evening"
+                      className={inputClass}
+                    />
+                  </div>
+                )}
+              </div>
+
               {error && <p className="text-sm text-red-400">{error}</p>}
               <div className="flex gap-2 justify-end pt-2">
                 <button

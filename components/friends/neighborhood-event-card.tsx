@@ -144,6 +144,19 @@ export default function NeighborhoodEventCard({ event, allAttendees, userInteres
         <p className="text-xs text-[#52525C] mt-0.5">
           {dateStr}{event.venueName ? ` · ${event.venueName}` : ''}
         </p>
+        {event.series && (
+          <div className="flex items-center gap-1 mt-1 flex-wrap">
+            <Link
+              href={`/series/${event.series.id}`}
+              className="text-[11px] font-semibold text-brand hover:underline leading-none"
+            >
+              {event.series.name}
+            </Link>
+            <span className="text-[11px] text-[#52525C] leading-none">
+              · Happens {event.series.cadence ?? 'ad-hoc'}
+            </span>
+          </div>
+        )}
       </div>
 
       {(going.length > 0 || otherGoing.length > 0) && (

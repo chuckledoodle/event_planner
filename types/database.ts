@@ -1,5 +1,16 @@
 export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created'
 
+export type Series = {
+  id: string
+  name: string
+  description: string | null
+  cadence: string | null
+  venue_name: string | null
+  cover_image_url: string | null
+  created_by: string | null
+  created_at: string
+}
+
 export type User = {
   id: string
   email: string
@@ -40,6 +51,7 @@ export type Event = {
   latitude: number | null
   longitude: number | null
   neighborhood: string | null
+  series_id: string | null
 }
 
 export type EventInterest = {

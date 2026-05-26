@@ -38,7 +38,7 @@ type TmResponse = {
   page: { size: number; totalElements: number; totalPages: number; number: number }
 }
 
-type EventInsert = Omit<Event, 'id' | 'created_at' | 'created_by'>
+type EventInsert = Omit<Event, 'id' | 'created_at' | 'created_by' | 'series_id'>
 
 const ZIP_BOROUGH: [string, string][] = [
   ['100', 'Manhattan'],

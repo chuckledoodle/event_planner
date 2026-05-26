@@ -5,8 +5,8 @@ export type Tab = 'activity' | 'friends' | 'my-plans'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'activity',  label: 'Activity' },
-  { id: 'friends',   label: 'Friends' },
   { id: 'my-plans',  label: 'My Plans' },
+  { id: 'friends',   label: 'Friends List' },
 ]
 
 export default function TabNav({ activeTab }: { activeTab: Tab }) {
