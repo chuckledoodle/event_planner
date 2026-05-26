@@ -36,7 +36,7 @@ export default function NavAvatar({ profilePhotoUrl, initial }: Props) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-40 rounded-xl border border-white/10 bg-[#1C1C21] shadow-xl overflow-hidden z-50">
+        <div className="absolute right-0 top-full mt-2 w-40 rounded-xl border border-white/10 bg-[#162030] shadow-xl overflow-hidden z-50">
           <Link
             href="/history"
             onClick={() => setOpen(false)}

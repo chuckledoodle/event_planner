@@ -17,9 +17,9 @@ export default function DiscoverableToggle() {
           >
             <span className="text-[10px] font-bold leading-none">i</span>
           </button>
-          <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-xl bg-[#1C1C21] border border-white/10 px-3 py-2.5 text-xs text-[#8E8E98] leading-relaxed opacity-0 group-hover:opacity-100 transition-opacity z-10 shadow-xl">
+          <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-xl bg-[#162030] border border-white/10 px-3 py-2.5 text-xs text-[#8E8E98] leading-relaxed opacity-0 group-hover:opacity-100 transition-opacity z-10 shadow-xl">
             When on, friends of friends can find and view your profile. When off, only your direct friends can see you.
-            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#1C1C21]" />
+            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#162030]" />
           </div>
         </div>
       </div>

@@ -45,7 +45,7 @@ function NeighborhoodDetail({
   })
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#1C1C21] p-4 space-y-3">
+    <div className="rounded-xl border border-white/10 bg-[#162030] p-4 space-y-3">
       <h3 className="text-sm font-semibold text-[#F2F2F5]">{neighborhood}</h3>
       <div className="space-y-2">
         {uniqueEvents.map(e => (
@@ -114,7 +114,7 @@ export default function FriendsActivityView({ events: realEvents, hasFriends, us
         <p className="text-xs text-[#52525C]">Their event activity will appear here on the map.</p>
         <Link
           href="/friends?tab=friends"
-          className="inline-block mt-2 rounded-xl bg-brand hover:bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+          className="inline-block mt-2 rounded-xl bg-brand hover:bg-[#2D6EC9] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
         >
           Add friends
         </Link>

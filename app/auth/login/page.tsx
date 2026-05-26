@@ -52,13 +52,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#0C0C0F] px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#080D16] px-4">
       {/* subtle radial glow behind the card */}
       <div
         className="pointer-events-none fixed inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(13,148,136,0.09) 0%, transparent 70%)',
+            'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(59,125,216,0.10) 0%, transparent 70%)',
         }}
       />
 
@@ -68,17 +68,17 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-brand mb-4">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="white" fillOpacity="0.9" />
-              <circle cx="12" cy="9" r="2.5" fill="#0D9488" />
+              <circle cx="12" cy="9" r="2.5" fill="#3B7DD8" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-[#F2F2F5] tracking-[0.12em] uppercase">Atlas</h1>
+          <h1 className="text-3xl font-bold text-[#F2F2F5] tracking-[0.1em]" style={{ fontFamily: 'var(--font-cinzel)' }}>ATLAS</h1>
           <p className="mt-2 text-sm text-[#8E8E98]">
             Map where your people are gathering.
           </p>
         </div>
 
         {/* Card */}
-        <div className="bg-[#131316] border border-white/9 rounded-2xl p-7 shadow-2xl shadow-black/40">
+        <div className="bg-[#0F1523] border border-white/9 rounded-2xl p-7 shadow-2xl shadow-black/40">
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
@@ -124,7 +124,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-brand hover:bg-[#0F766E] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 transition-colors"
+              className="w-full bg-brand hover:bg-[#2D6EC9] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 transition-colors"
             >
               {loading ? 'Loading…' : isSignUp ? 'Create account' : 'Sign in'}
             </button>

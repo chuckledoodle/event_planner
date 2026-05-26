@@ -52,7 +52,7 @@ export default function NeighborhoodMap({ activities, selectedNeighborhood, onSe
     }
 
     const isGoing = activity.going.length > 0
-    const baseColor = isGoing ? '#22c55e' : '#0D9488'
+    const baseColor = isGoing ? '#22c55e' : '#3B7DD8'
     return {
       fillColor: baseColor,
       fillOpacity: isSelected ? 0.55 : 0.3,
@@ -70,7 +70,7 @@ export default function NeighborhoodMap({ activities, selectedNeighborhood, onSe
       const { going, interested } = activity
       const parts: string[] = []
       if (going.length > 0) parts.push(`<span style="color:#22c55e">${going.length} going</span>`)
-      if (interested.length > 0) parts.push(`<span style="color:#0D9488">${interested.length} interested</span>`)
+      if (interested.length > 0) parts.push(`<span style="color:#3B7DD8">${interested.length} interested</span>`)
       layer.bindTooltip(
         `<span class="nmap-name">${props.name}</span> — ${parts.join(' · ')}`,
         { sticky: true, className: 'nmap-tooltip' },
@@ -90,7 +90,7 @@ export default function NeighborhoodMap({ activities, selectedNeighborhood, onSe
     <MapContainer
       center={[40.742, -73.972]}
       zoom={12}
-      style={{ height: '420px', width: '100%', borderRadius: '16px', background: '#131316' }}
+      style={{ height: '420px', width: '100%', borderRadius: '16px', background: '#0F1523' }}
       zoomControl
       scrollWheelZoom={false}
     >

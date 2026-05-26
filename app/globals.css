@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #0D9488;
-  --brand-hover: #0F766E;
+  --brand: #3B7DD8;
+  --brand-hover: #2D6EC9;
 
-  --bg-base: #0C0C0F;
-  --bg-surface: #131316;
-  --bg-elevated: #1C1C21;
+  --bg-base: #080D16;
+  --bg-surface: #0F1523;
+  --bg-elevated: #162030;
 
   --border-subtle: rgba(255, 255, 255, 0.05);
   --border: rgba(255, 255, 255, 0.09);
@@ -20,9 +20,10 @@
 @theme inline {
   --color-background: var(--bg-base);
   --color-foreground: var(--text-primary);
-  --color-brand: #0D9488;
-  --color-surface: #131316;
-  --color-elevated: #1C1C21;
+  --color-brand: #3B7DD8;
+  --font-display: var(--font-cinzel);
+  --color-surface: #0F1523;
+  --color-elevated: #162030;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -36,15 +37,18 @@
 }
 
 body {
-  background: var(--bg-base);
+  background-color: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
-  background-image: radial-gradient(circle, rgba(255,255,255,0.028) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-image:
+    radial-gradient(ellipse 90% 70% at 50% 42%, rgba(59,125,216,0.18) 0%, rgba(25,60,130,0.08) 45%, transparent 68%),
+    radial-gradient(ellipse 130% 28% at 50% 0%, rgba(70,140,220,0.11) 0%, transparent 55%),
+    repeating-linear-gradient(0deg,   transparent 0px, transparent 47px, rgba(59,125,216,0.07) 47px, rgba(59,125,216,0.07) 48px),
+    repeating-linear-gradient(90deg,  transparent 0px, transparent 47px, rgba(59,125,216,0.05) 47px, rgba(59,125,216,0.05) 48px);
 }
 
 .nmap-tooltip {
-  background: #1C1C21;
+  background: #162030;
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 8px;
   color: #F2F2F5;

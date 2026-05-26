@@ -19,7 +19,7 @@ export default function DiscoverLoading() {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="rounded-2xl bg-[#131316] border border-white/8 overflow-hidden">
+          <div key={i} className="rounded-2xl bg-[#0F1523] border border-white/8 overflow-hidden">
             <div className="h-48 bg-white/5 animate-pulse" />
             <div className="p-4 space-y-3">
               <div className="h-3 w-32 rounded bg-white/5 animate-pulse" />

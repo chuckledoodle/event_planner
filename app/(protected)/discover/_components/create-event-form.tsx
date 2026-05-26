@@ -44,7 +44,7 @@ export default function CreateEventForm({ boroughs }: Props) {
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false) }}
         >
-          <div className="bg-[#1C1C21] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl shadow-black/60">
+          <div className="bg-[#162030] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl shadow-black/60">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-base font-bold text-[#F2F2F5]">Add an event</h2>
               <button
@@ -103,7 +103,7 @@ export default function CreateEventForm({ boroughs }: Props) {
                 <button
                   type="submit"
                   disabled={pending}
-                  className="px-5 py-2.5 text-sm font-semibold bg-brand hover:bg-[#0F766E] text-white rounded-xl disabled:opacity-50 transition-colors"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand hover:bg-[#2D6EC9] text-white rounded-xl disabled:opacity-50 transition-colors"
                 >
                   {pending ? 'Adding…' : 'Add event'}
                 </button>

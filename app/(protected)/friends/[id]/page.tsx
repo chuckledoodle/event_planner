@@ -104,7 +104,7 @@ function EventList({ events }: { events: EventWithStatus[] }) {
       {events.map((event) => (
         <li
           key={event.id}
-          className="rounded-xl border border-white/8 bg-[#131316] px-4 py-3 hover:border-white/12 transition-colors"
+          className="rounded-xl border border-white/8 bg-[#0F1523] px-4 py-3 hover:border-white/12 transition-colors"
         >
           <p className="text-sm font-semibold text-[#F2F2F5]">{event.title}</p>
           <p className="text-xs text-[#8E8E98] mt-0.5">
@@ -120,7 +120,7 @@ function EventList({ events }: { events: EventWithStatus[] }) {
               href={event.external_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-brand hover:text-[#0F766E] transition-colors mt-1.5 inline-block"
+              className="text-xs text-brand hover:text-[#2D6EC9] transition-colors mt-1.5 inline-block"
             >
               View event ↗
             </a>

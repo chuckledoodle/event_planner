@@ -18,16 +18,16 @@ export default async function OnboardingPage() {
   if (isProfileComplete(profile.name, user.email ?? '')) redirect('/discover')
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#0C0C0F] px-4">
+    <main className="min-h-screen flex items-center justify-center bg-[#080D16] px-4">
       <div
         className="pointer-events-none fixed inset-0"
         style={{
-          background: 'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(13,148,136,0.08) 0%, transparent 70%)',
+          background: 'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(59,125,216,0.10) 0%, transparent 70%)',
         }}
       />
-      <div className="relative w-full max-w-md bg-[#131316] border border-white/9 rounded-2xl p-8 shadow-2xl shadow-black/40">
+      <div className="relative w-full max-w-md bg-[#0F1523] border border-white/9 rounded-2xl p-8 shadow-2xl shadow-black/40">
         <div className="mb-8">
-          <span className="text-brand font-bold text-sm tracking-[0.22em] uppercase">Atlas</span>
+          <span className="text-brand font-bold text-sm tracking-[0.18em]" style={{ fontFamily: 'var(--font-cinzel)' }}>ATLAS</span>
           <h1 className="text-2xl font-bold text-[#F2F2F5] mt-2">Welcome — let&apos;s set up your profile</h1>
           <p className="text-sm text-[#8E8E98] mt-2">
             Choose how you&apos;ll appear to friends.

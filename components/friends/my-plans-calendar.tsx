@@ -44,7 +44,7 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#1C1C21] p-4 space-y-3">
+    <div className="rounded-xl border border-white/10 bg-[#162030] p-4 space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           {event.externalUrl ? (
@@ -71,7 +71,7 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
         </div>
         <span className={`shrink-0 text-[10px] font-semibold px-2 py-1 rounded-full ${
           event.status === 'going'
-            ? 'bg-green-500/15 text-green-400'
+            ? 'bg-green-600/20 text-green-300'
             : 'bg-brand/10 text-brand'
         }`}>
           {event.status}
@@ -95,7 +95,7 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
           disabled={pending}
           className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-40 ${
             event.status === 'going'
-              ? 'bg-green-500/15 text-green-400 border border-green-500/30'
+              ? 'bg-green-600 text-white border border-green-600'
               : 'border border-white/10 text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5]'
           }`}
         >
@@ -146,7 +146,7 @@ export default function MyPlansCalendar({ events }: { events: MyPlanEvent[] }) {
         <p className="text-sm font-medium text-[#F2F2F5]">No plans yet</p>
         <p className="text-xs text-[#52525C]">
           Mark events as Going or Interested on the{' '}
-          <Link href="/discover" className="text-brand hover:text-[#0F766E] transition-colors">
+          <Link href="/discover" className="text-brand hover:text-[#2D6EC9] transition-colors">
             Discover page
           </Link>{' '}
           and they&apos;ll appear here.
@@ -196,7 +196,7 @@ export default function MyPlansCalendar({ events }: { events: MyPlanEvent[] }) {
                       onClick={() => setSelected(isSelected ? null : event)}
                       className={`w-full text-left rounded-md px-1.5 py-1 leading-tight transition-colors ${
                         event.status === 'going'
-                          ? `bg-green-500/15 text-green-400 hover:bg-green-500/20 ${isSelected ? 'ring-1 ring-green-500/40' : ''}`
+                          ? `bg-green-600/80 text-white hover:bg-green-600/90 ${isSelected ? 'ring-1 ring-green-500/40' : ''}`
                           : `bg-brand/10 text-brand hover:bg-brand/15 ${isSelected ? 'ring-1 ring-brand/30' : ''}`
                       }`}
                     >

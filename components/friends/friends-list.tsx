@@ -28,7 +28,7 @@ export default function FriendsList({ friends, fofAllowlistIds }: Props) {
       {friends.map((friend) => (
         <li
           key={friend.id}
-          className="flex items-center gap-3 rounded-xl border border-white/8 bg-[#131316] px-4 py-3 hover:border-white/12 transition-colors"
+          className="flex items-center gap-3 rounded-xl border border-white/8 bg-[#0F1523] px-4 py-3 hover:border-white/12 transition-colors"
         >
           <Link
             href={`/friends/${friend.id}`}

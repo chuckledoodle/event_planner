@@ -57,7 +57,7 @@ export default function ProfileForm({ user }: { user: User }) {
       <button
         type="submit"
         disabled={isPending}
-        className="rounded-xl bg-brand hover:bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors"
+        className="rounded-xl bg-brand hover:bg-[#2D6EC9] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors"
       >
         {isPending ? 'Saving…' : 'Save changes'}
       </button>

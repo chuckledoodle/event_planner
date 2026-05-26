@@ -28,13 +28,13 @@ function formatDate(dateStr: string) {
 function MiniAvatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
   if (photoUrl) {
     return (
-      <div className="relative w-5 h-5 overflow-hidden rounded-full ring-2 ring-[#131316] shrink-0">
+      <div className="relative w-5 h-5 overflow-hidden rounded-full ring-2 ring-[#0F1523] shrink-0">
         <Image src={photoUrl} alt={name} fill className="object-cover" unoptimized />
       </div>
     )
   }
   return (
-    <div className="w-5 h-5 rounded-full bg-brand/20 ring-2 ring-[#131316] flex items-center justify-center shrink-0">
+    <div className="w-5 h-5 rounded-full bg-brand/20 ring-2 ring-[#0F1523] flex items-center justify-center shrink-0">
       <span className="text-[8px] font-bold text-brand">{name.charAt(0).toUpperCase()}</span>
     </div>
   )
@@ -42,11 +42,11 @@ function MiniAvatar({ name, photoUrl }: { name: string; photoUrl: string | null 
 
 function CreatorAvatar({ creator }: { creator: Creator }) {
   const inner = creator.photoUrl ? (
-    <div className="relative w-5 h-5 overflow-hidden rounded-full ring-2 ring-[#131316]">
+    <div className="relative w-5 h-5 overflow-hidden rounded-full ring-2 ring-[#0F1523]">
       <Image src={creator.photoUrl} alt={creator.name} fill className="object-cover" unoptimized />
     </div>
   ) : (
-    <div className="w-5 h-5 rounded-full bg-white/10 ring-2 ring-[#131316] flex items-center justify-center">
+    <div className="w-5 h-5 rounded-full bg-white/10 ring-2 ring-[#0F1523] flex items-center justify-center">
       <span className="text-[8px] font-bold text-[#8E8E98]">{creator.name.charAt(0).toUpperCase()}</span>
     </div>
   )
@@ -66,7 +66,7 @@ export default function EventCard({ event, userInterest, creator, friendActivity
       : `${friendActivity.length} friend${friendActivity.length > 1 ? 's' : ''} interested`
 
   return (
-    <div className="group rounded-2xl border border-white/8 overflow-hidden bg-[#131316] flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:border-white/12">
+    <div className="group rounded-2xl border border-white/8 overflow-hidden bg-[#0F1523] flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:border-white/12">
       {event.cover_image_url ? (
         <div className="relative h-48 w-full bg-white/5 shrink-0">
           <Image

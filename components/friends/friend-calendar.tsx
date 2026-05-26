@@ -197,7 +197,7 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
                       onClick={() => setSelected(isSelected ? null : event)}
                       className={`w-full text-left rounded-md px-1.5 py-1 leading-tight transition-colors ${
                         hasGoing
-                          ? `bg-green-500/15 text-green-400 hover:bg-green-500/20 ${isSelected ? 'ring-1 ring-green-500/40' : ''}`
+                          ? `bg-green-600/80 text-white hover:bg-green-600/90 ${isSelected ? 'ring-1 ring-green-500/40' : ''}`
                           : `bg-brand/10 text-brand hover:bg-brand/15 ${isSelected ? 'ring-1 ring-brand/30' : ''}`
                       }`}
                     >
@@ -223,7 +223,7 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
       </div>
 
       {selected && (
-        <div className="rounded-xl border border-white/10 bg-[#1C1C21] p-4 space-y-3">
+        <div className="rounded-xl border border-white/10 bg-[#162030] p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-[#F2F2F5]">{selected.title}</h3>
@@ -257,7 +257,7 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
                 <span className="text-xs text-[#F2F2F5]">{f.name}</span>
                 <span className={`ml-auto text-[10px] px-2 py-0.5 rounded-full font-medium ${
                   f.status === 'going'
-                    ? 'bg-green-500/15 text-green-400'
+                    ? 'bg-green-600/20 text-green-300'
                     : 'bg-brand/10 text-brand'
                 }`}>
                   {f.status}
@@ -271,7 +271,7 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
               href={selected.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-brand hover:text-[#0F766E] transition-colors inline-flex items-center gap-1"
+              className="text-xs text-brand hover:text-[#2D6EC9] transition-colors inline-flex items-center gap-1"
             >
               View event ↗
             </a>
