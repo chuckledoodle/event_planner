@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import NavLinks from './nav-links'
+import NavAvatar from './nav-avatar'
 
 export default async function Nav() {
   const supabase = await createClient()
@@ -27,22 +27,7 @@ export default async function Nav() {
         </Link>
         <NavLinks />
       </div>
-      <Link
-        href="/profile"
-        className="relative h-9 w-9 overflow-hidden rounded-full bg-white/10 flex items-center justify-center hover:ring-2 hover:ring-brand/50 transition-all"
-      >
-        {profile?.profile_photo_url ? (
-          <Image
-            src={profile.profile_photo_url}
-            alt="Your profile"
-            fill
-            className="object-cover"
-            unoptimized
-          />
-        ) : (
-          <span className="text-sm font-semibold text-[#F2F2F5]">{initial}</span>
-        )}
-      </Link>
+      <NavAvatar profilePhotoUrl={profile?.profile_photo_url ?? null} initial={initial} />
     </nav>
   )
 }

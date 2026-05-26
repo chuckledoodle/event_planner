@@ -126,7 +126,6 @@ export async function toggleFofAllowlist(visibleUserId: string, grant: boolean):
   }
 
   revalidatePath('/friends')
-  revalidatePath('/friends-of-friends')
 }
 
 export async function processInviteLink(token: string): Promise<ActionState & { alreadyFriends?: boolean }> {

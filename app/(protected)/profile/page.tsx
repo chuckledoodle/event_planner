@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import AvatarUpload from '@/components/profile/avatar-upload'
 import ProfileForm from '@/components/profile/profile-form'
+import DiscoverableToggle from '@/components/profile/discoverable-toggle'
 import { signOut } from './actions'
 import type { User } from '@/types/database'
 
@@ -24,6 +25,9 @@ export default async function ProfilePage() {
       <div className="space-y-8">
         <AvatarUpload userId={profile.id} currentUrl={profile.profile_photo_url} />
         <ProfileForm user={profile as User} />
+        <div className="border-t border-white/8 pt-6">
+          <DiscoverableToggle />
+        </div>
         <div className="pt-4 border-t border-white/8">
           <form action={signOut}>
             <button

@@ -6,6 +6,19 @@ import { toLocalKey, formatTime } from '@/lib/calendar-utils'
 
 type EventCreator = { id: string; name: string; profilePhotoUrl: string | null }
 
+export type CommonEvent = {
+  id: string
+  title: string
+  date: string
+}
+
+export type OtherAttendee = {
+  id: string
+  name: string
+  profilePhotoUrl: string | null
+  commonEvents: CommonEvent[]
+}
+
 export type FriendActivityEvent = {
   eventId: string
   title: string
@@ -18,6 +31,9 @@ export type FriendActivityEvent = {
   status: 'going' | 'interested'
   friend: { id: string; name: string; profilePhotoUrl: string | null }
   creator: EventCreator | null
+  isFriend?: boolean
+  otherGoingAttendees?: OtherAttendee[]
+  otherInterestedAttendees?: OtherAttendee[]
 }
 
 type CalendarEvent = {

@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Event } from '@/types/database'
 import EventInterestButton from './event-interest-button'
+import SendButton from './send-button'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
 export type FriendAttendee = { id: string; name: string; photoUrl: string | null; status: 'going' | 'interested' }
@@ -123,7 +124,7 @@ export default function EventCard({ event, userInterest, creator, friendActivity
         )}
 
         <div className="mt-auto flex items-center justify-between">
-          {event.external_url && (
+          {event.external_url ? (
             <a
               href={event.external_url}
               target="_blank"
@@ -132,7 +133,8 @@ export default function EventCard({ event, userInterest, creator, friendActivity
             >
               Details ↗
             </a>
-          )}
+          ) : <span />}
+          <SendButton eventId={event.id} />
         </div>
 
         <EventInterestButton eventId={event.id} userInterest={userInterest} />

@@ -4,9 +4,10 @@ import EmailSearch from '@/components/friends/email-search'
 import PendingRequests from '@/components/friends/pending-requests'
 import FriendsList from '@/components/friends/friends-list'
 import InviteLink from '@/components/friends/invite-link'
-import TabNav from '@/components/friends/tab-nav'
+import TabNav, { type Tab } from '@/components/friends/tab-nav'
 import type { FriendActivityEvent } from '@/components/friends/friend-calendar'
 import FriendsActivityView from '@/components/friends/friends-activity-view'
+import MyPlansCalendar, { type MyPlanEvent } from '@/components/friends/my-plans-calendar'
 
 type FriendshipRow = {
   id: string
@@ -39,13 +40,26 @@ type ActivityRow = {
   } | null
 }
 
+type PlanRow = {
+  status: string
+  event: {
+    id: string
+    title: string
+    date: string
+    venue_name: string
+    borough: string | null
+    external_url: string | null
+    source: string
+  } | null
+}
+
 export default async function FriendsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>
 }) {
   const { tab } = await searchParams
-  const activeTab = tab === 'friends' ? 'friends' : 'activity'
+  const activeTab: Tab = tab === 'friends' ? 'friends' : tab === 'my-plans' ? 'my-plans' : 'activity'
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -80,6 +94,29 @@ export default async function FriendsPage({
   const fofAllowlistIds = allowlistData?.map((r) => r.visible_user_id as string) ?? []
 
   let activityEvents: FriendActivityEvent[] = []
+  let userInterestsByEventId: Record<string, 'going' | 'interested'> = {}
+  let myPlans: MyPlanEvent[] = []
+
+  if (activeTab === 'my-plans') {
+    const { data: planData } = await supabase
+      .from('event_interests')
+      .select('status, event:events(id,title,date,venue_name,borough,external_url,source)')
+      .eq('user_id', user.id)
+      .order('event(date)', { ascending: true })
+
+    myPlans = ((planData as unknown as PlanRow[]) ?? [])
+      .filter(r => r.event !== null)
+      .map(r => ({
+        eventId: r.event!.id,
+        title: r.event!.title,
+        date: r.event!.date,
+        venueName: r.event!.venue_name,
+        borough: r.event!.borough,
+        externalUrl: r.event!.external_url,
+        source: r.event!.source,
+        status: r.status as 'going' | 'interested',
+      }))
+  }
 
   if (activeTab === 'activity' && friends.length > 0) {
     const friendIds = friends.map(f => f.id)
@@ -108,7 +145,21 @@ export default async function FriendsPage({
         creator: r.event!.creator
           ? { id: r.event!.creator.id, name: r.event!.creator.name, profilePhotoUrl: r.event!.creator.profile_photo_url }
           : null,
+        isFriend: true,
       }))
+
+    if (activityEvents.length > 0) {
+      const eventIds = [...new Set(activityEvents.map(e => e.eventId))]
+      const { data: myInterestData } = await supabase
+        .from('event_interests')
+        .select('event_id, status')
+        .eq('user_id', user.id)
+        .in('event_id', eventIds)
+
+      userInterestsByEventId = Object.fromEntries(
+        (myInterestData ?? []).map(r => [r.event_id as string, r.status as 'going' | 'interested'])
+      )
+    }
   }
 
   return (
@@ -141,9 +192,19 @@ export default async function FriendsPage({
             </p>
             <FriendsList friends={friends} fofAllowlistIds={fofAllowlistIds} />
           </section>
+
+          <section className="border-t border-white/8 pt-6">
+            <h2 className="text-xs font-semibold text-[#52525C] uppercase tracking-wider mb-1">Block list</h2>
+            <p className="text-xs text-[#52525C] mb-4">Blocked users cannot find you or see your activity.</p>
+            <p className="text-sm text-[#52525C] text-center py-6 rounded-xl border border-white/6 bg-white/[0.02]">
+              No blocked users.
+            </p>
+          </section>
         </div>
+      ) : activeTab === 'my-plans' ? (
+        <MyPlansCalendar events={myPlans} />
       ) : (
-        <FriendsActivityView events={activityEvents} hasFriends={friends.length > 0} />
+        <FriendsActivityView events={activityEvents} hasFriends={friends.length > 0} userInterestsByEventId={userInterestsByEventId} />
       )}
     </main>
   )

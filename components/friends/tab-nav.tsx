@@ -1,11 +1,12 @@
 'use client'
 import { usePathname, useRouter } from 'next/navigation'
 
-type Tab = 'activity' | 'friends'
+export type Tab = 'activity' | 'friends' | 'my-plans'
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'activity', label: 'Activity' },
-  { id: 'friends', label: 'Friends' },
+  { id: 'activity',  label: 'Activity' },
+  { id: 'friends',   label: 'Friends' },
+  { id: 'my-plans',  label: 'My Plans' },
 ]
 
 export default function TabNav({ activeTab }: { activeTab: Tab }) {

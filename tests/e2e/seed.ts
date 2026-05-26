@@ -77,6 +77,7 @@ async function main() {
       date: future(3),
       venue_name: 'Prospect Park Bandshell',
       borough: 'Brooklyn',
+      neighborhood: 'Park Slope',
       source: 'nyc_gov',
       external_id: 'test-jazz-night-001',
       description: 'A free outdoor jazz concert.',
@@ -88,6 +89,7 @@ async function main() {
       date: future(4),
       venue_name: '123 Fake St',
       borough: 'Manhattan',
+      neighborhood: 'East Village',
       source: 'user_created',
       external_id: null,
       description: '',
@@ -99,6 +101,7 @@ async function main() {
       date: future(5),
       venue_name: 'The Laugh Factory',
       borough: 'Queens',
+      neighborhood: 'Astoria',
       source: 'user_created',
       external_id: null,
       description: '',
@@ -110,6 +113,7 @@ async function main() {
       date: future(6),
       venue_name: 'IFC Center',
       borough: 'Manhattan',
+      neighborhood: 'West Village',
       source: 'nyc_gov',
       external_id: 'test-film-screening-001',
       description: 'Independent film showcase.',
@@ -121,6 +125,7 @@ async function main() {
       date: future(7),
       venue_name: 'Dave HQ Brooklyn',
       borough: 'Brooklyn',
+      neighborhood: 'Williamsburg',
       source: 'user_created',
       external_id: null,
       description: '',
@@ -132,6 +137,7 @@ async function main() {
       date: future(2),
       venue_name: 'Eve Towers',
       borough: 'Staten Island',
+      neighborhood: null,
       source: 'user_created',
       external_id: null,
       description: '',
@@ -149,9 +155,8 @@ async function main() {
       .maybeSingle()
 
     if (existing) {
-      // Refresh the date so events stay in current month across re-runs
-      await admin.from('events').update({ date: ev.date }).eq('id', existing.id)
-      console.log(`  updated date: ${ev.title}`)
+      await admin.from('events').update({ date: ev.date, neighborhood: ev.neighborhood ?? null }).eq('id', existing.id)
+      console.log(`  updated: ${ev.title}`)
       eventIds[ev.key] = existing.id
       continue
     }

@@ -6,7 +6,11 @@ import TimeSlider from './time-slider'
 import FriendCalendar from './friend-calendar'
 import type { FriendActivityEvent } from './friend-calendar'
 import type { NeighborhoodActivity } from './neighborhood-map'
-import { NEIGHBORHOOD_CENTROIDS } from '@/lib/neighborhood-centroids'
+import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
+import { MOCK_FRIEND_ACTIVITY } from '@/lib/mock-friend-activity'
+import NeighborhoodEventCard from './neighborhood-event-card'
+
+const APPROVED_SET = new Set<string>(APPROVED_NEIGHBORHOODS)
 
 const NeighborhoodMap = dynamic(() => import('./neighborhood-map'), { ssr: false })
 
@@ -27,9 +31,11 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
 function NeighborhoodDetail({
   neighborhood,
   events,
+  userInterestsByEventId,
 }: {
   neighborhood: string
   events: FriendActivityEvent[]
+  userInterestsByEventId: Record<string, 'going' | 'interested'>
 }) {
   const seen = new Set<string>()
   const uniqueEvents = events.filter(e => {
@@ -42,34 +48,14 @@ function NeighborhoodDetail({
     <div className="rounded-xl border border-white/10 bg-[#1C1C21] p-4 space-y-3">
       <h3 className="text-sm font-semibold text-[#F2F2F5]">{neighborhood}</h3>
       <div className="space-y-2">
-        {uniqueEvents.map(e => {
-          const friends = events.filter(ev => ev.eventId === e.eventId)
-          return (
-            <div key={e.eventId} className="rounded-lg bg-white/5 p-3 space-y-1">
-              <p className="text-sm font-medium text-[#F2F2F5]">{e.title}</p>
-              <p className="text-xs text-[#8E8E98]">
-                {new Date(e.date).toLocaleDateString('en-US', {
-                  weekday: 'short', month: 'short', day: 'numeric',
-                  hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York',
-                })}
-                {e.venueName ? ` · ${e.venueName}` : ''}
-              </p>
-              <p className="text-xs text-[#52525C]">
-                {friends.map(f => `${f.friend.name.split(' ')[0]} is ${f.status}`).join(' · ')}
-              </p>
-              {e.externalUrl && (
-                <a
-                  href={e.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-brand hover:text-[#E84E20] transition-colors"
-                >
-                  Details ↗
-                </a>
-              )}
-            </div>
-          )
-        })}
+        {uniqueEvents.map(e => (
+          <NeighborhoodEventCard
+            key={e.eventId}
+            event={e}
+            allAttendees={events.filter(ev => ev.eventId === e.eventId)}
+            userInterest={userInterestsByEventId[e.eventId] ?? null}
+          />
+        ))}
       </div>
     </div>
   )
@@ -78,12 +64,17 @@ function NeighborhoodDetail({
 type Props = {
   events: FriendActivityEvent[]
   hasFriends: boolean
+  userInterestsByEventId?: Record<string, 'going' | 'interested'>
 }
 
-export default function FriendsActivityView({ events, hasFriends }: Props) {
+export default function FriendsActivityView({ events: realEvents, hasFriends, userInterestsByEventId = {} }: Props) {
+  const hasMapableEvents = realEvents.some(e => e.neighborhood && APPROVED_SET.has(e.neighborhood))
+  const events = hasMapableEvents ? realEvents : MOCK_FRIEND_ACTIVITY
+  const isDemo = !hasMapableEvents
   const [view, setView] = useState<'map' | 'calendar'>('map')
   const [selectedWeek, setSelectedWeek] = useState(0)
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string | null>(null)
+  const [friendsOnly, setFriendsOnly] = useState(false)
 
   const { start, end } = useMemo(() => getWeekBounds(selectedWeek), [selectedWeek])
 
@@ -92,21 +83,27 @@ export default function FriendsActivityView({ events, hasFriends }: Props) {
     [events, start, end],
   )
 
+  const filteredEvents = useMemo(() => {
+    if (!friendsOnly) return weekEvents
+    const friendEventIds = new Set(weekEvents.filter(e => e.isFriend !== false).map(e => e.eventId))
+    return weekEvents.filter(e => friendEventIds.has(e.eventId))
+  }, [weekEvents, friendsOnly])
+
   const neighborhoodActivities = useMemo((): NeighborhoodActivity[] => {
     const map = new Map<string, NeighborhoodActivity>()
-    for (const e of weekEvents) {
-      if (!e.neighborhood || !NEIGHBORHOOD_CENTROIDS[e.neighborhood]) continue
+    for (const e of filteredEvents) {
+      if (!e.neighborhood || !APPROVED_SET.has(e.neighborhood)) continue
       if (!map.has(e.neighborhood)) map.set(e.neighborhood, { name: e.neighborhood, going: [], interested: [] })
       const bucket = map.get(e.neighborhood)!
       if (e.status === 'going') bucket.going.push(e)
       else bucket.interested.push(e)
     }
     return Array.from(map.values())
-  }, [weekEvents])
+  }, [filteredEvents])
 
   const selectedEvents = useMemo(
-    () => selectedNeighborhood ? weekEvents.filter(e => e.neighborhood === selectedNeighborhood) : [],
-    [weekEvents, selectedNeighborhood],
+    () => selectedNeighborhood ? filteredEvents.filter(e => e.neighborhood === selectedNeighborhood) : [],
+    [filteredEvents, selectedNeighborhood],
   )
 
   if (!hasFriends) {
@@ -128,7 +125,14 @@ export default function FriendsActivityView({ events, hasFriends }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-[#52525C] uppercase tracking-wider">Activity</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold text-[#52525C] uppercase tracking-wider">Activity</span>
+          {isDemo && (
+            <span className="text-[10px] font-medium text-[#52525C] border border-white/10 rounded px-1.5 py-0.5">
+              preview
+            </span>
+          )}
+        </div>
         <div className="flex rounded-lg border border-white/10 p-0.5 gap-0.5">
           {(['map', 'calendar'] as const).map(v => (
             <button
@@ -146,11 +150,25 @@ export default function FriendsActivityView({ events, hasFriends }: Props) {
 
       {view === 'map' ? (
         <>
-          <TimeSlider
-            value={selectedWeek}
-            onChange={w => { setSelectedWeek(w); setSelectedNeighborhood(null) }}
-            totalWeeks={TOTAL_WEEKS}
-          />
+          <div className="flex items-center justify-between">
+            <TimeSlider
+              value={selectedWeek}
+              onChange={w => { setSelectedWeek(w); setSelectedNeighborhood(null) }}
+              totalWeeks={TOTAL_WEEKS}
+            />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={friendsOnly}
+              onClick={() => { setFriendsOnly(v => !v); setSelectedNeighborhood(null) }}
+              className="flex items-center gap-2 shrink-0 ml-3"
+            >
+              <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
+              <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
+                <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
+              </span>
+            </button>
+          </div>
           <NeighborhoodMap
             activities={neighborhoodActivities}
             selectedNeighborhood={selectedNeighborhood}
@@ -159,7 +177,7 @@ export default function FriendsActivityView({ events, hasFriends }: Props) {
             }
           />
           {selectedNeighborhood && selectedEvents.length > 0 && (
-            <NeighborhoodDetail neighborhood={selectedNeighborhood} events={selectedEvents} />
+            <NeighborhoodDetail neighborhood={selectedNeighborhood} events={selectedEvents} userInterestsByEventId={userInterestsByEventId} />
           )}
           {neighborhoodActivities.length === 0 && (
             <p className="text-sm text-[#52525C] text-center py-8">
