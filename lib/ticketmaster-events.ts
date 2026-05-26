@@ -1,4 +1,5 @@
 import type { Event, EventSource } from '@/types/database'
+import { reverseGeocode } from '@/lib/neighborhoods'
 
 type TmImage = {
   url: string
@@ -12,6 +13,7 @@ type TmVenue = {
   name?: string
   address?: { line1?: string }
   postalCode?: string
+  location?: { latitude?: string; longitude?: string }
 }
 
 type TmEvent = {
@@ -107,6 +109,12 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
       const venue = item._embedded?.venues?.[0]
       const date = item.dates.start.dateTime ?? `${item.dates.start.localDate}T00:00:00Z`
 
+      const rawLat = venue?.location?.latitude
+      const rawLng = venue?.location?.longitude
+      const lat = rawLat ? parseFloat(rawLat) : null
+      const lng = rawLng ? parseFloat(rawLng) : null
+      const neighborhood = lat !== null && lng !== null ? await reverseGeocode(lat, lng) : null
+
       events.push({
         title: item.name,
         description: '',
@@ -117,6 +125,9 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
         external_url: item.url,
         external_id: item.id,
         source: 'ticketmaster' as EventSource,
+        latitude: lat,
+        longitude: lng,
+        neighborhood,
       })
     }
 

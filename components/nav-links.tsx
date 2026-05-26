@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const LINKS = [
-  { href: '/discover', label: 'Discover' },
   { href: '/friends', label: 'Friends' },
-  { href: '/friends-of-friends', label: 'Friends of Friends' },
+  { href: '/friends-of-friends', label: 'Network' },
+  { href: '/discover', label: 'Discover' },
 ]
 
 export default function NavLinks() {
@@ -21,13 +21,16 @@ export default function NavLinks() {
         <Link
           key={href}
           href={href}
-          className={`text-sm transition-colors ${
+          className={`text-sm font-medium transition-colors relative py-1 ${
             isActive(href)
-              ? 'text-gray-900 font-semibold'
-              : 'text-gray-500 hover:text-gray-900'
+              ? 'text-brand'
+              : 'text-[#8E8E98] hover:text-[#F2F2F5]'
           }`}
         >
           {label}
+          {isActive(href) && (
+            <span className="absolute -bottom-[1.15rem] left-0 right-0 h-px bg-brand" />
+          )}
         </Link>
       ))}
     </>

@@ -26,27 +26,31 @@ export default function CreateEventForm({ boroughs }: Props) {
     })
   }
 
+  const inputClass =
+    'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-[#F2F2F5] placeholder:text-[#52525C] focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand/40 transition-colors'
+
   return (
     <>
       <button
         onClick={() => setOpen(true)}
-        className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+        className="flex items-center gap-1.5 text-sm font-semibold text-[#8E8E98] hover:text-brand transition-colors"
       >
-        + Add event
+        <span className="text-lg leading-none">+</span>
+        Add event
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false) }}
         >
-          <div className="bg-white rounded-xl border border-gray-200 p-6 w-full max-w-md shadow-lg">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-sm font-semibold text-gray-900">Add event</h2>
+          <div className="bg-[#1C1C21] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl shadow-black/60">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-base font-bold text-[#F2F2F5]">Add an event</h2>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-gray-400 hover:text-gray-600 text-xl leading-none"
+                className="text-[#52525C] hover:text-[#F2F2F5] text-2xl leading-none transition-colors w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/8"
               >
                 ×
               </button>
@@ -56,25 +60,25 @@ export default function CreateEventForm({ boroughs }: Props) {
                 name="title"
                 required
                 placeholder="Event title"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className={inputClass}
               />
               <input
                 name="date"
                 type="datetime-local"
                 required
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className={inputClass}
               />
               <input
                 name="venue_name"
                 required
                 placeholder="Venue"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className={inputClass}
               />
               <select
                 name="borough"
                 required
                 defaultValue=""
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className={inputClass}
               >
                 <option value="" disabled>Borough</option>
                 {boroughs.map((b) => (
@@ -85,21 +89,21 @@ export default function CreateEventForm({ boroughs }: Props) {
                 name="external_url"
                 type="url"
                 placeholder="Link (optional)"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className={inputClass}
               />
-              {error && <p className="text-sm text-red-600">{error}</p>}
-              <div className="flex gap-2 justify-end pt-1">
+              {error && <p className="text-sm text-red-400">{error}</p>}
+              <div className="flex gap-2 justify-end pt-2">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                  className="px-4 py-2.5 text-sm font-medium text-[#52525C] hover:text-[#F2F2F5] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={pending}
-                  className="px-4 py-2 text-sm font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-colors"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand hover:bg-[#E84E20] text-white rounded-xl disabled:opacity-50 transition-colors"
                 >
                   {pending ? 'Adding…' : 'Add event'}
                 </button>

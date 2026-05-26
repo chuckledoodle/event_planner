@@ -20,15 +20,20 @@ export default async function ProfilePage() {
 
   return (
     <main className="mx-auto max-w-lg px-6 py-10">
-      <h1 className="text-xl font-semibold text-gray-900 mb-8">Your profile</h1>
+      <h1 className="text-xl font-bold text-[#F2F2F5] mb-8">Profile</h1>
       <div className="space-y-8">
         <AvatarUpload userId={profile.id} currentUrl={profile.profile_photo_url} />
         <ProfileForm user={profile as User} />
-        <form action={signOut}>
-          <button type="submit" className="text-sm text-red-600 hover:text-red-800">
-            Sign out
-          </button>
-        </form>
+        <div className="pt-4 border-t border-white/8">
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="text-sm text-[#52525C] hover:text-red-400 transition-colors"
+            >
+              Sign out
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   )

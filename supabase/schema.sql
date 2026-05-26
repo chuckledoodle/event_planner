@@ -34,7 +34,10 @@ create table public.events (
   source           event_source not null,
   external_id      text,
   created_by       uuid references public.users(id) on delete set null,
-  created_at       timestamptz default now() not null
+  created_at       timestamptz default now() not null,
+  latitude         float,
+  longitude        float,
+  neighborhood     text
 );
 
 create table public.event_interests (
@@ -69,6 +72,7 @@ create table public.fof_allowlist (
 create index on public.events (borough);
 create index on public.events (date);
 create index on public.events (source);
+create index on public.events (neighborhood);
 alter table public.events add constraint events_source_external_id_key unique (source, external_id);
 create index on public.event_interests (user_id);
 create index on public.event_interests (event_id);

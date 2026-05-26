@@ -15,14 +15,24 @@ export default async function OnboardingPage() {
 
   if (!profile) redirect('/auth/login')
 
-  // If profile is already complete, skip onboarding
   if (isProfileComplete(profile.name, user.email ?? '')) redirect('/discover')
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-1">Welcome to Turnout</h1>
-        <p className="text-sm text-gray-500 mb-8">Set your display name so friends can find you.</p>
+    <main className="min-h-screen flex items-center justify-center bg-[#0C0C0F] px-4">
+      <div
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background: 'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(255,90,40,0.06) 0%, transparent 70%)',
+        }}
+      />
+      <div className="relative w-full max-w-md bg-[#131316] border border-white/9 rounded-2xl p-8 shadow-2xl shadow-black/40">
+        <div className="mb-8">
+          <span className="text-brand font-bold text-sm tracking-wider uppercase">Turnout</span>
+          <h1 className="text-2xl font-bold text-[#F2F2F5] mt-2">Welcome — let&apos;s set up your profile</h1>
+          <p className="text-sm text-[#8E8E98] mt-2">
+            Choose how you&apos;ll appear to friends.
+          </p>
+        </div>
         <OnboardingForm currentName={profile.name} />
       </div>
     </main>

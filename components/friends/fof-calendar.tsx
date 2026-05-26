@@ -40,15 +40,8 @@ function buildEventsByDate(events: FofActivityEvent[]): Map<string, CalendarEven
   for (const e of events) {
     if (!byEventId.has(e.eventId)) {
       byEventId.set(e.eventId, {
-        eventId: e.eventId,
-        title: e.title,
-        date: e.date,
-        venueName: e.venueName,
-        borough: e.borough,
-        externalUrl: e.externalUrl,
-        source: e.source,
-        creator: e.creator,
-        entries: [],
+        eventId: e.eventId, title: e.title, date: e.date, venueName: e.venueName,
+        borough: e.borough, externalUrl: e.externalUrl, source: e.source, creator: e.creator, entries: [],
       })
     }
     const existing = byEventId.get(e.eventId)!
@@ -77,10 +70,10 @@ function Avatar({ name, photoUrl, size = 20 }: { name: string; photoUrl: string 
   }
   return (
     <div
-      className="rounded-full bg-gray-300 flex items-center justify-center shrink-0"
-      style={{ width: size, height: size, fontSize: size * 0.5 }}
+      className="rounded-full bg-white/10 flex items-center justify-center shrink-0"
+      style={{ width: size, height: size, fontSize: size * 0.45 }}
     >
-      <span className="font-medium text-gray-600">{name.charAt(0).toUpperCase()}</span>
+      <span className="font-semibold text-[#8E8E98]">{name.charAt(0).toUpperCase()}</span>
     </div>
   )
 }
@@ -121,7 +114,7 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
 
   if (events.length === 0) {
     return (
-      <p className="text-sm text-gray-500 text-center py-12">
+      <p className="text-sm text-[#52525C] text-center py-12">
         No activity yet — once friends-of-friends mark events, they&apos;ll appear here.
       </p>
     )
@@ -130,33 +123,44 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <button onClick={prevMonth} className="p-1 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-900 text-lg leading-none">
+        <button
+          onClick={prevMonth}
+          className="p-1.5 rounded-lg hover:bg-white/8 text-[#52525C] hover:text-[#F2F2F5] text-lg leading-none transition-colors"
+        >
           ‹
         </button>
-        <span className="text-sm font-medium text-gray-900">{MONTHS[month]} {year}</span>
-        <button onClick={nextMonth} className="p-1 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-900 text-lg leading-none">
+        <span className="text-sm font-semibold text-[#F2F2F5]">{MONTHS[month]} {year}</span>
+        <button
+          onClick={nextMonth}
+          className="p-1.5 rounded-lg hover:bg-white/8 text-[#52525C] hover:text-[#F2F2F5] text-lg leading-none transition-colors"
+        >
           ›
         </button>
       </div>
 
       <div className="grid grid-cols-7">
         {DAYS.map(d => (
-          <div key={d} className="text-center text-[11px] text-gray-400 pb-1">{d}</div>
+          <div key={d} className="text-center text-[11px] font-medium text-[#52525C] pb-1">{d}</div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 border-l border-t border-gray-100 rounded overflow-hidden">
+      <div className="grid grid-cols-7 border-l border-t border-white/6 rounded-xl overflow-hidden">
         {cells.map((day, i) => {
           if (day === null) {
-            return <div key={`e${i}`} className="border-r border-b border-gray-100 bg-gray-50 min-h-[72px]" />
+            return <div key={`e${i}`} className="border-r border-b border-white/6 bg-white/[0.01] min-h-[72px]" />
           }
 
           const key = dateKey(day)
           const dayEvents = eventsByDate.get(key) ?? []
+          const todayStyle = isToday(day)
 
           return (
-            <div key={day} className="border-r border-b border-gray-100 p-1 min-h-[96px] min-w-0 overflow-hidden">
-              <span className={`text-[11px] block mb-1 ${isToday(day) ? 'font-bold text-blue-600' : 'text-gray-700'}`}>
+            <div key={day} className="border-r border-b border-white/6 p-1 min-h-[96px] min-w-0 overflow-hidden">
+              <span className={`text-[11px] block mb-1 w-5 h-5 flex items-center justify-center rounded-full ${
+                todayStyle
+                  ? 'font-bold bg-brand text-white text-center leading-none'
+                  : 'text-[#8E8E98]'
+              }`}>
                 {day}
               </span>
               <div className="space-y-1">
@@ -167,13 +171,13 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
                     <button
                       key={event.eventId}
                       onClick={() => setSelected(isSelected ? null : event)}
-                      className={`w-full text-left rounded px-1.5 py-1 leading-tight transition-colors ${
+                      className={`w-full text-left rounded-md px-1.5 py-1 leading-tight transition-colors ${
                         hasGoing
-                          ? `bg-green-100 text-green-800 hover:bg-green-200 ${isSelected ? 'ring-1 ring-green-400' : ''}`
-                          : `bg-purple-100 text-purple-800 hover:bg-purple-200 ${isSelected ? 'ring-1 ring-purple-400' : ''}`
+                          ? `bg-green-500/15 text-green-400 hover:bg-green-500/20 ${isSelected ? 'ring-1 ring-green-500/40' : ''}`
+                          : `bg-brand/10 text-brand hover:bg-brand/15 ${isSelected ? 'ring-1 ring-brand/30' : ''}`
                       }`}
                     >
-                      <span className="line-clamp-2 block text-[11px] font-medium leading-snug">{event.title}</span>
+                      <span className="line-clamp-2 block text-[10px] font-medium leading-snug">{event.title}</span>
                       <div className="flex items-center justify-between mt-0.5 gap-1">
                         <span className="text-[9px] opacity-60 shrink-0">{formatTime(event.date)}</span>
                         <div className="flex -space-x-1 shrink-0">
@@ -186,7 +190,7 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
                   )
                 })}
                 {dayEvents.length > 2 && (
-                  <p className="text-[10px] text-gray-400 px-0.5">+{dayEvents.length - 2} more</p>
+                  <p className="text-[10px] text-[#52525C] px-0.5">+{dayEvents.length - 2} more</p>
                 )}
               </div>
             </div>
@@ -195,15 +199,15 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
       </div>
 
       {selected && (
-        <div className="rounded-lg border border-gray-200 p-4 space-y-3">
+        <div className="rounded-xl border border-white/10 bg-[#1C1C21] p-4 space-y-3">
           <div>
-            <h3 className="text-sm font-medium text-gray-900">{selected.title}</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h3 className="text-sm font-semibold text-[#F2F2F5]">{selected.title}</h3>
+            <p className="text-xs text-[#8E8E98] mt-0.5">
               {new Date(selected.date).toLocaleDateString('en-US', {
                 weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
               })}
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[#52525C]">
               {selected.venueName}{selected.borough ? ` · ${selected.borough}` : ''}
             </p>
           </div>
@@ -213,21 +217,21 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
               <div key={entry.fofUser.id} className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Avatar name={entry.fofUser.name} photoUrl={entry.fofUser.profilePhotoUrl} size={20} />
-                  <span className="text-xs font-medium text-gray-800">{entry.fofUser.name}</span>
-                  <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${
+                  <span className="text-xs font-medium text-[#F2F2F5]">{entry.fofUser.name}</span>
+                  <span className={`ml-auto text-[10px] px-2 py-0.5 rounded-full font-medium ${
                     entry.status === 'going'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-purple-100 text-purple-700'
+                      ? 'bg-green-500/15 text-green-400'
+                      : 'bg-brand/10 text-brand'
                   }`}>
                     {entry.status}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 pl-7">
-                  <span className="text-[10px] text-gray-400">via</span>
+                  <span className="text-[10px] text-[#52525C]">via</span>
                   {entry.mutualFriends.map(mf => (
                     <div key={mf.id} className="flex items-center gap-1">
                       <Avatar name={mf.name} photoUrl={mf.profilePhotoUrl} size={14} />
-                      <span className="text-[10px] text-gray-500">{mf.name}</span>
+                      <span className="text-[10px] text-[#8E8E98]">{mf.name}</span>
                     </div>
                   ))}
                 </div>
@@ -240,9 +244,9 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
               href={selected.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-gray-900 underline hover:text-gray-600"
+              className="text-xs text-brand hover:text-[#E84E20] transition-colors inline-flex items-center gap-1"
             >
-              View event →
+              View event ↗
             </a>
           )}
         </div>

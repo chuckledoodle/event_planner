@@ -41,7 +41,6 @@ export default async function FriendsOfFriendsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
-  // Step 1: Get my accepted friends with profiles
   const { data: myFriendshipData } = await supabase
     .from('friendships')
     .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
@@ -61,13 +60,14 @@ export default async function FriendsOfFriendsPage() {
   if (myFriendIds.length === 0) {
     return (
       <main className="mx-auto max-w-lg px-6 py-10">
-        <h1 className="text-xl font-semibold text-gray-900 mb-6">Friends of Friends</h1>
-        <p className="text-sm text-gray-500 text-center py-12">Add friends first to discover their network here.</p>
+        <h1 className="text-xl font-bold text-[#F2F2F5] mb-6">Network</h1>
+        <p className="text-sm text-[#52525C] text-center py-12">
+          Add friends first to discover their network here.
+        </p>
       </main>
     )
   }
 
-  // Step 2: Get all allowlist entries made by my friends (admin bypasses RLS)
   const { data: allowlistData } = await admin
     .from('fof_allowlist')
     .select('granting_user_id, visible_user_id, visible_user:users!visible_user_id(id,name,profile_photo_url)')
@@ -75,12 +75,9 @@ export default async function FriendsOfFriendsPage() {
 
   const allowlistRows = (allowlistData as unknown as AllowlistRow[]) ?? []
 
-  // Part 1: rows where I am the visible_user → I can see the granting friend's other friends
   const part1Rows = allowlistRows.filter(r => r.visible_user_id === user.id)
-  // Part 2: rows where someone else was made visible → I can see them directly
   const part2Rows = allowlistRows.filter(r => r.visible_user_id !== user.id && !myFriendIds.includes(r.visible_user_id) && r.visible_user_id !== user.id)
 
-  // fofUserMap: fofUserId → { profile, mutualFriends[] }
   type FofEntry = { id: string; name: string; profilePhotoUrl: string | null; mutualFriends: MutualFriend[] }
   const fofMap = new Map<string, FofEntry>()
 
@@ -95,7 +92,6 @@ export default async function FriendsOfFriendsPage() {
     }
   }
 
-  // Handle Part 2: direct visible users
   for (const row of part2Rows) {
     const mutualFriend = myFriendProfileMap.get(row.granting_user_id)
     if (mutualFriend && row.visible_user) {
@@ -103,7 +99,6 @@ export default async function FriendsOfFriendsPage() {
     }
   }
 
-  // Handle Part 1: get granting friends' other friends
   const part1GrantingIds = [...new Set(part1Rows.map(r => r.granting_user_id))]
 
   if (part1GrantingIds.length > 0) {
@@ -128,15 +123,14 @@ export default async function FriendsOfFriendsPage() {
   if (fofUserIds.length === 0) {
     return (
       <main className="mx-auto max-w-lg px-6 py-10">
-        <h1 className="text-xl font-semibold text-gray-900 mb-6">Friends of Friends</h1>
-        <p className="text-sm text-gray-500 text-center py-12">
-          No friends-of-friends yet. Ask your friends to enable FOF access on their Friends page.
+        <h1 className="text-xl font-bold text-[#F2F2F5] mb-6">Network</h1>
+        <p className="text-sm text-[#52525C] text-center py-12">
+          No network activity yet. Ask friends to enable sharing on their Friends page.
         </p>
       </main>
     )
   }
 
-  // Step 3: Get event interests for all FOF users
   const { data: activityData } = await supabase
     .from('event_interests')
     .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url))')
@@ -166,10 +160,12 @@ export default async function FriendsOfFriendsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-6 py-10 space-y-6">
-      <h1 className="text-xl font-semibold text-gray-900">Friends of Friends</h1>
-      <p className="text-sm text-gray-500">
-        Events your friends&apos; network is interested in. Mutual friend shown on each entry.
-      </p>
+      <div>
+        <h1 className="text-xl font-bold text-[#F2F2F5]">Network</h1>
+        <p className="text-sm text-[#8E8E98] mt-1">
+          Events your friends&apos; network is interested in.
+        </p>
+      </div>
       <FofCalendar events={activityEvents} />
     </main>
   )
