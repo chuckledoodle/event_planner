@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #FF5A28;
-  --brand-hover: #E84E20;
+  --brand: #0D9488;
+  --brand-hover: #0F766E;
 
   --bg-base: #0C0C0F;
   --bg-surface: #131316;
@@ -20,7 +20,7 @@
 @theme inline {
   --color-background: var(--bg-base);
   --color-foreground: var(--text-primary);
-  --color-brand: #FF5A28;
+  --color-brand: #0D9488;
   --color-surface: #131316;
   --color-elevated: #1C1C21;
   --font-sans: var(--font-geist-sans);
@@ -39,6 +39,8 @@ body {
   background: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.028) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 .nmap-tooltip {

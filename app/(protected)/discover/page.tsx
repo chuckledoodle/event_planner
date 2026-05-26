@@ -195,7 +195,7 @@ export default async function DiscoverPage({
   return (
     <main className="max-w-5xl mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[#F2F2F5]">Discover</h1>
+        <h1 className="text-xl font-bold text-[#F2F2F5]">Explore</h1>
         <CreateEventForm boroughs={NYC_BOROUGHS} />
       </div>
       <div className="space-y-2">

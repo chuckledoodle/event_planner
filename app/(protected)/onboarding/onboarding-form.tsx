@@ -41,7 +41,7 @@ export default function OnboardingForm({ currentName }: { currentName: string })
       <button
         type="submit"
         disabled={pending}
-        className="w-full bg-brand hover:bg-[#E84E20] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 transition-colors"
+        className="w-full bg-brand hover:bg-[#0F766E] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 transition-colors"
       >
         {pending ? 'Saving…' : "Let's go"}
       </button>

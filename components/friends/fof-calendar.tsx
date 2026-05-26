@@ -244,7 +244,7 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
               href={selected.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-brand hover:text-[#E84E20] transition-colors inline-flex items-center gap-1"
+              className="text-xs text-brand hover:text-[#0F766E] transition-colors inline-flex items-center gap-1"
             >
               View event ↗
             </a>

@@ -58,7 +58,7 @@ export default function LoginPage() {
         className="pointer-events-none fixed inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(255,90,40,0.07) 0%, transparent 70%)',
+            'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(13,148,136,0.09) 0%, transparent 70%)',
         }}
       />
 
@@ -67,17 +67,13 @@ export default function LoginPage() {
         <div className="mb-8 text-center">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-brand mb-4">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M17 20H7C5.34 20 4 18.66 4 17V8L12 4L20 8V17C20 18.66 18.66 20 17 20Z"
-                fill="white"
-                fillOpacity="0.9"
-              />
-              <circle cx="12" cy="13" r="2.5" fill="#FF5A28" />
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="white" fillOpacity="0.9" />
+              <circle cx="12" cy="9" r="2.5" fill="#0D9488" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-[#F2F2F5] tracking-tight">Turnout</h1>
+          <h1 className="text-3xl font-bold text-[#F2F2F5] tracking-[0.12em] uppercase">Atlas</h1>
           <p className="mt-2 text-sm text-[#8E8E98]">
-            See where your friends are going this weekend.
+            Map where your people are gathering.
           </p>
         </div>
 
@@ -128,7 +124,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-brand hover:bg-[#E84E20] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 transition-colors"
+              className="w-full bg-brand hover:bg-[#0F766E] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 transition-colors"
             >
               {loading ? 'Loading…' : isSignUp ? 'Create account' : 'Sign in'}
             </button>
@@ -146,7 +142,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-6 text-center text-xs text-[#52525C]">
-          NYC events — discover what your crew is doing.
+          Chart the city. Go with your people.
         </p>
       </div>
     </div>

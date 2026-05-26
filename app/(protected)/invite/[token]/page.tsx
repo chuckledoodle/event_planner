@@ -19,7 +19,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       </p>
       <Link
         href="/friends"
-        className="inline-flex rounded-xl bg-brand hover:bg-[#E84E20] px-6 py-2.5 text-sm font-semibold text-white transition-colors"
+        className="inline-flex rounded-xl bg-brand hover:bg-[#0F766E] px-6 py-2.5 text-sm font-semibold text-white transition-colors"
       >
         Go to Friends
       </Link>

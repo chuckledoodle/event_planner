@@ -103,7 +103,7 @@ export default function CreateEventForm({ boroughs }: Props) {
                 <button
                   type="submit"
                   disabled={pending}
-                  className="px-5 py-2.5 text-sm font-semibold bg-brand hover:bg-[#E84E20] text-white rounded-xl disabled:opacity-50 transition-colors"
+                  className="px-5 py-2.5 text-sm font-semibold bg-brand hover:bg-[#0F766E] text-white rounded-xl disabled:opacity-50 transition-colors"
                 >
                   {pending ? 'Adding…' : 'Add event'}
                 </button>

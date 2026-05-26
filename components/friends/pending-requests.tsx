@@ -53,7 +53,7 @@ export default function PendingRequests({ requests }: { requests: PendingRequest
                 <input type="hidden" name="friendship_id" value={id} />
                 <button
                   type="submit"
-                  className="rounded-lg bg-brand hover:bg-[#E84E20] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                  className="rounded-lg bg-brand hover:bg-[#0F766E] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
                 >
                   Accept
                 </button>

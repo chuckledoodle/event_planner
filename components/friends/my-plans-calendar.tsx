@@ -146,7 +146,7 @@ export default function MyPlansCalendar({ events }: { events: MyPlanEvent[] }) {
         <p className="text-sm font-medium text-[#F2F2F5]">No plans yet</p>
         <p className="text-xs text-[#52525C]">
           Mark events as Going or Interested on the{' '}
-          <Link href="/discover" className="text-brand hover:text-[#E84E20] transition-colors">
+          <Link href="/discover" className="text-brand hover:text-[#0F766E] transition-colors">
             Discover page
           </Link>{' '}
           and they&apos;ll appear here.

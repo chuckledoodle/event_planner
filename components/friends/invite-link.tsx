@@ -50,7 +50,7 @@ export default function InviteLink() {
             className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors shrink-0 ${
               copied
                 ? 'bg-green-500/15 text-green-400 border border-green-500/20'
-                : 'bg-brand hover:bg-[#E84E20] text-white'
+                : 'bg-brand hover:bg-[#0F766E] text-white'
             }`}
           >
             {copied ? 'Copied!' : 'Copy'}

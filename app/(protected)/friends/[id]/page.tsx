@@ -120,7 +120,7 @@ function EventList({ events }: { events: EventWithStatus[] }) {
               href={event.external_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-brand hover:text-[#E84E20] transition-colors mt-1.5 inline-block"
+              className="text-xs text-brand hover:text-[#0F766E] transition-colors mt-1.5 inline-block"
             >
               View event ↗
             </a>

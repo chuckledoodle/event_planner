@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Turnout",
-  description: "Find events. Go with friends.",
+  title: "Atlas",
+  description: "Chart the city. Go with your people.",
 };
 
 export default function RootLayout({

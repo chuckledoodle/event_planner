@@ -37,7 +37,7 @@ export default function EmailSearch() {
         <button
           type="submit"
           disabled={isSearching}
-          className="rounded-xl bg-brand hover:bg-[#E84E20] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors shrink-0"
+          className="rounded-xl bg-brand hover:bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 transition-colors shrink-0"
         >
           {isSearching ? '…' : 'Search'}
         </button>
@@ -78,7 +78,7 @@ export default function EmailSearch() {
                   <button
                     type="submit"
                     disabled={isSending}
-                    className="rounded-lg bg-brand hover:bg-[#E84E20] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+                    className="rounded-lg bg-brand hover:bg-[#0F766E] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 transition-colors"
                   >
                     {isSending ? '…' : 'Add friend'}
                   </button>

@@ -86,7 +86,10 @@ export default async function HistoryPage() {
 
   return (
     <main className="mx-auto max-w-lg px-6 py-10 space-y-10">
-      <h1 className="text-xl font-bold text-[#F2F2F5]">History</h1>
+      <div>
+        <h1 className="text-xl font-bold text-[#F2F2F5]">History</h1>
+        <p className="text-xs text-[#3A3A45] mt-0.5 font-mono tracking-wider">40°42′N 74°00′W · NYC</p>
+      </div>
 
       {rows.length === 0 ? (
         <p className="text-sm text-[#52525C] text-center py-12">
