@@ -69,8 +69,8 @@ export default function EventCard({ event, userInterest, creator, friendActivity
 
   return (
     <div className="group rounded-2xl border border-white/8 overflow-hidden bg-[#0F1523] flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:border-white/12">
-      {event.cover_image_url ? (
-        <div className="relative h-48 w-full bg-white/5 shrink-0">
+      {event.cover_image_url && (
+        <div className="relative h-40 w-full bg-white/5 shrink-0">
           <Image
             src={event.cover_image_url}
             alt={event.title}
@@ -79,35 +79,31 @@ export default function EventCard({ event, userInterest, creator, friendActivity
             unoptimized
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-          {event.borough && (
-            <span className="absolute bottom-2 left-3 text-[10px] font-semibold text-white/90 bg-black/40 backdrop-blur-sm rounded-full px-2 py-0.5 uppercase tracking-wide">
-              {event.borough}
-            </span>
-          )}
-        </div>
-      ) : (
-        <div className="relative h-48 w-full bg-gradient-to-br from-white/5 to-white/[0.02] shrink-0 flex items-center justify-center">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" className="text-white/10">
-            <path d="M17 20H7C5.34 20 4 18.66 4 17V8L12 4L20 8V17C20 18.66 18.66 20 17 20Z" fill="currentColor" />
-          </svg>
-          {event.borough && (
-            <span className="absolute bottom-2 left-3 text-[10px] font-semibold text-[#8E8E98] bg-white/5 rounded-full px-2 py-0.5 uppercase tracking-wide">
-              {event.borough}
-            </span>
-          )}
         </div>
       )}
-
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-medium text-[#52525C] mb-1 uppercase tracking-wide">
               {formatDate(event.date)}
             </p>
-            <h2 className="text-[15px] font-semibold text-[#F2F2F5] line-clamp-2 leading-snug">
-              {event.title}
-            </h2>
-            <p className="text-xs text-[#8E8E98] mt-1">{event.venue_name}</p>
+            {event.external_url ? (
+              <a
+                href={event.external_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[15px] font-semibold text-[#F2F2F5] line-clamp-2 leading-snug hover:underline block"
+              >
+                {event.title}
+              </a>
+            ) : (
+              <h2 className="text-[15px] font-semibold text-[#F2F2F5] line-clamp-2 leading-snug">
+                {event.title}
+              </h2>
+            )}
+            <p className="text-xs text-[#8E8E98] mt-1">
+              {event.neighborhood ? `${event.neighborhood} · ${event.venue_name}` : event.venue_name}
+            </p>
             {series && (
               <div className="flex items-center gap-1 mt-1.5 flex-wrap">
                 <Link
@@ -138,21 +134,9 @@ export default function EventCard({ event, userInterest, creator, friendActivity
           </div>
         )}
 
-        <div className="mt-auto flex items-center justify-between">
-          {event.external_url ? (
-            <a
-              href={event.external_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-[#52525C] hover:text-[#8E8E98] transition-colors"
-            >
-              Details ↗
-            </a>
-          ) : <span />}
-          <SendButton eventId={event.id} />
+        <div className="mt-auto">
+          <EventInterestButton eventId={event.id} userInterest={userInterest} extra={<SendButton eventId={event.id} />} />
         </div>
-
-        <EventInterestButton eventId={event.id} userInterest={userInterest} />
       </div>
     </div>
   )

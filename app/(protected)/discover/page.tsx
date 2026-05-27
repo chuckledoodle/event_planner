@@ -2,9 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 import { POPULAR_VENUES } from '@/lib/venues'
-import NeighborhoodFilter from './_components/neighborhood-filter'
-import VenueFilter from './_components/venue-filter'
-import SourceFilter from './_components/source-filter'
+import FiltersDrawer from './_components/filters-drawer'
 import { MY_EVENTS_VALUE, FRIENDS_VALUE } from '@/lib/sources'
 import EventCard, { type FriendAttendee } from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
@@ -206,12 +204,16 @@ export default async function DiscoverPage({
     <main className="max-w-5xl mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[#F2F2F5]">Explore</h1>
-        <CreateEventForm />
-      </div>
-      <div className="space-y-2">
-        <NeighborhoodFilter neighborhoods={APPROVED_NEIGHBORHOODS} selected={neighborhoods} />
-        <VenueFilter venues={POPULAR_VENUES} selected={venues} />
-        <SourceFilter selected={sources} />
+        <div className="flex items-center gap-3">
+          <FiltersDrawer
+            neighborhoods={APPROVED_NEIGHBORHOODS}
+            venues={POPULAR_VENUES}
+            selectedNeighborhoods={neighborhoods}
+            selectedVenues={venues}
+            selectedSources={sources}
+          />
+          <CreateEventForm />
+        </div>
       </div>
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {events?.length === 0 && (

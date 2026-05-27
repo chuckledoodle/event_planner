@@ -6,9 +6,10 @@ import { setEventInterest, removeEventInterest } from '../actions'
 type Props = {
   eventId: string
   userInterest: 'going' | 'interested' | null
+  extra?: React.ReactNode
 }
 
-export default function EventInterestButton({ eventId, userInterest }: Props) {
+export default function EventInterestButton({ eventId, userInterest, extra }: Props) {
   const [pending, startTransition] = useTransition()
 
   function handleClick(status: 'going' | 'interested') {
@@ -45,6 +46,7 @@ export default function EventInterestButton({ eventId, userInterest }: Props) {
       >
         Going
       </button>
+      {extra}
     </div>
   )
 }
