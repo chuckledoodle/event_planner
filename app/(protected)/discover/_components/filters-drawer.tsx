@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import type { Neighborhood } from '@/lib/neighborhoods'
 import type { Venue } from '@/lib/venues'
 import { EVENT_SOURCES, MY_EVENTS_VALUE, FRIENDS_VALUE } from '@/lib/sources'
+import { TIME_RANGE_OPTIONS, type TimeRangeKey } from '@/lib/time-ranges'
 
 type Props = {
   neighborhoods: readonly Neighborhood[]
@@ -12,6 +13,9 @@ type Props = {
   selectedNeighborhoods: string[]
   selectedVenues: string[]
   selectedSources: string[]
+  selectedTimeRange: string
+  selectedDateFrom: string
+  selectedDateTo: string
 }
 
 const ALL_SOURCES = [
@@ -26,6 +30,9 @@ export default function FiltersDrawer({
   selectedNeighborhoods,
   selectedVenues,
   selectedSources,
+  selectedTimeRange,
+  selectedDateFrom,
+  selectedDateTo,
 }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -33,17 +40,34 @@ export default function FiltersDrawer({
   const [pendingNeighborhoods, setPendingNeighborhoods] = useState(selectedNeighborhoods)
   const [pendingVenues, setPendingVenues] = useState(selectedVenues)
   const [pendingSources, setPendingSources] = useState(selectedSources)
+  const [pendingTimeRange, setPendingTimeRange] = useState(selectedTimeRange)
+  const [pendingDateFrom, setPendingDateFrom] = useState(selectedDateFrom)
+  const [pendingDateTo, setPendingDateTo] = useState(selectedDateTo)
 
   useEffect(() => {
     if (open) {
       setPendingNeighborhoods(selectedNeighborhoods)
       setPendingVenues(selectedVenues)
       setPendingSources(selectedSources)
+      setPendingTimeRange(selectedTimeRange)
+      setPendingDateFrom(selectedDateFrom)
+      setPendingDateTo(selectedDateTo)
     }
-  }, [open, selectedNeighborhoods, selectedVenues, selectedSources])
+  }, [open, selectedNeighborhoods, selectedVenues, selectedSources, selectedTimeRange, selectedDateFrom, selectedDateTo])
 
-  const activeCount = selectedNeighborhoods.length + selectedVenues.length + selectedSources.length
-  const pendingCount = pendingNeighborhoods.length + pendingVenues.length + pendingSources.length
+  const activeCount =
+    selectedNeighborhoods.length +
+    selectedVenues.length +
+    selectedSources.length +
+    (selectedTimeRange ? 1 : 0)
+
+  const customRangeReady = pendingTimeRange === 'custom' && pendingDateFrom && pendingDateTo && pendingDateFrom <= pendingDateTo
+
+  const pendingCount =
+    pendingNeighborhoods.length +
+    pendingVenues.length +
+    pendingSources.length +
+    (pendingTimeRange && pendingTimeRange !== 'custom' ? 1 : customRangeReady ? 1 : 0)
 
   function toggleNeighborhood(n: string) {
     setPendingNeighborhoods(prev => prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n])
@@ -57,14 +81,28 @@ export default function FiltersDrawer({
     setPendingSources(prev => prev.includes(s) ? [] : [s])
   }
 
+  function toggleTimeRange(key: TimeRangeKey | 'custom') {
+    setPendingTimeRange(prev => prev === key ? '' : key)
+  }
+
   function apply() {
     const params = new URLSearchParams(searchParams.toString())
     params.delete('neighborhood')
     params.delete('venue')
     params.delete('source')
+    params.delete('timeRange')
+    params.delete('dateFrom')
+    params.delete('dateTo')
     pendingNeighborhoods.forEach(n => params.append('neighborhood', n))
     pendingVenues.forEach(v => params.append('venue', v))
     pendingSources.forEach(s => params.set('source', s))
+    if (pendingTimeRange === 'custom' && customRangeReady) {
+      params.set('timeRange', 'custom')
+      params.set('dateFrom', pendingDateFrom)
+      params.set('dateTo', pendingDateTo)
+    } else if (pendingTimeRange && pendingTimeRange !== 'custom') {
+      params.set('timeRange', pendingTimeRange)
+    }
     router.push(`/discover?${params}`)
     setOpen(false)
   }
@@ -73,7 +111,17 @@ export default function FiltersDrawer({
     setPendingNeighborhoods([])
     setPendingVenues([])
     setPendingSources([])
+    setPendingTimeRange('')
+    setPendingDateFrom('')
+    setPendingDateTo('')
   }
+
+  const pillClass = (active: boolean) =>
+    `rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+      active
+        ? 'bg-brand text-white'
+        : 'bg-white/6 text-[#8E8E98] hover:bg-white/10 hover:text-[#F2F2F5]'
+    }`
 
   return (
     <>
@@ -129,17 +177,52 @@ export default function FiltersDrawer({
 
         <div className="overflow-y-auto max-h-[60vh] px-6 py-5 space-y-6">
           <section>
+            <h3 className="text-[11px] font-semibold text-[#52525C] uppercase tracking-wider mb-3">When</h3>
+            <div className="flex flex-wrap gap-2">
+              {TIME_RANGE_OPTIONS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  onClick={() => toggleTimeRange(value)}
+                  className={pillClass(pendingTimeRange === value)}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                onClick={() => toggleTimeRange('custom')}
+                className={pillClass(pendingTimeRange === 'custom')}
+              >
+                Custom range
+              </button>
+            </div>
+            {pendingTimeRange === 'custom' && (
+              <div className="flex items-center gap-2 mt-3">
+                <input
+                  type="date"
+                  value={pendingDateFrom}
+                  onChange={e => setPendingDateFrom(e.target.value)}
+                  className="flex-1 bg-white/6 text-[#F2F2F5] text-xs rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-brand [color-scheme:dark]"
+                />
+                <span className="text-[#52525C] text-xs shrink-0">to</span>
+                <input
+                  type="date"
+                  value={pendingDateTo}
+                  min={pendingDateFrom || undefined}
+                  onChange={e => setPendingDateTo(e.target.value)}
+                  className="flex-1 bg-white/6 text-[#F2F2F5] text-xs rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-brand [color-scheme:dark]"
+                />
+              </div>
+            )}
+          </section>
+
+          <section>
             <h3 className="text-[11px] font-semibold text-[#52525C] uppercase tracking-wider mb-3">Source</h3>
             <div className="flex flex-wrap gap-2">
               {ALL_SOURCES.map(({ value, label }) => (
                 <button
                   key={value}
                   onClick={() => toggleSource(value)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    pendingSources.includes(value)
-                      ? 'bg-brand text-white'
-                      : 'bg-white/6 text-[#8E8E98] hover:bg-white/10 hover:text-[#F2F2F5]'
-                  }`}
+                  className={pillClass(pendingSources.includes(value))}
                 >
                   {label}
                 </button>
@@ -154,11 +237,7 @@ export default function FiltersDrawer({
                 <button
                   key={n}
                   onClick={() => toggleNeighborhood(n)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    pendingNeighborhoods.includes(n)
-                      ? 'bg-brand text-white'
-                      : 'bg-white/6 text-[#8E8E98] hover:bg-white/10 hover:text-[#F2F2F5]'
-                  }`}
+                  className={pillClass(pendingNeighborhoods.includes(n))}
                 >
                   {n}
                 </button>
@@ -173,11 +252,7 @@ export default function FiltersDrawer({
                 <button
                   key={v}
                   onClick={() => toggleVenue(v)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    pendingVenues.includes(v)
-                      ? 'bg-brand text-white'
-                      : 'bg-white/6 text-[#8E8E98] hover:bg-white/10 hover:text-[#F2F2F5]'
-                  }`}
+                  className={pillClass(pendingVenues.includes(v))}
                 >
                   {v}
                 </button>
