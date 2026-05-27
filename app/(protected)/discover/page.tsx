@@ -1,15 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { NYC_BOROUGHS } from '@/lib/boroughs'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 import { POPULAR_VENUES } from '@/lib/venues'
 import NeighborhoodFilter from './_components/neighborhood-filter'
 import VenueFilter from './_components/venue-filter'
 import SourceFilter from './_components/source-filter'
+import { MY_EVENTS_VALUE, FRIENDS_VALUE } from '@/lib/sources'
 import EventCard, { type FriendAttendee } from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
-
-const FOF_VALUE = 'friends_of_friends'
 
 type FriendshipRow = {
   requester_id: string
@@ -32,28 +30,26 @@ function parseMulti(param: string | string[] | undefined): string[] {
   return Array.isArray(param) ? param : [param]
 }
 
-async function getFofEventIds(
+async function getFriendAndFofUserIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   admin: ReturnType<typeof createAdminClient>,
   userId: string,
-  neighborhoods: string[],
-  venues: string[]
 ): Promise<string[]> {
-  const { data: myFriendshipData } = await supabase
+  const { data: friendshipData } = await supabase
     .from('friendships')
     .select('requester_id, addressee_id')
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
     .eq('status', 'accepted')
 
-  const myFriendIds = ((myFriendshipData as unknown as FriendshipRow[]) ?? [])
+  const friendIds = ((friendshipData as unknown as FriendshipRow[]) ?? [])
     .map(f => f.requester_id === userId ? f.addressee_id : f.requester_id)
 
-  if (myFriendIds.length === 0) return []
+  if (friendIds.length === 0) return []
 
   const { data: allowlistData } = await admin
     .from('fof_allowlist')
     .select('granting_user_id, visible_user_id')
-    .in('granting_user_id', myFriendIds)
+    .in('granting_user_id', friendIds)
 
   const allowlistRows = (allowlistData as unknown as AllowlistRow[]) ?? []
 
@@ -61,7 +57,7 @@ async function getFofEventIds(
     allowlistRows.filter(r => r.visible_user_id === userId).map(r => r.granting_user_id)
   )]
   const part2VisibleIds = allowlistRows
-    .filter(r => r.visible_user_id !== userId && !myFriendIds.includes(r.visible_user_id))
+    .filter(r => r.visible_user_id !== userId && !friendIds.includes(r.visible_user_id))
     .map(r => r.visible_user_id)
 
   const fofUserIds = new Set<string>(part2VisibleIds)
@@ -76,26 +72,11 @@ async function getFofEventIds(
     for (const f of (grantingFriendships as unknown as FriendshipRow[]) ?? []) {
       const grantingId = part1GrantingIds.includes(f.requester_id) ? f.requester_id : f.addressee_id
       const fofId = grantingId === f.requester_id ? f.addressee_id : f.requester_id
-      if (fofId !== userId && !myFriendIds.includes(fofId)) fofUserIds.add(fofId)
+      if (fofId !== userId && !friendIds.includes(fofId)) fofUserIds.add(fofId)
     }
   }
 
-  if (fofUserIds.size === 0) return []
-
-  const { data: interestData } = await supabase
-    .from('event_interests')
-    .select('event_id, event:events(id, date, neighborhood, venue_name)')
-    .in('user_id', [...fofUserIds])
-
-  type InterestRow = { event_id: string; event: { id: string; date: string; neighborhood: string | null; venue_name: string } | null }
-  const now = new Date().toISOString()
-  const rows = (interestData as unknown as InterestRow[]) ?? []
-
-  return rows
-    .filter(r => r.event !== null && r.event!.date >= now)
-    .filter(r => neighborhoods.length === 0 || (r.event!.neighborhood !== null && neighborhoods.includes(r.event!.neighborhood)))
-    .filter(r => venues.length === 0 || venues.includes(r.event!.venue_name))
-    .map(r => r.event_id)
+  return [...friendIds, ...fofUserIds]
 }
 
 export default async function DiscoverPage({
@@ -107,7 +88,8 @@ export default async function DiscoverPage({
   const neighborhoods = parseMulti(neighborhoodParam)
   const venues = parseMulti(venueParam)
   const sources = parseMulti(sourceParam)
-  const isFof = sources.includes(FOF_VALUE)
+  const isMyEvents = sources.includes(MY_EVENTS_VALUE)
+  const isFriendsCreated = sources.includes(FRIENDS_VALUE)
 
   const supabase = await createClient()
   const admin = createAdminClient()
@@ -116,17 +98,37 @@ export default async function DiscoverPage({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let events: any[] = []
 
-  if (isFof) {
-    const fofEventIds = await getFofEventIds(supabase, admin, user!.id, neighborhoods, venues)
+  if (isMyEvents) {
+    let query = supabase
+      .from('events')
+      .select('*, creator:users!created_by(id,name,profile_photo_url), series(id,name,cadence)')
+      .eq('created_by', user!.id)
+      .gte('date', new Date().toISOString())
+      .order('date', { ascending: true })
+      .limit(50)
 
-    if (fofEventIds.length > 0) {
-      const { data } = await supabase
+    if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods)
+    if (venues.length > 0) query = query.in('venue_name', venues)
+
+    const { data, error } = await query
+    if (error) throw new Error(`My Events query failed: ${error.message}`)
+    events = data ?? []
+  } else if (isFriendsCreated) {
+    const creatorIds = await getFriendAndFofUserIds(supabase, admin, user!.id)
+
+    if (creatorIds.length > 0) {
+      let query = supabase
         .from('events')
         .select('*, creator:users!created_by(id,name,profile_photo_url), series(id,name,cadence)')
-        .in('id', fofEventIds)
+        .in('created_by', creatorIds)
         .gte('date', new Date().toISOString())
         .order('date', { ascending: true })
         .limit(50)
+
+      if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods)
+      if (venues.length > 0) query = query.in('venue_name', venues)
+
+      const { data } = await query
       events = data ?? []
     }
   } else {
@@ -140,6 +142,7 @@ export default async function DiscoverPage({
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods)
     if (venues.length > 0) query = query.in('venue_name', venues)
     if (sources.length > 0) query = query.in('source', sources)
+    query = query.or('source.neq.nyc_gov,neighborhood.not.is.null')
 
     const { data } = await query
     events = data ?? []
@@ -203,7 +206,7 @@ export default async function DiscoverPage({
     <main className="max-w-5xl mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[#F2F2F5]">Explore</h1>
-        <CreateEventForm boroughs={NYC_BOROUGHS} />
+        <CreateEventForm />
       </div>
       <div className="space-y-2">
         <NeighborhoodFilter neighborhoods={APPROVED_NEIGHBORHOODS} selected={neighborhoods} />
@@ -214,8 +217,10 @@ export default async function DiscoverPage({
         {events?.length === 0 && (
           <div className="col-span-full text-center py-20">
             <p className="text-[#52525C] text-sm">
-              {isFof
-                ? 'No friends-of-friends activity yet.'
+              {isMyEvents
+                ? "You haven't added any upcoming events yet."
+                : isFriendsCreated
+                ? 'No events from friends yet.'
                 : 'No upcoming events found.'}
             </p>
           </div>
