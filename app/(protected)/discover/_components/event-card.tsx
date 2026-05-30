@@ -135,7 +135,7 @@ export default function EventCard({ event, userInterest, creator, friendActivity
         )}
 
         <div className="mt-auto">
-          <EventInterestButton eventId={event.id} userInterest={userInterest} extra={<SendButton eventId={event.id} />} />
+          <EventInterestButton eventId={event.id} userInterest={userInterest} extra={<SendButton eventId={event.id} eventTitle={event.title} />} />
         </div>
       </div>
     </div>

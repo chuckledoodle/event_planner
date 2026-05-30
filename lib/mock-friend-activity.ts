@@ -19,9 +19,11 @@ const JAZZ_SERIES: SeriesSummary = { id: 'mock-series-jazz', name: 'Jazz at Vill
 const COMEDY_SERIES: SeriesSummary = { id: 'mock-series-comedy', name: 'Late Night at Caveat', cadence: 'Every Wednesday' }
 
 // Non-friend discoverable attendees for Tribeca Film Screening
+// Sarah and Mike are bridges (opted in); Jake is not
 const TRIBECA_GOING_OTHERS: OtherAttendee[] = [
   {
     id: 'other-chris', name: 'Chris N.', profilePhotoUrl: null,
+    bridge: { ...SARAH, isBridge: true },
     commonEvents: [
       { id: 'hist-1', title: 'Jazz at the Village Vanguard', date: '2025-03-15T19:00:00Z' },
       { id: 'hist-2', title: 'Brooklyn Art Opening',         date: '2025-04-05T18:00:00Z' },
@@ -30,6 +32,7 @@ const TRIBECA_GOING_OTHERS: OtherAttendee[] = [
   },
   {
     id: 'other-sam', name: 'Sam L.', profilePhotoUrl: null,
+    bridge: { ...JAKE, isBridge: false },
     commonEvents: [
       { id: 'hist-4', title: 'Greek Food Festival', date: '2025-05-20T17:00:00Z' },
       { id: 'hist-5', title: 'Tech Meetup at DUMBO', date: '2025-06-01T18:30:00Z' },
@@ -40,12 +43,14 @@ const TRIBECA_GOING_OTHERS: OtherAttendee[] = [
 const TRIBECA_INTERESTED_OTHERS: OtherAttendee[] = [
   {
     id: 'other-dana', name: 'Dana M.', profilePhotoUrl: null,
+    bridge: { ...MIKE, isBridge: true },
     commonEvents: [
       { id: 'hist-3', title: 'Comedy at Caveat', date: '2025-05-10T20:00:00Z' },
     ],
   },
   {
     id: 'other-alexp', name: 'Alex P.', profilePhotoUrl: null,
+    bridge: { ...SARAH, isBridge: true },
     commonEvents: [
       { id: 'hist-1', title: 'Jazz at the Village Vanguard', date: '2025-03-15T19:00:00Z' },
       { id: 'hist-4', title: 'Greek Food Festival',          date: '2025-05-20T17:00:00Z' },
@@ -53,6 +58,7 @@ const TRIBECA_INTERESTED_OTHERS: OtherAttendee[] = [
   },
   {
     id: 'other-jordan', name: 'Jordan K.', profilePhotoUrl: null,
+    bridge: { ...JAKE, isBridge: false },
     commonEvents: [],
   },
 ]
@@ -61,6 +67,7 @@ const TRIBECA_INTERESTED_OTHERS: OtherAttendee[] = [
 const GALLERY_INTERESTED_OTHERS: OtherAttendee[] = [
   {
     id: 'other-riley', name: 'Riley T.', profilePhotoUrl: null,
+    bridge: { ...MIKE, isBridge: true },
     commonEvents: [
       { id: 'hist-2', title: 'Brooklyn Art Opening', date: '2025-04-05T18:00:00Z' },
     ],

@@ -3,22 +3,24 @@
 import { useState } from 'react'
 
 export default function DiscoverableToggle() {
-  const [enabled, setEnabled] = useState(false)
+  const [enabled, setEnabled] = useState(true)
 
   return (
     <div className="flex items-center justify-between py-1">
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-[#F2F2F5]">Discoverable</span>
+        <span className="text-sm font-medium text-[#F2F2F5]">Be a bridge</span>
         <div className="relative group">
           <button
             type="button"
             className="w-4 h-4 rounded-full border border-white/20 flex items-center justify-center text-[#52525C] hover:text-[#8E8E98] hover:border-white/40 transition-colors"
-            aria-label="What is Discoverable?"
+            aria-label="What is Be a bridge?"
           >
             <span className="text-[10px] font-bold leading-none">i</span>
           </button>
-          <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 rounded-xl bg-[#162030] border border-white/10 px-3 py-2.5 text-xs text-[#8E8E98] leading-relaxed opacity-0 group-hover:opacity-100 transition-opacity z-10 shadow-xl">
-            When on, friends of friends can find and view your profile. When off, only your direct friends can see you.
+          <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 rounded-xl bg-[#162030] border border-white/10 px-3 py-2.5 text-xs text-[#8E8E98] leading-relaxed opacity-0 group-hover:opacity-100 transition-opacity z-10 shadow-xl">
+            When this is on, you can be a bridge between people in your network. If you&apos;re connected to two people who don&apos;t know each other, Atlas may introduce them through you — for example, showing &quot;knows [you]&quot; next to someone going to an event.
+            <br /><br />
+            You&apos;re always named as the bridge, never hidden. Turn this off if you&apos;d rather not connect people in your network to each other.
             <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#162030]" />
           </div>
         </div>

@@ -17,6 +17,7 @@ export type User = {
   name: string
   bio: string | null
   profile_photo_url: string | null
+  is_bridge: boolean
   created_at: string
 }
 
@@ -26,6 +27,7 @@ export type Friendship = {
   addressee_id: string
   status: 'pending' | 'accepted'
   created_at: string
+  accepted_at: string | null
 }
 
 export type InviteLink = {

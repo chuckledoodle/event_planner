@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useEffect } from 'react'
 import { createUserEvent, parseEventUrl } from '../actions'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 
@@ -24,7 +24,14 @@ export default function CreateEventForm() {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
   const [hasSeries, setHasSeries] = useState(false)
+
+  useEffect(() => {
+    if (!success) return
+    const t = setTimeout(() => setSuccess(false), 3000)
+    return () => clearTimeout(t)
+  }, [success])
 
   const [importUrl, setImportUrl] = useState('')
   const [importing, setImporting] = useState(false)
@@ -83,6 +90,7 @@ export default function CreateEventForm() {
         setError(result.error)
       } else {
         handleClose()
+        setSuccess(true)
       }
     })
   }
@@ -92,13 +100,20 @@ export default function CreateEventForm() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 text-sm font-semibold text-[#8E8E98] hover:text-brand transition-colors"
-      >
-        <span className="text-lg leading-none">+</span>
-        Add event
-      </button>
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-1.5 text-sm font-semibold text-[#8E8E98] hover:text-brand transition-colors"
+        >
+          <span className="text-lg leading-none">+</span>
+          Add event
+        </button>
+        {success && (
+          <span className="text-xs font-medium text-green-400 animate-pulse">
+            Event added!
+          </span>
+        )}
+      </div>
 
       {open && (
         <div

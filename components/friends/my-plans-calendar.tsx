@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { toLocalKey, formatTime } from '@/lib/calendar-utils'
 import { setEventInterest, removeEventInterest } from '@/app/(protected)/discover/actions'
+import FriendPickerPopup from './friend-picker-popup'
 
 export type MyPlanEvent = {
   eventId: string
@@ -102,13 +103,12 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
         >
           {event.status === 'going' && isPast ? '✓ Went' : 'Going'}
         </button>
-        <button
-          onClick={() => {/* TODO: open friend picker */}}
+        <FriendPickerPopup
+          eventId={event.eventId}
+          eventTitle={event.title}
           disabled={pending || new Date(event.date) < new Date()}
-          className="rounded-xl px-3 py-2 text-xs font-semibold border border-white/10 text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Send
-        </button>
+          buttonClassName="rounded-xl px-3 py-2 text-xs font-semibold border border-white/10 text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        />
         <button
           onClick={handleRemove}
           disabled={pending}

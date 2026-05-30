@@ -17,6 +17,7 @@ export type OtherAttendee = {
   name: string
   profilePhotoUrl: string | null
   commonEvents: CommonEvent[]
+  bridge: { id: string; name: string; profilePhotoUrl: string | null; isBridge: boolean }
 }
 
 export type SeriesSummary = { id: string; name: string; cadence: string | null }

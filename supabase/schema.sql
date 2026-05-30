@@ -19,6 +19,7 @@ create table public.users (
   name             text not null,
   bio              text,
   profile_photo_url text,
+  is_bridge        boolean default true not null,
   created_at       timestamptz default now() not null
 );
 
@@ -54,7 +55,15 @@ create table public.friendships (
   requester_id uuid references public.users(id) on delete cascade not null,
   addressee_id uuid references public.users(id) on delete cascade not null,
   status       friendship_status not null default 'pending',
-  created_at   timestamptz default now() not null
+  created_at   timestamptz default now() not null,
+  accepted_at  timestamptz
+);
+
+create table public.invite_links (
+  id         uuid default gen_random_uuid() primary key,
+  user_id    uuid references public.users(id) on delete cascade not null unique,
+  token      uuid default gen_random_uuid() not null unique,
+  created_at timestamptz default now() not null
 );
 
 create table public.fof_allowlist (
@@ -78,6 +87,7 @@ create index on public.event_interests (user_id);
 create index on public.event_interests (event_id);
 create index on public.friendships (requester_id);
 create index on public.friendships (addressee_id);
+create index on public.invite_links (user_id);
 create index on public.fof_allowlist (granting_user_id);
 create index on public.fof_allowlist (visible_user_id);
 
@@ -117,6 +127,7 @@ alter table public.users enable row level security;
 alter table public.events enable row level security;
 alter table public.event_interests enable row level security;
 alter table public.friendships enable row level security;
+alter table public.invite_links enable row level security;
 alter table public.fof_allowlist enable row level security;
 
 -- users
@@ -141,6 +152,10 @@ create policy "Users can update their own events"
   on public.events for update
   using (auth.uid() = created_by);
 
+create policy "Users can delete their own events"
+  on public.events for delete
+  using (auth.uid() = created_by);
+
 -- event_interests
 create policy "Authenticated users can read event interests"
   on public.event_interests for select
@@ -148,6 +163,15 @@ create policy "Authenticated users can read event interests"
 
 create policy "Users can manage their own event interests"
   on public.event_interests for all
+  using (auth.uid() = user_id);
+
+-- invite_links
+create policy "Users can read any invite link by token"
+  on public.invite_links for select
+  using (auth.uid() is not null);
+
+create policy "Users can manage their own invite link"
+  on public.invite_links for all
   using (auth.uid() = user_id);
 
 -- friendships
@@ -162,6 +186,10 @@ create policy "Users can send friend requests"
 create policy "Addressee can accept or decline"
   on public.friendships for update
   using (auth.uid() = addressee_id);
+
+create policy "Users can delete their own friendships"
+  on public.friendships for delete
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
 
 -- fof_allowlist
 create policy "Users can read relevant fof allowlist entries"
