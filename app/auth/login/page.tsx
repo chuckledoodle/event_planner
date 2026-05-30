@@ -34,12 +34,14 @@ export default function LoginPage() {
     setMessage(null)
 
     if (isSignUp) {
-      const { error } = await supabase.auth.signUp({
+      const next = new URLSearchParams(window.location.search).get('next') ?? '/'
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       })
       if (error) setError(error.message)
+      else if (data.session) window.location.href = next
       else setMessage('Check your email for a confirmation link.')
     } else {
       const next = new URLSearchParams(window.location.search).get('next') ?? '/'
