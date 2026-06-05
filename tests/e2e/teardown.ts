@@ -6,7 +6,7 @@
  *
  * Order matters:
  *  1. Delete test events (created_by is set null on user delete, so events survive)
- *  2. Delete test auth users (cascades → public.users, friendships, fof_allowlist, event_interests)
+ *  2. Delete test auth users (cascades → public.users, friendships, event_interests)
  */
 
 import { createClient } from '@supabase/supabase-js'

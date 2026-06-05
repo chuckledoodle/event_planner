@@ -192,14 +192,6 @@ async function main() {
     else console.log(`  created: ${f.requester_id.slice(0,6)}… → ${f.addressee_id.slice(0,6)}… (${f.status})`)
   }
 
-  console.log('\n--- Creating FOF allowlist ---')
-  // Bob grants Carol visibility to his network → Carol is Alice's FOF
-  const { error: allowlistError } = await admin
-    .from('fof_allowlist')
-    .upsert({ granting_user_id: ids.bob, visible_user_id: ids.carol }, { ignoreDuplicates: true })
-  if (allowlistError) console.warn(`  allowlist warning: ${allowlistError.message}`)
-  else console.log(`  Bob allows Carol to be visible to his friends`)
-
   console.log('\n--- Creating event interests ---')
   const interests = [
     { user_id: ids.alice, event_id: eventIds.jazz,       status: 'going' },

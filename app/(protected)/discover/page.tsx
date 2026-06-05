@@ -16,11 +16,6 @@ type FriendshipRow = {
   addressee_id: string
 }
 
-type AllowlistRow = {
-  granting_user_id: string
-  visible_user_id: string
-}
-
 type FriendInterestRow = {
   event_id: string
   status: 'going' | 'interested'
@@ -48,34 +43,27 @@ async function getFriendAndFofUserIds(
 
   if (friendIds.length === 0) return []
 
-  const { data: allowlistData } = await admin
-    .from('fof_allowlist')
-    .select('granting_user_id, visible_user_id')
-    .in('granting_user_id', friendIds)
+  const { data: bridgingFriendsData } = await supabase
+    .from('users')
+    .select('id')
+    .in('id', friendIds)
+    .eq('is_bridge', true)
 
-  const allowlistRows = (allowlistData as unknown as AllowlistRow[]) ?? []
+  const bridgingFriendIds = (bridgingFriendsData ?? []).map(u => u.id as string)
 
-  const part1GrantingIds = [...new Set(
-    allowlistRows.filter(r => r.visible_user_id === userId).map(r => r.granting_user_id)
-  )]
-  const part2VisibleIds = allowlistRows
-    .filter(r => r.visible_user_id !== userId && !friendIds.includes(r.visible_user_id))
-    .map(r => r.visible_user_id)
+  if (bridgingFriendIds.length === 0) return friendIds
 
-  const fofUserIds = new Set<string>(part2VisibleIds)
+  // Admin client needed: current user isn't party to these friendships, so RLS would hide them
+  const { data: fofFriendships } = await admin
+    .from('friendships')
+    .select('requester_id, addressee_id')
+    .or(`requester_id.in.(${bridgingFriendIds.join(',')}),addressee_id.in.(${bridgingFriendIds.join(',')})`)
+    .eq('status', 'accepted')
 
-  if (part1GrantingIds.length > 0) {
-    const { data: grantingFriendships } = await admin
-      .from('friendships')
-      .select('requester_id, addressee_id')
-      .or(`requester_id.in.(${part1GrantingIds.join(',')}),addressee_id.in.(${part1GrantingIds.join(',')})`)
-      .eq('status', 'accepted')
-
-    for (const f of (grantingFriendships as unknown as FriendshipRow[]) ?? []) {
-      const grantingId = part1GrantingIds.includes(f.requester_id) ? f.requester_id : f.addressee_id
-      const fofId = grantingId === f.requester_id ? f.addressee_id : f.requester_id
-      if (fofId !== userId && !friendIds.includes(fofId)) fofUserIds.add(fofId)
-    }
+  const fofUserIds = new Set<string>()
+  for (const f of (fofFriendships as unknown as FriendshipRow[]) ?? []) {
+    const fofId = bridgingFriendIds.includes(f.requester_id) ? f.addressee_id : f.requester_id
+    if (fofId !== userId && !friendIds.includes(fofId)) fofUserIds.add(fofId)
   }
 
   return [...friendIds, ...fofUserIds]

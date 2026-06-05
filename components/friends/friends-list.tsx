@@ -1,6 +1,5 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import FofToggle from './fof-toggle'
 
 type Friend = {
   id: string
@@ -11,10 +10,9 @@ type Friend = {
 
 type Props = {
   friends: Friend[]
-  fofAllowlistIds: string[]
 }
 
-export default function FriendsList({ friends, fofAllowlistIds }: Props) {
+export default function FriendsList({ friends }: Props) {
   if (friends.length === 0) {
     return (
       <p className="text-sm text-[#52525C] py-6 text-center">
@@ -56,7 +54,6 @@ export default function FriendsList({ friends, fofAllowlistIds }: Props) {
               <p className="text-xs text-[#52525C] truncate">{friend.email}</p>
             </div>
           </Link>
-          <FofToggle friendId={friend.id} enabled={fofAllowlistIds.includes(friend.id)} />
         </li>
       ))}
     </ul>

@@ -44,6 +44,22 @@ export async function uploadAvatar(formData: FormData): Promise<{ url?: string; 
   return { url: data.publicUrl }
 }
 
+export async function updateIsBridge(value: boolean): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not authenticated' }
+
+  const { error } = await supabase
+    .from('users')
+    .update({ is_bridge: value })
+    .eq('id', user.id)
+
+  if (error) return { error: error.message }
+
+  revalidatePath('/profile')
+  return {}
+}
+
 export async function signOut(): Promise<never> {
   const supabase = await createClient()
   await supabase.auth.signOut()

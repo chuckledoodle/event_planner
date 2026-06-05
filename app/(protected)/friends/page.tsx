@@ -87,13 +87,6 @@ export default async function FriendsPage({
     .filter((r) => r.requester !== null)
     .map((r) => ({ id: r.id, requester: r.requester! }))
 
-  const { data: allowlistData } = await supabase
-    .from('fof_allowlist')
-    .select('visible_user_id')
-    .eq('granting_user_id', user.id)
-
-  const fofAllowlistIds = allowlistData?.map((r) => r.visible_user_id as string) ?? []
-
   let activityEvents: FriendActivityEvent[] = []
   let userInterestsByEventId: Record<string, 'going' | 'interested'> = {}
   let myPlans: MyPlanEvent[] = []
@@ -192,7 +185,7 @@ export default async function FriendsPage({
             <p className="text-xs text-[#52525C] mb-3">
               Toggle <span className="text-[#8E8E98] font-medium">Share</span> to let a friend see your network&apos;s activity.
             </p>
-            <FriendsList friends={friends} fofAllowlistIds={fofAllowlistIds} />
+            <FriendsList friends={friends} />
           </section>
 
           <section className="border-t border-white/8 pt-6">

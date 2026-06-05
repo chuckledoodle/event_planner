@@ -26,7 +26,7 @@ export default async function ProfilePage() {
         <AvatarUpload userId={profile.id} currentUrl={profile.profile_photo_url} />
         <ProfileForm user={profile as User} />
         <div className="border-t border-white/8 pt-6">
-          <DiscoverableToggle />
+          <DiscoverableToggle initialValue={profile.is_bridge} />
         </div>
         <div className="pt-4 border-t border-white/8">
           <form action={signOut}>

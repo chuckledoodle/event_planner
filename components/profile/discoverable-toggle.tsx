@@ -1,9 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
+import { updateIsBridge } from '@/app/(protected)/profile/actions'
 
-export default function DiscoverableToggle() {
-  const [enabled, setEnabled] = useState(true)
+export default function DiscoverableToggle({ initialValue }: { initialValue: boolean }) {
+  const [enabled, setEnabled] = useState(initialValue)
+  const [isPending, startTransition] = useTransition()
+
+  function handleToggle() {
+    const next = !enabled
+    setEnabled(next)
+    startTransition(async () => {
+      const result = await updateIsBridge(next)
+      if (result.error) setEnabled(!next)
+    })
+  }
 
   return (
     <div className="flex items-center justify-between py-1">
@@ -30,8 +41,9 @@ export default function DiscoverableToggle() {
         type="button"
         role="switch"
         aria-checked={enabled}
-        onClick={() => setEnabled(v => !v)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
+        onClick={handleToggle}
+        disabled={isPending}
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:opacity-60 ${
           enabled ? 'bg-brand' : 'bg-white/10'
         }`}
       >
