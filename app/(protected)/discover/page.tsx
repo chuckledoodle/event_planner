@@ -6,6 +6,7 @@ import Link from 'next/link'
 import FiltersDrawer from './_components/filters-drawer'
 import { MY_EVENTS_VALUE, FRIENDS_VALUE } from '@/lib/sources'
 import { getTimeRangeBounds, isValidTimeRange, groupEventsBySection, type SectionKey } from '@/lib/time-ranges'
+import { getFriendAndFofUserIds } from '@/lib/friend-graph'
 import EventCard, { type FriendAttendee } from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
 
@@ -25,48 +26,6 @@ type FriendInterestRow = {
 function parseMulti(param: string | string[] | undefined): string[] {
   if (!param) return []
   return Array.isArray(param) ? param : [param]
-}
-
-async function getFriendAndFofUserIds(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  admin: ReturnType<typeof createAdminClient>,
-  userId: string,
-): Promise<string[]> {
-  const { data: friendshipData } = await supabase
-    .from('friendships')
-    .select('requester_id, addressee_id')
-    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
-    .eq('status', 'accepted')
-
-  const friendIds = ((friendshipData as unknown as FriendshipRow[]) ?? [])
-    .map(f => f.requester_id === userId ? f.addressee_id : f.requester_id)
-
-  if (friendIds.length === 0) return []
-
-  const { data: bridgingFriendsData } = await supabase
-    .from('users')
-    .select('id')
-    .in('id', friendIds)
-    .eq('is_bridge', true)
-
-  const bridgingFriendIds = (bridgingFriendsData ?? []).map(u => u.id as string)
-
-  if (bridgingFriendIds.length === 0) return friendIds
-
-  // Admin client needed: current user isn't party to these friendships, so RLS would hide them
-  const { data: fofFriendships } = await admin
-    .from('friendships')
-    .select('requester_id, addressee_id')
-    .or(`requester_id.in.(${bridgingFriendIds.join(',')}),addressee_id.in.(${bridgingFriendIds.join(',')})`)
-    .eq('status', 'accepted')
-
-  const fofUserIds = new Set<string>()
-  for (const f of (fofFriendships as unknown as FriendshipRow[]) ?? []) {
-    const fofId = bridgingFriendIds.includes(f.requester_id) ? f.addressee_id : f.requester_id
-    if (fofId !== userId && !friendIds.includes(fofId)) fofUserIds.add(fofId)
-  }
-
-  return [...friendIds, ...fofUserIds]
 }
 
 export default async function DiscoverPage({
@@ -115,7 +74,8 @@ export default async function DiscoverPage({
     if (error) throw new Error(`My Events query failed: ${error.message}`)
     events = data ?? []
   } else if (isFriendsCreated) {
-    const creatorIds = await getFriendAndFofUserIds(supabase, admin, user!.id)
+    const { friendIds, fofIds } = await getFriendAndFofUserIds(supabase, admin, user!.id)
+    const creatorIds = [...friendIds, ...fofIds]
 
     if (creatorIds.length > 0) {
       let query = supabase
@@ -307,7 +267,7 @@ export default async function DiscoverPage({
         </div>
       ) : (
         <div className="mt-8 space-y-10">
-          {sections.filter(s => s.key !== 'later').map(({ key, label, events: sectionEvents }) => {
+          {sections.filter(s => isMyEvents || isFriendsCreated || s.key !== 'later').map(({ key, label, events: sectionEvents }) => {
             const overflow = key !== 'later' && sectionEvents.length > SECTION_LIMIT
             const visible = overflow ? sectionEvents.slice(0, SECTION_LIMIT) : sectionEvents
             return (

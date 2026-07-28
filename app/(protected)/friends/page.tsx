@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getFriendAndFofUserIds } from '@/lib/friend-graph'
 import EmailSearch from '@/components/friends/email-search'
 import PendingRequests from '@/components/friends/pending-requests'
 import FriendsList from '@/components/friends/friends-list'
@@ -113,11 +115,16 @@ export default async function FriendsPage({
   }
 
   if (activeTab === 'activity' && friends.length > 0) {
-    const friendIds = friends.map(f => f.id)
-    const { data: activityData } = await supabase
+    const admin = createAdminClient()
+    const { friendIds, fofIds } = await getFriendAndFofUserIds(supabase, admin, user.id)
+    const friendIdSet = new Set(friendIds)
+    const allUserIds = [...friendIds, ...fofIds]
+
+    // Admin client needed: FOF interests are hidden from Alice by RLS
+    const { data: activityData } = await admin
       .from('event_interests')
       .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence))')
-      .in('user_id', friendIds)
+      .in('user_id', allUserIds)
 
     activityEvents = ((activityData as unknown as ActivityRow[]) ?? [])
       .filter(r => r.event !== null && r.user !== null)
@@ -140,7 +147,7 @@ export default async function FriendsPage({
           ? { id: r.event!.creator.id, name: r.event!.creator.name, profilePhotoUrl: r.event!.creator.profile_photo_url }
           : null,
         series: r.event!.series ?? null,
-        isFriend: true,
+        isFriend: friendIdSet.has(r.user_id),
       }))
 
     if (activityEvents.length > 0) {
