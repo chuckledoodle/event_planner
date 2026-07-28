@@ -1,3 +1,6 @@
+import pointInPolygon from 'point-in-polygon'
+import geoData from '@/lib/data/nyc-neighborhoods.json'
+
 export const APPROVED_NEIGHBORHOODS = [
   // Manhattan
   'Financial District',
@@ -5,6 +8,7 @@ export const APPROVED_NEIGHBORHOODS = [
   'SoHo',
   'NoHo',
   'Nolita',
+  'Chinatown',
   'Lower East Side',
   'East Village',
   'West Village',
@@ -17,172 +21,92 @@ export const APPROVED_NEIGHBORHOODS = [
   'Midtown',
   'Upper East Side',
   'Upper West Side',
+  'Morningside Heights',
   'Harlem',
   'East Harlem',
   'Washington Heights',
+  'Inwood',
   // Brooklyn
+  'Brooklyn Heights',
+  'DUMBO',
+  'Fort Greene',
+  'Clinton Hill',
+  'Carroll Gardens',
+  'Park Slope',
+  'Prospect Heights',
+  'Crown Heights',
+  'Greenpoint',
   'Williamsburg',
   'Bushwick',
-  'DUMBO',
-  'Greenpoint',
-  'Park Slope',
   'Bedford-Stuyvesant',
+  'Sunset Park',
   // Queens
-  'Astoria',
   'Long Island City',
+  'Astoria',
+  'Sunnyside',
+  'Jackson Heights',
+  'Flushing',
+  'Ridgewood',
+  'Forest Hills',
+  // Bronx
+  'Mott Haven',
+  'Belmont',
+  // Staten Island
+  'St. George',
 ] as const
 
 export type Neighborhood = (typeof APPROVED_NEIGHBORHOODS)[number]
 
-const ALIASES: Record<string, string> = {
-  // Manhattan
-  'financial district': 'Financial District',
-  'fidi': 'Financial District',
-  'tribeca': 'Tribeca',
-  'soho': 'SoHo',
-  'noho': 'NoHo',
-  'nolita': 'Nolita',
-  'lower east side': 'Lower East Side',
-  'les': 'Lower East Side',
-  'east village': 'East Village',
-  'west village': 'West Village',
-  'greenwich village': 'Greenwich Village',
-  'chelsea': 'Chelsea',
-  'flatiron': 'Flatiron District',
-  'flatiron district': 'Flatiron District',
-  'nomad': 'Flatiron District',
-  'north of madison square park': 'Flatiron District',
-  'gramercy': 'Gramercy',
-  'gramercy park': 'Gramercy',
-  'stuyvesant town': 'Gramercy',
-  'peter cooper village': 'Gramercy',
-  'murray hill': 'Murray Hill',
-  'kips bay': 'Murray Hill',
-  'rose hill': 'Murray Hill',
-  "hell's kitchen": "Hell's Kitchen",
-  'hells kitchen': "Hell's Kitchen",
-  'clinton': "Hell's Kitchen",
-  'hudson yards': "Hell's Kitchen",
-  'midtown': 'Midtown',
-  'midtown east': 'Midtown',
-  'midtown west': 'Midtown',
-  'midtown manhattan': 'Midtown',
-  'garment district': 'Midtown',
-  'theater district': 'Midtown',
-  'times square': 'Midtown',
-  'turtle bay': 'Midtown',
-  'upper east side': 'Upper East Side',
-  'lenox hill': 'Upper East Side',
-  'yorkville': 'Upper East Side',
-  'carnegie hill': 'Upper East Side',
-  'upper west side': 'Upper West Side',
-  'lincoln square': 'Upper West Side',
-  'manhattan valley': 'Upper West Side',
-  'morningside heights': 'Upper West Side',
-  'harlem': 'Harlem',
-  'central harlem': 'Harlem',
-  'east harlem': 'East Harlem',
-  'spanish harlem': 'East Harlem',
-  'el barrio': 'East Harlem',
-  'washington heights': 'Washington Heights',
-  'fort george': 'Washington Heights',
-  'hudson heights': 'Washington Heights',
-  'inwood': 'Washington Heights',
-  'alphabet city': 'East Village',
-  'two bridges': 'Lower East Side',
-  'hudson square': 'SoHo',
-  'tudor city': 'Midtown',
-  'herald square': 'Midtown',
-  'university village': 'Greenwich Village',
-  'manhattanville': 'Harlem',
-  'hamilton heights': 'Harlem',
-  'court square': 'Long Island City',
-  // Brooklyn
-  'williamsburg': 'Williamsburg',
-  'south williamsburg': 'Williamsburg',
-  'bushwick': 'Bushwick',
-  'east williamsburg': 'Bushwick',
-  'dumbo': 'DUMBO',
-  'down under the manhattan bridge overpass': 'DUMBO',
-  'greenpoint': 'Greenpoint',
-  'park slope': 'Park Slope',
-  'bedford-stuyvesant': 'Bedford-Stuyvesant',
-  'bedford stuyvesant': 'Bedford-Stuyvesant',
-  'bed-stuy': 'Bedford-Stuyvesant',
-  'bed stuy': 'Bedford-Stuyvesant',
-  // Queens
-  'astoria': 'Astoria',
-  'long island city': 'Long Island City',
-  'lic': 'Long Island City',
+type PolygonFeature = {
+  type: 'Feature'
+  properties: { canonical_name: string; nta_name: string; boro_name: string }
+  geometry:
+    | { type: 'Polygon'; coordinates: number[][][] }
+    | { type: 'MultiPolygon'; coordinates: number[][][][] }
 }
 
-export function normalizeNeighborhood(raw: string | null | undefined): string | null {
-  if (!raw) return null
-  const key = raw.toLowerCase().trim()
-  return ALIASES[key] ?? null
-}
+const FEATURES = (geoData as { features: PolygonFeature[] }).features
 
-let lastNominatimCall = 0
-
-async function nominatimWait() {
-  const elapsed = Date.now() - lastNominatimCall
-  if (elapsed < 1100) await new Promise(r => setTimeout(r, 1100 - elapsed))
-  lastNominatimCall = Date.now()
-}
-
-function extractNeighborhood(address: Record<string, string>): string | null {
-  const raw = address.neighbourhood ?? address.suburb ?? address.city_district ?? null
-  return normalizeNeighborhood(raw)
-}
-
-const reverseCache = new Map<string, string | null>()
-
-export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
-  const key = `${lat.toFixed(4)},${lng.toFixed(4)}`
-  if (reverseCache.has(key)) return reverseCache.get(key)!
-
-  await nominatimWait()
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`,
-      { headers: { 'User-Agent': 'Turnout/1.0 (event-planning-app)' }, cache: 'no-store' }
-    )
-    if (!res.ok) { reverseCache.set(key, null); return null }
-    const data = await res.json()
-    const neighborhood = extractNeighborhood(data.address ?? {})
-    reverseCache.set(key, neighborhood)
-    return neighborhood
-  } catch {
-    reverseCache.set(key, null)
-    return null
+export function lookupNeighborhoodByCoords(lat: number, lng: number): string | null {
+  const point: [number, number] = [lng, lat]
+  for (const feature of FEATURES) {
+    if (feature.geometry.type === 'MultiPolygon') {
+      for (const polygon of feature.geometry.coordinates) {
+        if (pointInPolygon(point, polygon[0])) return feature.properties.canonical_name
+      }
+    } else {
+      if (pointInPolygon(point, feature.geometry.coordinates[0])) {
+        return feature.properties.canonical_name
+      }
+    }
   }
+  return null
 }
 
 type ForwardResult = { lat: number; lng: number; neighborhood: string | null }
 
 export async function forwardGeocode(address: string): Promise<ForwardResult | null> {
-  await nominatimWait()
+  const token = process.env.MAPBOX_ACCESS_TOKEN
+  if (!token) return null
+
+  const params = new URLSearchParams({
+    q: `${address}, New York City`,
+    access_token: token,
+    country: 'us',
+    proximity: '-74.0060,40.7128',
+    limit: '1',
+  })
+
   try {
-    const params = new URLSearchParams({
-      q: `${address}, New York City`,
-      format: 'json',
-      addressdetails: '1',
-      countrycodes: 'us',
-      limit: '1',
+    const res = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`, {
+      cache: 'no-store',
     })
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?${params}`,
-      { headers: { 'User-Agent': 'Turnout/1.0 (event-planning-app)' }, cache: 'no-store' }
-    )
     if (!res.ok) return null
     const data = await res.json()
-    if (!data?.[0]) return null
-    const result = data[0]
-    return {
-      lat: parseFloat(result.lat),
-      lng: parseFloat(result.lon),
-      neighborhood: extractNeighborhood(result.address ?? {}),
-    }
+    const first = data?.features?.[0]
+    if (!first?.geometry?.coordinates) return null
+    const [lng, lat] = first.geometry.coordinates as [number, number]
+    return { lat, lng, neighborhood: lookupNeighborhoodByCoords(lat, lng) }
   } catch {
     return null
   }
