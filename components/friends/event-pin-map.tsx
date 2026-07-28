@@ -8,18 +8,21 @@ import neighborhoodData from '@/lib/neighborhood-boundaries.json'
 import type { FriendActivityEvent } from './friend-calendar'
 import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 import { buildCategoryPinIcon, buildFriendPinIcon, type PinFriend } from './event-pin'
+import EventInterestButton from '@/app/(protected)/discover/_components/event-interest-button'
 
 export type PinMode = 'category' | 'friend'
 
 type Props = {
   events: FriendActivityEvent[]
   mode: PinMode
+  userInterestsByEventId?: Record<string, 'going' | 'interested'>
 }
 
 type Grouped = {
   eventId: string
   title: string
   venueName: string
+  externalUrl: string | null
   latitude: number
   longitude: number
   category: EventCategory
@@ -45,6 +48,7 @@ function groupByEvent(events: FriendActivityEvent[]): Grouped[] {
         eventId: e.eventId,
         title: e.title,
         venueName: e.venueName,
+        externalUrl: e.externalUrl,
         latitude: e.latitude,
         longitude: e.longitude,
         category: classifyEvent({ title: e.title, venueName: e.venueName, source: e.source }),
@@ -99,13 +103,23 @@ function MiniAvatar({ f }: { f: PinFriend }) {
   )
 }
 
-function PopupBody({ g }: { g: Grouped }) {
+function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'interested' | null }) {
   const going = g.friends.filter(f => f.status === 'going')
   const interested = g.friends.filter(f => f.status === 'interested')
   return (
     <div>
-      <div className="event-popup-title">{g.title}</div>
+      {g.externalUrl ? (
+        <a href={g.externalUrl} target="_blank" rel="noopener noreferrer" className="event-popup-title event-popup-title-link">
+          {g.title}
+          <span aria-hidden="true"> ↗</span>
+        </a>
+      ) : (
+        <div className="event-popup-title">{g.title}</div>
+      )}
       <div className="event-popup-venue">{g.venueName}</div>
+      <div className="event-popup-rsvp">
+        <EventInterestButton eventId={g.eventId} userInterest={userInterest} />
+      </div>
       {going.length > 0 && (
         <div className="event-popup-section">
           <h4><span className="status-dot going" />Going ({going.length})</h4>
@@ -132,7 +146,7 @@ function PopupBody({ g }: { g: Grouped }) {
   )
 }
 
-export default function EventPinMap({ events, mode }: Props) {
+export default function EventPinMap({ events, mode, userInterestsByEventId = {} }: Props) {
   const grouped = useMemo(() => groupByEvent(events), [events])
   const rerenderKey = `${mode}|${grouped.map(g => `${g.eventId}:${g.friends.length}`).join(',')}`
 
@@ -173,7 +187,7 @@ export default function EventPinMap({ events, mode }: Props) {
               )}
             </Tooltip>
             <Popup className="event-popup-wrap" maxWidth={300} minWidth={220}>
-              <PopupBody g={g} />
+              <PopupBody g={g} userInterest={userInterestsByEventId[g.eventId] ?? null} />
             </Popup>
           </Marker>
         )

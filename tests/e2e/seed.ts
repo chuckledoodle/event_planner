@@ -679,6 +679,12 @@ async function main() {
       .maybeSingle()
 
     const { lat, lng } = coordsFor(ev.neighborhood, ev.key)
+    // Seeded events don't come with real API permalinks; point non-user rows at
+    // their source's public site so the "↗" link on the map popup is clickable.
+    const externalUrl =
+      ev.source === 'ticketmaster' ? 'https://www.ticketmaster.com/' :
+      ev.source === 'nyc_gov'      ? 'https://www.nycgovparks.org/events' :
+      null
 
     if (existing) {
       await admin
@@ -689,6 +695,7 @@ async function main() {
           series_id: ev.series_id ?? null,
           latitude: lat,
           longitude: lng,
+          external_url: externalUrl,
         })
         .eq('id', existing.id)
       console.log(`  updated: ${ev.title}`)
@@ -698,7 +705,7 @@ async function main() {
 
     const { key, ...row } = ev
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await admin.from('events').insert({ ...row, latitude: lat, longitude: lng } as any).select('id').single()
+    const { data, error } = await admin.from('events').insert({ ...row, latitude: lat, longitude: lng, external_url: externalUrl } as any).select('id').single()
     if (error) throw new Error(`insert event(${ev.title}): ${error.message}`)
     eventIds[key] = data.id
     console.log(`  created: ${ev.title} → ${data.id}`)

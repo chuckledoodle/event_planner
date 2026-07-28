@@ -33,7 +33,7 @@ type Props = {
   userInterestsByEventId?: Record<string, 'going' | 'interested'>
 }
 
-export default function FriendsActivityView({ events: realEvents, hasFriends }: Props) {
+export default function FriendsActivityView({ events: realEvents, hasFriends, userInterestsByEventId = {} }: Props) {
   const hasMapableEvents = realEvents.some(e => e.neighborhood && APPROVED_SET.has(e.neighborhood))
   const events = hasMapableEvents ? realEvents : MOCK_FRIEND_ACTIVITY
   const isDemo = !hasMapableEvents
@@ -143,7 +143,7 @@ export default function FriendsActivityView({ events: realEvents, hasFriends }: 
               </button>
             </div>
           </div>
-          <EventPinMap events={filteredEvents} mode={pinMode} />
+          <EventPinMap events={filteredEvents} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
           <div className="flex items-center justify-between text-[11px] text-[#52525C] px-1">
             <span>
               {uniqueEventCount === 0

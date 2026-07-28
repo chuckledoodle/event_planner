@@ -159,8 +159,11 @@ body {
 }
 .leaflet-popup.event-popup-wrap .leaflet-popup-tip { background: #1a2535; border: 1px solid rgba(255,255,255,0.1); }
 .leaflet-popup.event-popup-wrap .leaflet-popup-close-button { color: #8E8E98; }
-.event-popup-title { font-weight: 700; font-size: 13px; letter-spacing: 0.01em; }
+.event-popup-title { font-weight: 700; font-size: 13px; letter-spacing: 0.01em; color: #F2F2F5; }
+.event-popup-title-link { display: inline-block; color: #F2F2F5; text-decoration: none; }
+.event-popup-title-link:hover { color: var(--brand); text-decoration: underline; }
 .event-popup-venue { font-size: 11px; color: #8E8E98; margin-top: 2px; }
+.event-popup-rsvp { margin-top: 10px; }
 .event-popup-section { margin-top: 10px; }
 .event-popup-section h4 {
   font-size: 10px;
