@@ -23,20 +23,27 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 
 const TEST_PASSWORD = 'Playwright!Test1'
 
+// hasPhoto=false intentionally on Eve, Frank, Mia so the friend-pin map has
+// a visible mix of photo avatars + initial fallbacks.
 const USERS = [
-  { slug: 'alice', email: 'test_alice@eventplanner.test', name: 'Alice Test' },
-  { slug: 'bob',   email: 'test_bob@eventplanner.test',   name: 'Bob Test' },
-  { slug: 'carol', email: 'test_carol@eventplanner.test', name: 'Carol Test' },
-  { slug: 'dave',  email: 'test_dave@eventplanner.test',  name: 'Dave Test' },
-  { slug: 'eve',   email: 'test_eve@eventplanner.test',   name: 'Eve Test' },
-  { slug: 'frank', email: 'test_frank@eventplanner.test', name: 'Frank Test' },
-  { slug: 'greg',  email: 'test_greg@eventplanner.test',  name: 'Greg Test' },
-  { slug: 'hana',  email: 'test_hana@eventplanner.test',  name: 'Hana Test' },
-  { slug: 'ivy',   email: 'test_ivy@eventplanner.test',   name: 'Ivy Test' },
-  { slug: 'jack',  email: 'test_jack@eventplanner.test',  name: 'Jack Test' },
-  { slug: 'kate',  email: 'test_kate@eventplanner.test',  name: 'Kate Test' },
-  { slug: 'mia',   email: 'test_mia@eventplanner.test',   name: 'Mia Test' },
+  { slug: 'alice', email: 'test_alice@eventplanner.test', name: 'Alice Test', hasPhoto: true },
+  { slug: 'bob',   email: 'test_bob@eventplanner.test',   name: 'Bob Test',   hasPhoto: true },
+  { slug: 'carol', email: 'test_carol@eventplanner.test', name: 'Carol Test', hasPhoto: true },
+  { slug: 'dave',  email: 'test_dave@eventplanner.test',  name: 'Dave Test',  hasPhoto: true },
+  { slug: 'eve',   email: 'test_eve@eventplanner.test',   name: 'Eve Test',   hasPhoto: false },
+  { slug: 'frank', email: 'test_frank@eventplanner.test', name: 'Frank Test', hasPhoto: false },
+  { slug: 'greg',  email: 'test_greg@eventplanner.test',  name: 'Greg Test',  hasPhoto: true },
+  { slug: 'hana',  email: 'test_hana@eventplanner.test',  name: 'Hana Test',  hasPhoto: true },
+  { slug: 'ivy',   email: 'test_ivy@eventplanner.test',   name: 'Ivy Test',   hasPhoto: true },
+  { slug: 'jack',  email: 'test_jack@eventplanner.test',  name: 'Jack Test',  hasPhoto: true },
+  { slug: 'kate',  email: 'test_kate@eventplanner.test',  name: 'Kate Test',  hasPhoto: true },
+  { slug: 'mia',   email: 'test_mia@eventplanner.test',   name: 'Mia Test',   hasPhoto: false },
 ]
+
+function photoUrlFor(slug: string): string {
+  // Deterministic photo per user via i.pravatar.cc
+  return `https://i.pravatar.cc/150?u=eventplanner-${slug}`
+}
 
 function future(days: number) {
   const d = new Date()
@@ -120,6 +127,14 @@ async function main() {
   const ids: Record<string, string> = {}
   for (const u of USERS) {
     ids[u.slug] = await getOrCreateUser(u.email, u.name)
+  }
+
+  // Sync profile_photo_url on the public.users row for each seed user.
+  // Users flagged hasPhoto=false get their url cleared so re-runs of the seed
+  // can toggle a user off photos and see it reflected.
+  for (const u of USERS) {
+    const target = u.hasPhoto ? photoUrlFor(u.slug) : null
+    await admin.from('users').update({ profile_photo_url: target }).eq('id', ids[u.slug])
   }
 
   console.log('\n--- Creating series ---')
