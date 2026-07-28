@@ -9,6 +9,7 @@ import type { FriendActivityEvent } from './friend-calendar'
 import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 import { buildCategoryPinIcon, buildFriendPinIcon, type PinFriend } from './event-pin'
 import EventInterestButton from '@/app/(protected)/discover/_components/event-interest-button'
+import Link from 'next/link'
 
 export type PinMode = 'category' | 'friend'
 
@@ -108,18 +109,23 @@ function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'i
   const interested = g.friends.filter(f => f.status === 'interested')
   return (
     <div>
-      {g.externalUrl ? (
-        <a href={g.externalUrl} target="_blank" rel="noopener noreferrer" className="event-popup-title event-popup-title-link">
-          {g.title}
-          <span aria-hidden="true"> ↗</span>
-        </a>
-      ) : (
-        <div className="event-popup-title">{g.title}</div>
-      )}
+      <Link href={`/events/${g.eventId}`} className="event-popup-title event-popup-title-link">
+        {g.title}
+      </Link>
       <div className="event-popup-venue">{g.venueName}</div>
       <div className="event-popup-rsvp">
         <EventInterestButton eventId={g.eventId} userInterest={userInterest} />
       </div>
+      {g.externalUrl && (
+        <a
+          href={g.externalUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="event-popup-external"
+        >
+          View on source site <span aria-hidden="true">↗</span>
+        </a>
+      )}
       {going.length > 0 && (
         <div className="event-popup-section">
           <h4><span className="status-dot going" />Going ({going.length})</h4>
@@ -152,6 +158,7 @@ export default function EventPinMap({ events, mode, userInterestsByEventId = {} 
 
   return (
     <MapContainer
+      ref={(m: unknown) => { if (typeof window !== 'undefined' && m) (window as unknown as { __map: unknown }).__map = m }}
       center={[40.742, -73.972]}
       zoom={12}
       style={{ height: '420px', width: '100%', borderRadius: '16px', background: '#e8e0d2' }}

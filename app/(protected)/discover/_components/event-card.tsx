@@ -87,20 +87,12 @@ export default function EventCard({ event, userInterest, creator, friendActivity
             <p className="text-[11px] font-medium text-[#52525C] mb-1 uppercase tracking-wide">
               {formatDate(event.date)}
             </p>
-            {event.external_url ? (
-              <a
-                href={event.external_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[15px] font-semibold text-[#F2F2F5] line-clamp-2 leading-snug hover:underline block"
-              >
-                {event.title}
-              </a>
-            ) : (
-              <h2 className="text-[15px] font-semibold text-[#F2F2F5] line-clamp-2 leading-snug">
-                {event.title}
-              </h2>
-            )}
+            <Link
+              href={`/events/${event.id}`}
+              className="text-[15px] font-semibold text-[#F2F2F5] line-clamp-2 leading-snug hover:underline block"
+            >
+              {event.title}
+            </Link>
             <p className="text-xs text-[#8E8E98] mt-1">
               {event.neighborhood ? `${event.neighborhood} · ${event.venue_name}` : event.venue_name}
             </p>

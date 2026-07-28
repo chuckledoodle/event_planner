@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getFriendAndFofUserIds } from '@/lib/friend-graph'
+import { getFriendAndFofUserIds, getClosenessMap } from '@/lib/friend-graph'
 import EmailSearch from '@/components/friends/email-search'
 import PendingRequests from '@/components/friends/pending-requests'
 import FriendsList from '@/components/friends/friends-list'
@@ -125,29 +125,7 @@ export default async function FriendsPage({
     // Closeness map: for each direct friend, count how many of my past-going
     // events they were also going to. Drives which friend becomes the primary
     // avatar on a multi-friend pin.
-    const closenessByUserId = new Map<string, number>()
-    const nowIso = new Date().toISOString()
-    const { data: mineGoing } = await supabase
-      .from('event_interests')
-      .select('event_id, event:events(date)')
-      .eq('user_id', user.id)
-      .eq('status', 'going')
-    type MinePastRow = { event_id: string; event: { date: string } | null }
-    const myPastGoingEventIds = ((mineGoing ?? []) as unknown as MinePastRow[])
-      .filter(r => r.event && r.event.date < nowIso)
-      .map(r => r.event_id)
-
-    if (myPastGoingEventIds.length > 0 && friendIds.length > 0) {
-      const { data: overlap } = await supabase
-        .from('event_interests')
-        .select('user_id')
-        .in('user_id', friendIds)
-        .in('event_id', myPastGoingEventIds)
-        .eq('status', 'going')
-      for (const row of (overlap ?? []) as { user_id: string }[]) {
-        closenessByUserId.set(row.user_id, (closenessByUserId.get(row.user_id) ?? 0) + 1)
-      }
-    }
+    const closenessByUserId = await getClosenessMap(supabase, user.id, friendIds)
 
     // Admin client needed: FOF interests are hidden from Alice by RLS
     const { data: activityData } = await admin

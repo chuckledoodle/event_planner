@@ -62,7 +62,13 @@ body {
 .nmap-name { font-weight: 700; }
 
 /* Event pins */
-.event-pin-wrap { background: transparent; border: 0; }
+.event-pin-wrap {
+  background: transparent;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .event-pin {
   position: relative;
   width: 32px;
@@ -91,7 +97,7 @@ body {
 .pin-badge {
   position: absolute;
   bottom: -4px;
-  right: -4px;
+  right: -6px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -105,11 +111,13 @@ body {
   justify-content: center;
   box-shadow: 0 0 0 2px #1a2535;
   overflow: visible;
+  z-index: 10; /* Above cluster-avatars (which use z-index 1–3) */
 }
 
 /* Multi-friend cluster */
 .friend-cluster {
-  width: auto;
+  position: relative;   /* anchor for .pin-badge */
+  width: fit-content;
   min-width: 32px;
   height: 32px;
   display: flex;
@@ -164,6 +172,16 @@ body {
 .event-popup-title-link:hover { color: var(--brand); text-decoration: underline; }
 .event-popup-venue { font-size: 11px; color: #8E8E98; margin-top: 2px; }
 .event-popup-rsvp { margin-top: 10px; }
+.event-popup-external {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #8E8E98;
+  text-decoration: none;
+}
+.event-popup-external:hover { color: var(--brand); text-decoration: underline; }
 .event-popup-section { margin-top: 10px; }
 .event-popup-section h4 {
   font-size: 10px;

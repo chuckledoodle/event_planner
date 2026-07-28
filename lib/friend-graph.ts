@@ -47,3 +47,45 @@ export async function getFriendAndFofUserIds(
 
   return { friendIds, fofIds: [...fofUserIds] }
 }
+
+/**
+ * Closeness = count of past-going events that userIds share with viewerId.
+ * Used to rank which face becomes primary on a friend-pin cluster and to
+ * order attendee lists on the event detail page.
+ *
+ * Returns a Map<userId, count>. Users with zero overlap won't appear in the map.
+ */
+export async function getClosenessMap(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  viewerId: string,
+  userIds: string[],
+): Promise<Map<string, number>> {
+  const closeness = new Map<string, number>()
+  if (userIds.length === 0) return closeness
+
+  const nowIso = new Date().toISOString()
+  const { data: mineGoing } = await supabase
+    .from('event_interests')
+    .select('event_id, event:events(date)')
+    .eq('user_id', viewerId)
+    .eq('status', 'going')
+
+  type MinePastRow = { event_id: string; event: { date: string } | null }
+  const myPastGoingEventIds = ((mineGoing ?? []) as unknown as MinePastRow[])
+    .filter(r => r.event && r.event.date < nowIso)
+    .map(r => r.event_id)
+
+  if (myPastGoingEventIds.length === 0) return closeness
+
+  const { data: overlap } = await supabase
+    .from('event_interests')
+    .select('user_id')
+    .in('user_id', userIds)
+    .in('event_id', myPastGoingEventIds)
+    .eq('status', 'going')
+
+  for (const row of (overlap ?? []) as { user_id: string }[]) {
+    closeness.set(row.user_id, (closeness.get(row.user_id) ?? 0) + 1)
+  }
+  return closeness
+}
