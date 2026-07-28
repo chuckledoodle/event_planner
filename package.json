@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "seed": "tsx tests/e2e/seed.ts",
-    "teardown": "tsx tests/e2e/teardown.ts"
+    "teardown": "tsx tests/e2e/teardown.ts",
+    "sync:events": "tsx scripts/sync-events.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",
