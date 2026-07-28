@@ -29,6 +29,8 @@ export type FriendActivityEvent = {
   venueName: string
   borough: string | null
   neighborhood: string | null
+  latitude?: number | null
+  longitude?: number | null
   externalUrl: string | null
   source: string
   status: 'going' | 'interested'

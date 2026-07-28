@@ -5,14 +5,13 @@ import Link from 'next/link'
 import TimeSlider from './time-slider'
 import FriendCalendar from './friend-calendar'
 import type { FriendActivityEvent } from './friend-calendar'
-import type { NeighborhoodActivity } from './neighborhood-map'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 import { MOCK_FRIEND_ACTIVITY } from '@/lib/mock-friend-activity'
-import NeighborhoodEventCard from './neighborhood-event-card'
+import type { PinMode } from './event-pin-map'
 
 const APPROVED_SET = new Set<string>(APPROVED_NEIGHBORHOODS)
 
-const NeighborhoodMap = dynamic(() => import('./neighborhood-map'), { ssr: false })
+const EventPinMap = dynamic(() => import('./event-pin-map'), { ssr: false })
 
 const TOTAL_WEEKS = 9
 
@@ -28,53 +27,20 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
   return { start, end }
 }
 
-function NeighborhoodDetail({
-  neighborhood,
-  events,
-  userInterestsByEventId,
-}: {
-  neighborhood: string
-  events: FriendActivityEvent[]
-  userInterestsByEventId: Record<string, 'going' | 'interested'>
-}) {
-  const seen = new Set<string>()
-  const uniqueEvents = events.filter(e => {
-    if (seen.has(e.eventId)) return false
-    seen.add(e.eventId)
-    return true
-  })
-
-  return (
-    <div className="rounded-xl border border-white/10 bg-[#162030] p-4 space-y-3">
-      <h3 className="text-sm font-semibold text-[#F2F2F5]">{neighborhood}</h3>
-      <div className="space-y-2">
-        {uniqueEvents.map(e => (
-          <NeighborhoodEventCard
-            key={e.eventId}
-            event={e}
-            allAttendees={events.filter(ev => ev.eventId === e.eventId)}
-            userInterest={userInterestsByEventId[e.eventId] ?? null}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
 type Props = {
   events: FriendActivityEvent[]
   hasFriends: boolean
   userInterestsByEventId?: Record<string, 'going' | 'interested'>
 }
 
-export default function FriendsActivityView({ events: realEvents, hasFriends, userInterestsByEventId = {} }: Props) {
+export default function FriendsActivityView({ events: realEvents, hasFriends }: Props) {
   const hasMapableEvents = realEvents.some(e => e.neighborhood && APPROVED_SET.has(e.neighborhood))
   const events = hasMapableEvents ? realEvents : MOCK_FRIEND_ACTIVITY
   const isDemo = !hasMapableEvents
   const [view, setView] = useState<'map' | 'calendar'>('map')
   const [selectedWeek, setSelectedWeek] = useState(0)
-  const [selectedNeighborhood, setSelectedNeighborhood] = useState<string | null>(null)
   const [friendsOnly, setFriendsOnly] = useState(false)
+  const [pinMode, setPinMode] = useState<PinMode>('category')
 
   const { start, end } = useMemo(() => getWeekBounds(selectedWeek), [selectedWeek])
 
@@ -89,22 +55,15 @@ export default function FriendsActivityView({ events: realEvents, hasFriends, us
     return weekEvents.filter(e => friendEventIds.has(e.eventId))
   }, [weekEvents, friendsOnly])
 
-  const neighborhoodActivities = useMemo((): NeighborhoodActivity[] => {
-    const map = new Map<string, NeighborhoodActivity>()
-    for (const e of filteredEvents) {
-      if (!e.neighborhood || !APPROVED_SET.has(e.neighborhood)) continue
-      if (!map.has(e.neighborhood)) map.set(e.neighborhood, { name: e.neighborhood, going: [], interested: [] })
-      const bucket = map.get(e.neighborhood)!
-      if (e.status === 'going') bucket.going.push(e)
-      else bucket.interested.push(e)
-    }
-    return Array.from(map.values())
-  }, [filteredEvents])
-
-  const selectedEvents = useMemo(
-    () => selectedNeighborhood ? filteredEvents.filter(e => e.neighborhood === selectedNeighborhood) : [],
-    [filteredEvents, selectedNeighborhood],
+  const uniqueEventCount = useMemo(
+    () => new Set(filteredEvents.map(e => e.eventId)).size,
+    [filteredEvents],
   )
+  const unmappedEventCount = useMemo(() => {
+    const withCoords = new Set(filteredEvents.filter(e => e.latitude != null && e.longitude != null).map(e => e.eventId))
+    const all = new Set(filteredEvents.map(e => e.eventId))
+    return all.size - withCoords.size
+  }, [filteredEvents])
 
   if (!hasFriends) {
     return (
@@ -153,37 +112,50 @@ export default function FriendsActivityView({ events: realEvents, hasFriends, us
           <div className="flex items-center justify-between">
             <TimeSlider
               value={selectedWeek}
-              onChange={w => { setSelectedWeek(w); setSelectedNeighborhood(null) }}
+              onChange={w => setSelectedWeek(w)}
               totalWeeks={TOTAL_WEEKS}
             />
-            <button
-              type="button"
-              role="switch"
-              aria-checked={friendsOnly}
-              onClick={() => { setFriendsOnly(v => !v); setSelectedNeighborhood(null) }}
-              className="flex items-center gap-2 shrink-0 ml-3"
-            >
-              <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
-              <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
-                <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
-              </span>
-            </button>
+            <div className="flex items-center gap-4 shrink-0 ml-3">
+              <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5" role="tablist" aria-label="Pin display mode">
+                {(['category', 'friend'] as const).map(m => (
+                  <button
+                    key={m}
+                    onClick={() => setPinMode(m)}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                      pinMode === m ? 'bg-white/10 text-[#F2F2F5]' : 'text-[#52525C] hover:text-[#8E8E98]'
+                    }`}
+                  >
+                    {m === 'category' ? 'Type' : 'Friends'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={friendsOnly}
+                onClick={() => setFriendsOnly(v => !v)}
+                className="flex items-center gap-2"
+              >
+                <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
+                <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
+                  <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
+                </span>
+              </button>
+            </div>
           </div>
-          <NeighborhoodMap
-            activities={neighborhoodActivities}
-            selectedNeighborhood={selectedNeighborhood}
-            onSelectNeighborhood={name =>
-              setSelectedNeighborhood(prev => (prev === name ? null : name))
-            }
-          />
-          {selectedNeighborhood && selectedEvents.length > 0 && (
-            <NeighborhoodDetail neighborhood={selectedNeighborhood} events={selectedEvents} userInterestsByEventId={userInterestsByEventId} />
-          )}
-          {neighborhoodActivities.length === 0 && (
-            <p className="text-sm text-[#52525C] text-center py-8">
-              No friend activity this week — try sliding to another week.
-            </p>
-          )}
+          <EventPinMap events={filteredEvents} mode={pinMode} />
+          <div className="flex items-center justify-between text-[11px] text-[#52525C] px-1">
+            <span>
+              {uniqueEventCount === 0
+                ? 'No friend activity this week — try sliding to another week.'
+                : `${uniqueEventCount} event${uniqueEventCount === 1 ? '' : 's'} this week`}
+            </span>
+            {unmappedEventCount > 0 && (
+              <span className="italic">
+                {unmappedEventCount} not shown (no location data)
+              </span>
+            )}
+          </div>
         </>
       ) : (
         <FriendCalendar events={events} />

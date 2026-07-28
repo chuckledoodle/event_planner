@@ -35,6 +35,8 @@ type ActivityRow = {
     venue_name: string
     borough: string | null
     neighborhood: string | null
+    latitude: number | null
+    longitude: number | null
     external_url: string | null
     source: string
     created_by: string | null
@@ -123,7 +125,7 @@ export default async function FriendsPage({
     // Admin client needed: FOF interests are hidden from Alice by RLS
     const { data: activityData } = await admin
       .from('event_interests')
-      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence))')
+      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,latitude,longitude,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence))')
       .in('user_id', allUserIds)
 
     activityEvents = ((activityData as unknown as ActivityRow[]) ?? [])
@@ -135,6 +137,8 @@ export default async function FriendsPage({
         venueName: r.event!.venue_name,
         borough: r.event!.borough,
         neighborhood: r.event!.neighborhood,
+        latitude: r.event!.latitude,
+        longitude: r.event!.longitude,
         externalUrl: r.event!.external_url,
         source: r.event!.source,
         status: r.status as 'going' | 'interested',

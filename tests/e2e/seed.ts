@@ -44,6 +44,52 @@ function future(days: number) {
   return d.toISOString()
 }
 
+// Approximate lat/lng for seeded neighborhoods — good enough for pinning.
+// Real user-created events get precise coords from the create-event form's
+// Mapbox geocoder; these are here so seeded activity is visible on the map.
+const NEIGHBORHOOD_COORDS: Record<string, [number, number]> = {
+  'Park Slope':           [40.6708, -73.9781],
+  'Williamsburg':         [40.7081, -73.9571],
+  'East Village':         [40.7264, -73.9818],
+  'Bushwick':             [40.6935, -73.9214],
+  'Bedford-Stuyvesant':   [40.6872, -73.9418],
+  'Astoria':              [40.7644, -73.9235],
+  'West Village':         [40.7358, -74.0036],
+  'SoHo':                 [40.7233, -74.0030],
+  'Carroll Gardens':      [40.6796, -73.9989],
+  'Prospect Heights':     [40.6773, -73.9682],
+  'Fort Greene':          [40.6893, -73.9738],
+  'Harlem':               [40.8116, -73.9465],
+  'Midtown':              [40.7549, -73.9840],
+  'Chelsea':              [40.7465, -74.0014],
+  'DUMBO':                [40.7033, -73.9884],
+  'Upper East Side':      [40.7736, -73.9566],
+  'Greenwich Village':    [40.7336, -74.0027],
+  'Upper West Side':      [40.7870, -73.9754],
+  'Financial District':   [40.7075, -74.0113],
+  'Chinatown':            [40.7158, -73.9970],
+  'Long Island City':     [40.7447, -73.9485],
+  'Tribeca':              [40.7195, -74.0089],
+  'Greenpoint':           [40.7304, -73.9509],
+  'Lower East Side':      [40.7175, -73.9863],
+}
+
+// Deterministic jitter so multiple events in the same neighborhood don't overlap
+function jitterFor(key: string): [number, number] {
+  let hash = 0
+  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0
+  const rand = (n: number) => (((hash >> (n * 3)) & 0xff) - 128) / 128 // -1..1
+  return [rand(0) * 0.006, rand(1) * 0.006] // ~600m
+}
+
+function coordsFor(neighborhood: string | null, key: string): { lat: number | null; lng: number | null } {
+  if (!neighborhood) return { lat: null, lng: null }
+  const base = NEIGHBORHOOD_COORDS[neighborhood]
+  if (!base) return { lat: null, lng: null }
+  const [dLat, dLng] = jitterFor(key)
+  return { lat: base[0] + dLat, lng: base[1] + dLng }
+}
+
 async function getOrCreateUser(email: string, name: string): Promise<string> {
   // Check if user already exists in public.users
   const { data: existing } = await admin
@@ -585,10 +631,18 @@ async function main() {
       .eq('title', ev.title)
       .maybeSingle()
 
+    const { lat, lng } = coordsFor(ev.neighborhood, ev.key)
+
     if (existing) {
       await admin
         .from('events')
-        .update({ date: ev.date, neighborhood: ev.neighborhood ?? null, series_id: ev.series_id ?? null })
+        .update({
+          date: ev.date,
+          neighborhood: ev.neighborhood ?? null,
+          series_id: ev.series_id ?? null,
+          latitude: lat,
+          longitude: lng,
+        })
         .eq('id', existing.id)
       console.log(`  updated: ${ev.title}`)
       eventIds[ev.key] = existing.id
@@ -597,7 +651,7 @@ async function main() {
 
     const { key, ...row } = ev
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await admin.from('events').insert(row as any).select('id').single()
+    const { data, error } = await admin.from('events').insert({ ...row, latitude: lat, longitude: lng } as any).select('id').single()
     if (error) throw new Error(`insert event(${ev.title}): ${error.message}`)
     eventIds[key] = data.id
     console.log(`  created: ${ev.title} → ${data.id}`)
