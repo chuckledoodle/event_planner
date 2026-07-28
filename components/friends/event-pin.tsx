@@ -7,14 +7,23 @@ export type PinFriend = {
   name: string
   photoUrl: string | null
   status: 'going' | 'interested'
+  closeness: number
 }
 
-const SIZE = 32
+const SINGLE_SIZE: L.PointExpression = [34, 34]
+const CLUSTER_SIZE: L.PointExpression = [64, 34]
+const MAX_STACK = 3
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, m =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]!)
   )
+}
+
+function avatarInnerHtml(friend: PinFriend): string {
+  return friend.photoUrl
+    ? `<img src="${escapeHtml(friend.photoUrl)}" alt="${escapeHtml(friend.name)}" />`
+    : `<span>${escapeHtml(friend.name.charAt(0).toUpperCase())}</span>`
 }
 
 export function buildCategoryPinIcon(category: EventCategory): L.DivIcon {
@@ -26,30 +35,50 @@ export function buildCategoryPinIcon(category: EventCategory): L.DivIcon {
   return L.divIcon({
     html,
     className: 'event-pin-wrap',
-    iconSize: [SIZE, SIZE],
-    iconAnchor: [SIZE / 2, SIZE / 2],
+    iconSize: SINGLE_SIZE,
+    iconAnchor: [17, 17],
   })
 }
 
+/**
+ * `friends` is already sorted (closest first). Renders:
+ *   1 friend  → single ringed avatar
+ *   2–3       → overlapping cluster
+ *   4+        → 3 avatars + "+N" badge
+ */
 export function buildFriendPinIcon(friends: PinFriend[]): L.DivIcon {
-  const primary = friends[0]
-  const extraCount = friends.length - 1
-  const isGoing = friends.some(f => f.status === 'going')
+  if (friends.length === 0) {
+    // Shouldn't happen (map filters events with no friends) — cheap guard
+    return L.divIcon({ html: '', className: 'event-pin-wrap', iconSize: SINGLE_SIZE, iconAnchor: [17, 17] })
+  }
 
-  const avatarHtml = primary.photoUrl
-    ? `<img src="${escapeHtml(primary.photoUrl)}" alt="${escapeHtml(primary.name)}" />`
-    : `<span>${escapeHtml(primary.name.charAt(0).toUpperCase())}</span>`
+  if (friends.length === 1) {
+    const f = friends[0]
+    const ringClass = f.status === 'going' ? 'friend-going' : 'friend-interested'
+    const html = `<div class="event-pin friend-pin ${ringClass}">${avatarInnerHtml(f)}</div>`
+    return L.divIcon({
+      html,
+      className: 'event-pin-wrap',
+      iconSize: SINGLE_SIZE,
+      iconAnchor: [17, 17],
+    })
+  }
 
-  const badgeHtml = extraCount > 0
-    ? `<div class="pin-badge">+${extraCount}</div>`
-    : ''
-
-  const html = `<div class="event-pin friend-pin ${isGoing ? 'friend-going' : 'friend-interested'}">${avatarHtml}${badgeHtml}</div>`
+  const visible = friends.slice(0, MAX_STACK)
+  const extra = friends.length - visible.length
+  const avatarsHtml = visible
+    .map((f, i) => {
+      const ringClass = f.status === 'going' ? 'cluster-going' : 'cluster-interested'
+      return `<div class="cluster-avatar ${ringClass}" style="z-index:${MAX_STACK - i}">${avatarInnerHtml(f)}</div>`
+    })
+    .join('')
+  const badgeHtml = extra > 0 ? `<div class="pin-badge">+${extra}</div>` : ''
+  const html = `<div class="event-pin friend-cluster">${avatarsHtml}${badgeHtml}</div>`
 
   return L.divIcon({
     html,
     className: 'event-pin-wrap',
-    iconSize: [SIZE, SIZE],
-    iconAnchor: [SIZE / 2, SIZE / 2],
+    iconSize: CLUSTER_SIZE,
+    iconAnchor: [32, 17],
   })
 }

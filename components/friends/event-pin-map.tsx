@@ -1,12 +1,12 @@
 'use client'
 import 'leaflet/dist/leaflet.css'
 import { useMemo } from 'react'
-import { MapContainer, TileLayer, GeoJSON, Marker, Tooltip } from 'react-leaflet'
+import { MapContainer, TileLayer, GeoJSON, Marker, Tooltip, Popup } from 'react-leaflet'
 import type { Feature, FeatureCollection } from 'geojson'
 import type { PathOptions } from 'leaflet'
 import neighborhoodData from '@/lib/neighborhood-boundaries.json'
 import type { FriendActivityEvent } from './friend-calendar'
-import { classifyEvent } from '@/lib/event-categories'
+import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 import { buildCategoryPinIcon, buildFriendPinIcon, type PinFriend } from './event-pin'
 
 export type PinMode = 'category' | 'friend'
@@ -22,8 +22,17 @@ type Grouped = {
   venueName: string
   latitude: number
   longitude: number
-  category: ReturnType<typeof classifyEvent>
+  category: EventCategory
   friends: PinFriend[]
+}
+
+// Sort friends per event: closeness desc, then photo-having first, then name.
+function sortFriends(a: PinFriend, b: PinFriend): number {
+  if (b.closeness !== a.closeness) return b.closeness - a.closeness
+  const aHasPhoto = a.photoUrl ? 1 : 0
+  const bHasPhoto = b.photoUrl ? 1 : 0
+  if (bHasPhoto !== aHasPhoto) return bHasPhoto - aHasPhoto
+  return a.name.localeCompare(b.name)
 }
 
 function groupByEvent(events: FriendActivityEvent[]): Grouped[] {
@@ -49,9 +58,11 @@ function groupByEvent(events: FriendActivityEvent[]): Grouped[] {
         name: e.friend.name,
         photoUrl: e.friend.profilePhotoUrl,
         status: e.status,
+        closeness: e.friend.closeness ?? 0,
       })
     }
   }
+  for (const g of map.values()) g.friends.sort(sortFriends)
   return [...map.values()]
 }
 
@@ -63,13 +74,66 @@ const baseStyle: PathOptions = {
   dashArray: '3 5',
 }
 
-function baseFeatureStyle(): PathOptions {
-  return baseStyle
+// "Bob, Carol & 2 others going" — with 2-name preview, "& N others" past that.
+function shortList(friends: PinFriend[]): string {
+  if (friends.length === 0) return ''
+  const head = friends.slice(0, 2).map(f => f.name.split(' ')[0]).join(', ')
+  const extra = friends.length - Math.min(2, friends.length)
+  return extra > 0 ? `${head} & ${extra} other${extra === 1 ? '' : 's'}` : head
+}
+
+function TooltipSummary({ friends }: { friends: PinFriend[] }) {
+  const going = friends.filter(f => f.status === 'going')
+  const interested = friends.filter(f => f.status === 'interested')
+  const parts: string[] = []
+  if (going.length > 0) parts.push(`${shortList(going)} going`)
+  if (interested.length > 0) parts.push(`${shortList(interested)} interested`)
+  return <>{parts.join(' · ')}</>
+}
+
+function MiniAvatar({ f }: { f: PinFriend }) {
+  return (
+    <div className="mini-avatar">
+      {f.photoUrl ? <img src={f.photoUrl} alt={f.name} /> : <span>{f.name.charAt(0).toUpperCase()}</span>}
+    </div>
+  )
+}
+
+function PopupBody({ g }: { g: Grouped }) {
+  const going = g.friends.filter(f => f.status === 'going')
+  const interested = g.friends.filter(f => f.status === 'interested')
+  return (
+    <div>
+      <div className="event-popup-title">{g.title}</div>
+      <div className="event-popup-venue">{g.venueName}</div>
+      {going.length > 0 && (
+        <div className="event-popup-section">
+          <h4><span className="status-dot going" />Going ({going.length})</h4>
+          {going.map(f => (
+            <div key={f.id} className="event-popup-friend">
+              <MiniAvatar f={f} />
+              <span>{f.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {interested.length > 0 && (
+        <div className="event-popup-section">
+          <h4><span className="status-dot interested" />Interested ({interested.length})</h4>
+          {interested.map(f => (
+            <div key={f.id} className="event-popup-friend">
+              <MiniAvatar f={f} />
+              <span>{f.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function EventPinMap({ events, mode }: Props) {
   const grouped = useMemo(() => groupByEvent(events), [events])
-  // Rebuild pin icons when mode or friend list changes
   const rerenderKey = `${mode}|${grouped.map(g => `${g.eventId}:${g.friends.length}`).join(',')}`
 
   return (
@@ -87,13 +151,12 @@ export default function EventPinMap({ events, mode }: Props) {
       <GeoJSON
         key="base-outlines"
         data={neighborhoodData as unknown as FeatureCollection}
-        style={baseFeatureStyle as (f?: Feature) => PathOptions}
+        style={(() => baseStyle) as (f?: Feature) => PathOptions}
       />
       {grouped.map(g => {
         const icon = mode === 'category'
           ? buildCategoryPinIcon(g.category)
           : buildFriendPinIcon(g.friends)
-        const others = g.friends.slice(1).map(f => f.name).join(', ')
         return (
           <Marker
             key={`${rerenderKey}|${g.eventId}`}
@@ -105,11 +168,13 @@ export default function EventPinMap({ events, mode }: Props) {
               {mode === 'friend' && g.friends.length > 0 && (
                 <>
                   <br />
-                  {g.friends[0].name} ({g.friends[0].status})
-                  {others && <> · +{g.friends.length - 1} more: {others}</>}
+                  <TooltipSummary friends={g.friends} />
                 </>
               )}
             </Tooltip>
+            <Popup className="event-popup-wrap" maxWidth={300} minWidth={220}>
+              <PopupBody g={g} />
+            </Popup>
           </Marker>
         )
       })}

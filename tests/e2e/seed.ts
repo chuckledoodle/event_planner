@@ -38,6 +38,8 @@ const USERS = [
   { slug: 'jack',  email: 'test_jack@eventplanner.test',  name: 'Jack Test',  hasPhoto: true },
   { slug: 'kate',  email: 'test_kate@eventplanner.test',  name: 'Kate Test',  hasPhoto: true },
   { slug: 'mia',   email: 'test_mia@eventplanner.test',   name: 'Mia Test',   hasPhoto: false },
+  { slug: 'nora',  email: 'test_nora@eventplanner.test',  name: 'Nora Test',  hasPhoto: true  },
+  { slug: 'owen',  email: 'test_owen@eventplanner.test',  name: 'Owen Test',  hasPhoto: true  },
 ]
 
 function photoUrlFor(slug: string): string {
@@ -622,6 +624,36 @@ async function main() {
       created_by: null,
       series_id: null,
     },
+    // Anchor event this week: 6 direct friends attending, mixed statuses.
+    // Demonstrates stacked cluster (3 avatars + "+3" badge) on the pin.
+    {
+      key: 'anchor_bash',
+      title: 'Rooftop Farewell Bash',
+      date: future(3),
+      venue_name: 'Marlow & Sons Rooftop',
+      borough: 'Brooklyn',
+      neighborhood: 'Williamsburg',
+      source: 'user_created',
+      external_id: null,
+      description: 'Big anchor event — 6 direct friends attending, mixed going/interested.',
+      created_by: ids.bob,
+      series_id: null,
+    },
+    // FoF-only event where only Mia (photoless) RSVPs — demonstrates the
+    // initial-fallback path on the friend-pin cluster.
+    {
+      key: 'mia_solo',
+      title: 'SoHo Neighborhood Wander',
+      date: future(2),
+      venue_name: 'Elizabeth St Garden',
+      borough: 'Manhattan',
+      neighborhood: 'SoHo',
+      source: 'user_created',
+      external_id: null,
+      description: 'FoF-only cluster with a single photoless friend.',
+      created_by: ids.mia,
+      series_id: null,
+    },
     {
       key: 'fidi_rooftop',
       title: 'FiDi Rooftop Cocktails',
@@ -688,6 +720,9 @@ async function main() {
     { requester_id: ids.dave,  addressee_id: ids.jack,  status: 'accepted' }, // Jack via Dave
     { requester_id: ids.greg,  addressee_id: ids.kate,  status: 'accepted' }, // Kate via Greg
     { requester_id: ids.hana,  addressee_id: ids.mia,   status: 'accepted' }, // Mia via Hana
+    // Two more direct friends so the "6 friends at one event" anchor is possible
+    { requester_id: ids.alice, addressee_id: ids.nora,  status: 'accepted' },
+    { requester_id: ids.alice, addressee_id: ids.owen,  status: 'accepted' },
     // Inbound pending
     { requester_id: ids.frank, addressee_id: ids.alice, status: 'pending' },
   ]
@@ -804,6 +839,20 @@ async function main() {
     { user_id: ids.kate,  event_id: eventIds.past_soho_show,      status: 'going' },
     { user_id: ids.ivy,   event_id: eventIds.past_book_club,      status: 'going' },
     { user_id: ids.ivy,   event_id: eventIds.past_wburg_karaoke,  status: 'going' },
+    // --- Anchor event: 6 direct-friend RSVPs, mixed statuses ---
+    { user_id: ids.bob,   event_id: eventIds.anchor_bash,  status: 'going' },
+    { user_id: ids.dave,  event_id: eventIds.anchor_bash,  status: 'going' },
+    { user_id: ids.greg,  event_id: eventIds.anchor_bash,  status: 'going' },
+    { user_id: ids.hana,  event_id: eventIds.anchor_bash,  status: 'interested' },
+    { user_id: ids.nora,  event_id: eventIds.anchor_bash,  status: 'going' },
+    { user_id: ids.owen,  event_id: eventIds.anchor_bash,  status: 'interested' },
+    // --- Mia-only FoF event so the initial fallback fires ---
+    { user_id: ids.mia,   event_id: eventIds.mia_solo,     status: 'going' },
+    // --- Boost Bob's closeness score with Alice via extra shared past events ---
+    { user_id: ids.bob,   event_id: eventIds.past_book_club, status: 'going' },
+    { user_id: ids.bob,   event_id: eventIds.past_gallery,   status: 'going' },
+    { user_id: ids.alice, event_id: eventIds.past_wburg_karaoke, status: 'going' },
+    { user_id: ids.bob,   event_id: eventIds.past_wburg_karaoke, status: 'going' },
   ]
   for (const i of interests) {
     const { error } = await admin

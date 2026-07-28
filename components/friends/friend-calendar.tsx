@@ -34,7 +34,7 @@ export type FriendActivityEvent = {
   externalUrl: string | null
   source: string
   status: 'going' | 'interested'
-  friend: { id: string; name: string; profilePhotoUrl: string | null }
+  friend: { id: string; name: string; profilePhotoUrl: string | null; closeness?: number }
   creator: EventCreator | null
   series?: SeriesSummary | null
   isFriend?: boolean

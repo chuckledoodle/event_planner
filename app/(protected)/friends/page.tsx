@@ -122,6 +122,33 @@ export default async function FriendsPage({
     const friendIdSet = new Set(friendIds)
     const allUserIds = [...friendIds, ...fofIds]
 
+    // Closeness map: for each direct friend, count how many of my past-going
+    // events they were also going to. Drives which friend becomes the primary
+    // avatar on a multi-friend pin.
+    const closenessByUserId = new Map<string, number>()
+    const nowIso = new Date().toISOString()
+    const { data: mineGoing } = await supabase
+      .from('event_interests')
+      .select('event_id, event:events(date)')
+      .eq('user_id', user.id)
+      .eq('status', 'going')
+    type MinePastRow = { event_id: string; event: { date: string } | null }
+    const myPastGoingEventIds = ((mineGoing ?? []) as unknown as MinePastRow[])
+      .filter(r => r.event && r.event.date < nowIso)
+      .map(r => r.event_id)
+
+    if (myPastGoingEventIds.length > 0 && friendIds.length > 0) {
+      const { data: overlap } = await supabase
+        .from('event_interests')
+        .select('user_id')
+        .in('user_id', friendIds)
+        .in('event_id', myPastGoingEventIds)
+        .eq('status', 'going')
+      for (const row of (overlap ?? []) as { user_id: string }[]) {
+        closenessByUserId.set(row.user_id, (closenessByUserId.get(row.user_id) ?? 0) + 1)
+      }
+    }
+
     // Admin client needed: FOF interests are hidden from Alice by RLS
     const { data: activityData } = await admin
       .from('event_interests')
@@ -146,6 +173,7 @@ export default async function FriendsPage({
           id: r.user!.id,
           name: r.user!.name,
           profilePhotoUrl: r.user!.profile_photo_url,
+          closeness: closenessByUserId.get(r.user_id) ?? 0,
         },
         creator: r.event!.creator
           ? { id: r.event!.creator.id, name: r.event!.creator.name, profilePhotoUrl: r.event!.creator.profile_photo_url }
