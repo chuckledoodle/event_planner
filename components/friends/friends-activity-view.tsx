@@ -7,7 +7,7 @@ import FriendCalendar from './friend-calendar'
 import type { FriendActivityEvent } from './friend-calendar'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 import { MOCK_FRIEND_ACTIVITY } from '@/lib/mock-friend-activity'
-import type { PinMode } from './event-pin-map'
+import type { PinMode, OwnEvent } from './event-pin-map'
 
 const APPROVED_SET = new Set<string>(APPROVED_NEIGHBORHOODS)
 
@@ -29,11 +29,12 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
 
 type Props = {
   events: FriendActivityEvent[]
+  myOwnEvents?: OwnEvent[]
   hasFriends: boolean
   userInterestsByEventId?: Record<string, 'going' | 'interested'>
 }
 
-export default function FriendsActivityView({ events: realEvents, hasFriends, userInterestsByEventId = {} }: Props) {
+export default function FriendsActivityView({ events: realEvents, myOwnEvents = [], hasFriends, userInterestsByEventId = {} }: Props) {
   const hasMapableEvents = realEvents.some(e => e.neighborhood && APPROVED_SET.has(e.neighborhood))
   const events = hasMapableEvents ? realEvents : MOCK_FRIEND_ACTIVITY
   const isDemo = !hasMapableEvents
@@ -49,16 +50,26 @@ export default function FriendsActivityView({ events: realEvents, hasFriends, us
     [events, start, end],
   )
 
+  const weekMyOwn = useMemo(
+    () => myOwnEvents.filter(e => { const d = new Date(e.date); return d >= start && d < end }),
+    [myOwnEvents, start, end],
+  )
+
   const filteredEvents = useMemo(() => {
     if (!friendsOnly) return weekEvents
     const friendEventIds = new Set(weekEvents.filter(e => e.isFriend !== false).map(e => e.eventId))
     return weekEvents.filter(e => friendEventIds.has(e.eventId))
   }, [weekEvents, friendsOnly])
 
-  const uniqueEventCount = useMemo(
-    () => new Set(filteredEvents.map(e => e.eventId)).size,
-    [filteredEvents],
-  )
+  // My-only events are hidden when "Friends only" is on (they have no friend attending by definition)
+  const filteredMyOwn = friendsOnly ? [] : weekMyOwn
+
+  const uniqueEventCount = useMemo(() => {
+    const ids = new Set(filteredEvents.map(e => e.eventId))
+    for (const m of filteredMyOwn) ids.add(m.eventId)
+    return ids.size
+  }, [filteredEvents, filteredMyOwn])
+
   const unmappedEventCount = useMemo(() => {
     const withCoords = new Set(filteredEvents.filter(e => e.latitude != null && e.longitude != null).map(e => e.eventId))
     const all = new Set(filteredEvents.map(e => e.eventId))
@@ -143,7 +154,7 @@ export default function FriendsActivityView({ events: realEvents, hasFriends, us
               </button>
             </div>
           </div>
-          <EventPinMap events={filteredEvents} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
+          <EventPinMap events={filteredEvents} myOwnEvents={filteredMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
           <div className="flex items-center justify-between text-[11px] text-[#52525C] px-1">
             <span>
               {uniqueEventCount === 0

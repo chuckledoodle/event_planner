@@ -13,8 +13,22 @@ import Link from 'next/link'
 
 export type PinMode = 'category' | 'friend'
 
+/** Event the current user RSVPed to with coords, but no friend is attending. */
+export type OwnEvent = {
+  eventId: string
+  title: string
+  date: string
+  venueName: string
+  neighborhood: string | null
+  latitude: number
+  longitude: number
+  externalUrl: string | null
+  source: string
+}
+
 type Props = {
   events: FriendActivityEvent[]
+  myOwnEvents?: OwnEvent[]
   mode: PinMode
   userInterestsByEventId?: Record<string, 'going' | 'interested'>
 }
@@ -39,7 +53,7 @@ function sortFriends(a: PinFriend, b: PinFriend): number {
   return a.name.localeCompare(b.name)
 }
 
-function groupByEvent(events: FriendActivityEvent[]): Grouped[] {
+function groupByEvent(events: FriendActivityEvent[], myOwnEvents: OwnEvent[]): Grouped[] {
   const map = new Map<string, Grouped>()
   for (const e of events) {
     if (e.latitude == null || e.longitude == null) continue
@@ -66,6 +80,21 @@ function groupByEvent(events: FriendActivityEvent[]): Grouped[] {
         closeness: e.friend.closeness ?? 0,
       })
     }
+  }
+  // Events I RSVPed to but no friend is attending — no friend cluster to build,
+  // just a category-styled pin with the RSVP badge added downstream.
+  for (const m of myOwnEvents) {
+    if (map.has(m.eventId)) continue
+    map.set(m.eventId, {
+      eventId: m.eventId,
+      title: m.title,
+      venueName: m.venueName,
+      externalUrl: m.externalUrl,
+      latitude: m.latitude,
+      longitude: m.longitude,
+      category: classifyEvent({ title: m.title, venueName: m.venueName, source: m.source }),
+      friends: [],
+    })
   }
   for (const g of map.values()) g.friends.sort(sortFriends)
   return [...map.values()]
@@ -152,9 +181,10 @@ function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'i
   )
 }
 
-export default function EventPinMap({ events, mode, userInterestsByEventId = {} }: Props) {
-  const grouped = useMemo(() => groupByEvent(events), [events])
-  const rerenderKey = `${mode}|${grouped.map(g => `${g.eventId}:${g.friends.length}`).join(',')}`
+export default function EventPinMap({ events, myOwnEvents = [], mode, userInterestsByEventId = {} }: Props) {
+  const grouped = useMemo(() => groupByEvent(events, myOwnEvents), [events, myOwnEvents])
+  // Include my RSVP status in the key so the pin icon rebuilds when I toggle it
+  const rerenderKey = `${mode}|${grouped.map(g => `${g.eventId}:${g.friends.length}:${userInterestsByEventId[g.eventId] ?? ''}`).join(',')}`
 
   return (
     <MapContainer
@@ -175,9 +205,12 @@ export default function EventPinMap({ events, mode, userInterestsByEventId = {} 
         style={(() => baseStyle) as (f?: Feature) => PathOptions}
       />
       {grouped.map(g => {
-        const icon = mode === 'category'
-          ? buildCategoryPinIcon(g.category)
-          : buildFriendPinIcon(g.friends)
+        const myInterest = userInterestsByEventId[g.eventId] ?? null
+        // If there are no friends attending (my-only event), fall back to the
+        // category icon regardless of the current mode.
+        const icon = mode === 'category' || g.friends.length === 0
+          ? buildCategoryPinIcon(g.category, myInterest)
+          : buildFriendPinIcon(g.friends, myInterest)
         return (
           <Marker
             key={`${rerenderKey}|${g.eventId}`}
