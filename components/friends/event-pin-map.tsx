@@ -8,7 +8,7 @@ import neighborhoodData from '@/lib/neighborhood-boundaries.json'
 import type { FriendActivityEvent } from './friend-calendar'
 import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 import { buildCategoryPinIcon, buildFriendPinIcon, type PinFriend } from './event-pin'
-import EventInterestButton from '@/app/(protected)/discover/_components/event-interest-button'
+import EventInterestButton from '@/app/(protected)/explore/_components/event-interest-button'
 import Link from 'next/link'
 
 export type PinMode = 'category' | 'friend'

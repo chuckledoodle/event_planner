@@ -8,8 +8,8 @@ test('unauthenticated / redirects to login', async ({ page }) => {
   await expect(page).toHaveURL(/\/auth\/login/)
 })
 
-test('unauthenticated /discover redirects to login with next param', async ({ page }) => {
-  await page.goto('/discover')
+test('unauthenticated /explore redirects to login with next param', async ({ page }) => {
+  await page.goto('/explore')
   await expect(page).toHaveURL(/\/auth\/login\?next=%2Fdiscover/)
 })
 

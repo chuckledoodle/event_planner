@@ -680,10 +680,12 @@ async function main() {
 
     const { lat, lng } = coordsFor(ev.neighborhood, ev.key)
     // Seeded events don't come with real API permalinks; point non-user rows at
-    // their source's public site so the "↗" link on the map popup is clickable.
+    // a search on their source's site so the "↗" link lands on something
+    // related to the specific event, not just the source's home page.
+    const q = encodeURIComponent(ev.title)
     const externalUrl =
-      ev.source === 'ticketmaster' ? 'https://www.ticketmaster.com/' :
-      ev.source === 'nyc_gov'      ? 'https://www.nycgovparks.org/events' :
+      ev.source === 'ticketmaster' ? `https://www.ticketmaster.com/search?q=${q}` :
+      ev.source === 'nyc_gov'      ? `https://www.nycgovparks.org/search/?q=${q}` :
       null
 
     if (existing) {

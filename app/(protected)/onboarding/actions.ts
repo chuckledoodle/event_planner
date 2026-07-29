@@ -24,5 +24,5 @@ export async function completeOnboarding(_prev: State, formData: FormData): Prom
 
   if (error) return { error: error.message }
 
-  redirect('/discover')
+  redirect('/explore')
 }

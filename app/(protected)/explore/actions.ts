@@ -15,7 +15,7 @@ export async function setEventInterest(eventId: string, status: 'going' | 'inter
     .from('event_interests')
     .upsert({ user_id: user.id, event_id: eventId, status }, { onConflict: 'user_id,event_id' })
 
-  revalidatePath('/discover')
+  revalidatePath('/explore')
   revalidatePath('/friends')
   revalidatePath('/friends?tab=my-plans')
 }
@@ -31,7 +31,7 @@ export async function removeEventInterest(eventId: string) {
     .eq('user_id', user.id)
     .eq('event_id', eventId)
 
-  revalidatePath('/discover')
+  revalidatePath('/explore')
   revalidatePath('/friends')
   revalidatePath('/friends?tab=my-plans')
 }
@@ -100,7 +100,7 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
 
   if (insertError) return { error: insertError.message }
 
-  revalidatePath('/discover')
+  revalidatePath('/explore')
   return {}
 }
 

@@ -214,7 +214,7 @@ export default async function DiscoverPage({
   function seeAllUrl(key: SectionKey): string {
     const p = new URLSearchParams(baseParams.toString())
     p.set('timeRange', key)
-    return `/discover?${p}`
+    return `/explore?${p}`
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

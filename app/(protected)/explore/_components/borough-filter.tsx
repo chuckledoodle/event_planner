@@ -20,13 +20,13 @@ export default function BoroughFilter({ boroughs, selected }: Props) {
       ? selected.filter((b) => b !== borough)
       : [...selected, borough]
     next.forEach((b) => params.append('borough', b))
-    router.push(`/discover?${params}`)
+    router.push(`/explore?${params}`)
   }
 
   function selectAll() {
     const params = new URLSearchParams(searchParams.toString())
     params.delete('borough')
-    router.push(`/discover?${params}`)
+    router.push(`/explore?${params}`)
   }
 
   return (

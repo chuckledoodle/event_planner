@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getClosenessMap } from '@/lib/friend-graph'
-import EventInterestButton from '@/app/(protected)/discover/_components/event-interest-button'
+import EventInterestButton from '@/app/(protected)/explore/_components/event-interest-button'
 
 type EventRow = {
   id: string
@@ -33,6 +33,7 @@ type Attendee = {
   photoUrl: string | null
   status: 'going' | 'interested'
   closeness: number
+  isMe: boolean
 }
 
 function formatDate(iso: string): string {
@@ -63,17 +64,25 @@ function AttendeeList({ label, color, attendees }: { label: string; color: strin
         {label} ({attendees.length})
       </h2>
       <ul className="space-y-2">
-        {attendees.map(a => (
-          <li key={a.id}>
-            <Link
-              href={`/friends/${a.id}`}
-              className="flex items-center gap-3 rounded-xl border border-white/8 bg-[#0F1523] px-3 py-2.5 hover:border-white/12 transition-colors"
-            >
-              <Avatar name={a.name} photoUrl={a.photoUrl} size="sm" />
-              <span className="text-sm font-medium text-[#F2F2F5]">{a.name}</span>
-            </Link>
-          </li>
-        ))}
+        {attendees.map(a => {
+          const href = a.isMe ? '/profile' : `/friends/${a.id}`
+          const wrapperClass = a.isMe
+            ? 'flex items-center gap-3 rounded-xl border border-brand/30 bg-brand/10 px-3 py-2.5 hover:bg-brand/15 transition-colors'
+            : 'flex items-center gap-3 rounded-xl border border-white/8 bg-[#0F1523] px-3 py-2.5 hover:border-white/12 transition-colors'
+          return (
+            <li key={a.id}>
+              <Link href={href} className={wrapperClass}>
+                <Avatar name={a.name} photoUrl={a.photoUrl} size="sm" />
+                <span className="text-sm font-medium text-[#F2F2F5]">
+                  {a.isMe ? 'You' : a.name}
+                </span>
+                {a.isMe && (
+                  <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-brand">Me</span>
+                )}
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )
@@ -122,10 +131,14 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     photoUrl: r.user!.profile_photo_url,
     status: r.status as 'going' | 'interested',
     closeness: closenessMap.get(r.user_id) ?? 0,
+    isMe: r.user_id === user.id,
   }))
 
-  const sortByCloseness = (a: Attendee, b: Attendee) =>
-    b.closeness - a.closeness || a.name.localeCompare(b.name)
+  // "Me" always sorts to the top of its section; the rest by closeness desc, then name.
+  const sortByCloseness = (a: Attendee, b: Attendee) => {
+    if (a.isMe !== b.isMe) return a.isMe ? -1 : 1
+    return b.closeness - a.closeness || a.name.localeCompare(b.name)
+  }
 
   const going = attendees.filter(a => a.status === 'going').sort(sortByCloseness)
   const interested = attendees.filter(a => a.status === 'interested').sort(sortByCloseness)
@@ -137,7 +150,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
   return (
     <main className="mx-auto max-w-lg px-6 py-8 space-y-6">
-      <Link href="/discover" className="inline-flex items-center gap-1.5 text-sm text-[#52525C] hover:text-brand transition-colors">
+      <Link href="/explore" className="inline-flex items-center gap-1.5 text-sm text-[#52525C] hover:text-brand transition-colors">
         ← Back
       </Link>
 

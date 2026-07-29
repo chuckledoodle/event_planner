@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { toLocalKey, formatTime } from '@/lib/calendar-utils'
-import { setEventInterest, removeEventInterest } from '@/app/(protected)/discover/actions'
+import { setEventInterest, removeEventInterest } from '@/app/(protected)/explore/actions'
 import FriendPickerPopup from './friend-picker-popup'
 
 export type MyPlanEvent = {
@@ -154,7 +154,7 @@ export default function MyPlansCalendar({ events }: { events: MyPlanEvent[] }) {
         <p className="text-sm font-medium text-[#F2F2F5]">No plans yet</p>
         <p className="text-xs text-[#52525C]">
           Mark events as Going or Interested on the{' '}
-          <Link href="/discover" className="text-brand hover:text-[#2D6EC9] transition-colors">
+          <Link href="/explore" className="text-brand hover:text-[#2D6EC9] transition-colors">
             Discover page
           </Link>{' '}
           and they&apos;ll appear here.

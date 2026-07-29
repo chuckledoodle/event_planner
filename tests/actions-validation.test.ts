@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
 // Pure validation logic extracted from actions — tests the rules without hitting Supabase.
-// These mirror the guards in app/(protected)/discover/actions.ts and profile/actions.ts.
+// These mirror the guards in app/(protected)/explore/actions.ts and profile/actions.ts.
 
 function validateCreateEvent(fields: {
   title: string

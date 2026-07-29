@@ -103,7 +103,7 @@ export default function FiltersDrawer({
     } else if (pendingTimeRange && pendingTimeRange !== 'custom') {
       params.set('timeRange', pendingTimeRange)
     }
-    router.push(`/discover?${params}`)
+    router.push(`/explore?${params}`)
     setOpen(false)
   }
 
