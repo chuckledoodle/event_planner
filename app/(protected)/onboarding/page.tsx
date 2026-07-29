@@ -15,7 +15,7 @@ export default async function OnboardingPage() {
 
   if (!profile) redirect('/auth/login')
 
-  if (isProfileComplete(profile.name, user.email ?? '')) redirect('/discover')
+  if (isProfileComplete(profile.name, user.email ?? '')) redirect('/explore')
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#080D16] px-4">

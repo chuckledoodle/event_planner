@@ -4,13 +4,13 @@
  */
 import { test, expect } from 'playwright/test'
 
-test('redirects / to /discover when logged in', async ({ page }) => {
+test('redirects / to /explore when logged in', async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveURL(/\/discover/)
+  await expect(page).toHaveURL(/\/explore/)
 })
 
 test('discover page title and nav visible', async ({ page }) => {
-  await page.goto('/discover')
+  await page.goto('/explore')
   await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible()
   // Nav links — these are <a> elements rendered by NavLinks
   await expect(page.getByRole('link', { name: 'Discover', exact: true })).toBeVisible()
@@ -18,14 +18,14 @@ test('discover page title and nav visible', async ({ page }) => {
 })
 
 test('discover page shows event cards', async ({ page }) => {
-  await page.goto('/discover')
+  await page.goto('/explore')
   // At least one event card should be visible (real or seeded)
   const cards = page.locator('[class*="rounded-xl"][class*="border"]').filter({ has: page.getByRole('button', { name: 'Going' }) })
   await expect(cards.first()).toBeVisible({ timeout: 10_000 })
 })
 
 test('borough filter adds URL param and changes results', async ({ page }) => {
-  await page.goto('/discover')
+  await page.goto('/explore')
   // Capture initial event count
   const initialCards = page.locator('[class*="rounded-xl"]').filter({ has: page.getByRole('button', { name: 'Going' }) })
   await expect(initialCards.first()).toBeVisible({ timeout: 10_000 })
@@ -38,13 +38,13 @@ test('borough filter adds URL param and changes results', async ({ page }) => {
 
 test('seeded Brooklyn Jazz Night appears with source filter or borough filter', async ({ page }) => {
   // Brooklyn Jazz Night is 3 days out — should be near top with Brooklyn filter
-  await page.goto('/discover?borough=Brooklyn')
+  await page.goto('/explore?borough=Brooklyn')
   await expect(page.getByText('Brooklyn Jazz Night')).toBeVisible({ timeout: 10_000 })
 })
 
 test('interest button toggles going/interested state on first visible card', async ({ page }) => {
   // user_created source limits results to seeded events; Bob's House Show is 4 days out
-  await page.goto('/discover?source=user_created')
+  await page.goto('/explore?source=user_created')
   const card = page.locator('[class*="rounded-xl"]').filter({ hasText: "Bob's House Show" })
   await expect(card).toBeVisible({ timeout: 10_000 })
 
@@ -72,14 +72,14 @@ test('interest button toggles going/interested state on first visible card', asy
 })
 
 test('Brooklyn Jazz Night shows Alice as already going (seeded)', async ({ page }) => {
-  await page.goto('/discover?borough=Brooklyn')
+  await page.goto('/explore?borough=Brooklyn')
   const card = page.locator('[class*="rounded-xl"]').filter({ hasText: 'Brooklyn Jazz Night' })
   await expect(card).toBeVisible({ timeout: 10_000 })
   await expect(card.getByRole('button', { name: 'Going' })).toHaveClass(/bg-green-600/)
 })
 
 test('Add event form opens, validates, and closes', async ({ page }) => {
-  await page.goto('/discover')
+  await page.goto('/explore')
   await page.getByRole('button', { name: '+ Add event' }).click()
 
   const dialog = page.locator('[class*="rounded-xl"]').filter({ hasText: 'Add event' })
@@ -95,7 +95,7 @@ test('Add event form opens, validates, and closes', async ({ page }) => {
 })
 
 test('Add event form rejects past date', async ({ page }) => {
-  await page.goto('/discover')
+  await page.goto('/explore')
   await page.getByRole('button', { name: '+ Add event' }).click()
   const dialog = page.locator('[class*="rounded-xl"]').filter({ hasText: 'Add event' })
 

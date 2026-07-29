@@ -113,7 +113,11 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
       const rawLng = venue?.location?.longitude
       const lat = rawLat ? parseFloat(rawLat) : null
       const lng = rawLng ? parseFloat(rawLng) : null
-      const neighborhood = lat !== null && lng !== null ? lookupNeighborhoodByCoords(lat, lng) : null
+      // Non-user events must be pinnable — drop the row entirely if the venue
+      // didn't come with coordinates. Users can still add manual events
+      // without an address (they're just skipped from the map).
+      if (lat === null || lng === null) continue
+      const neighborhood = lookupNeighborhoodByCoords(lat, lng)
 
       events.push({
         title: item.name,

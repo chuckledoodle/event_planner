@@ -8,6 +8,7 @@ type Fields = {
   title: string
   date: string
   venue_name: string
+  street_address: string
   neighborhood: string
   description: string
 }
@@ -16,6 +17,7 @@ const EMPTY: Fields = {
   title: '',
   date: '',
   venue_name: '',
+  street_address: '',
   neighborhood: '',
   description: '',
 }
@@ -70,6 +72,7 @@ export default function CreateEventForm() {
       title: d.title ?? f.title,
       date: d.date ?? f.date,
       venue_name: d.venue_name ?? f.venue_name,
+      street_address: d.street_address ?? f.street_address,
       neighborhood: d.neighborhood ?? f.neighborhood,
       description: d.description ?? f.description,
     }))
@@ -168,6 +171,13 @@ export default function CreateEventForm() {
               <input name="title" required placeholder="Event title" value={fields.title} onChange={e => setField('title', e.target.value)} className={inputClass} />
               <input name="date" type="datetime-local" required value={fields.date} onChange={e => setField('date', e.target.value)} className={inputClass} />
               <input name="venue_name" required placeholder="Venue" value={fields.venue_name} onChange={e => setField('venue_name', e.target.value)} className={inputClass} />
+              <input
+                name="street_address"
+                placeholder="Street address (optional — pins the event on the map)"
+                value={fields.street_address}
+                onChange={e => setField('street_address', e.target.value)}
+                className={inputClass}
+              />
               <select
                 name="neighborhood"
                 value={fields.neighborhood}

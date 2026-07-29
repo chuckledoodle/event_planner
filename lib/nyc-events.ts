@@ -88,6 +88,9 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
 
       const addressStr = item.location || item.address || ''
       const geo = addressStr ? await forwardGeocode(addressStr) : null
+      // Non-user events must be pinnable — skip anything the geocoder
+      // couldn't place. Users can still add manual events without an address.
+      if (!geo) continue
 
       events.push({
         title: item.name,
@@ -99,9 +102,9 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
         external_url: item.permalink,
         external_id: item.guid,
         source: 'nyc_gov' as EventSource,
-        latitude: geo?.lat ?? null,
-        longitude: geo?.lng ?? null,
-        neighborhood: geo?.neighborhood ?? null,
+        latitude: geo.lat,
+        longitude: geo.lng,
+        neighborhood: geo.neighborhood,
       })
     }
 

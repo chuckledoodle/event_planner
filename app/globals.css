@@ -60,3 +60,178 @@ body {
 }
 .nmap-tooltip::before { display: none; }
 .nmap-name { font-weight: 700; }
+
+/* Event pins */
+.event-pin-wrap {
+  background: transparent;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.event-pin {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35), 0 0 0 2px rgba(255,255,255,0.9);
+  overflow: visible;
+  transition: transform 120ms ease-out;
+}
+.event-pin:hover { transform: scale(1.15); z-index: 10; }
+.category-pin { color: #fff; }
+.friend-pin {
+  background: #1a2535;
+  color: #F2F2F5;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  /* Allow the RSVP badge to sit outside the pin's circle. The img below carries
+     its own border-radius to keep the photo shape circular. */
+  overflow: visible !important;
+}
+.friend-pin > img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.friend-pin.friend-going    { box-shadow: 0 2px 6px rgba(0,0,0,0.35), 0 0 0 2px #22c55e; }
+.friend-pin.friend-interested { box-shadow: 0 2px 6px rgba(0,0,0,0.35), 0 0 0 2px #3b82f6; }
+.pin-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #3B7DD8;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #1a2535;
+  overflow: visible;
+  z-index: 10; /* Above cluster-avatars (which use z-index 1–3) */
+}
+
+/* Corner accent showing my own RSVP status. Sits top-left on the pin so it
+   never collides with the "+N" friend-count badge at bottom-right. Sized and
+   colored to stay legible on top of light-toned profile-photo pins. */
+.pin-rsvp-badge {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2.5px #0F1523, 0 1px 3px rgba(0,0,0,0.5);
+  z-index: 12;
+  pointer-events: none;
+}
+.pin-rsvp-badge.rsvp-going { background: #16a34a; color: #fff; }
+.pin-rsvp-badge.rsvp-interested { background: #1d4ed8; color: #fff; }
+.pin-rsvp-badge svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4)); }
+
+/* Multi-friend cluster */
+.friend-cluster {
+  position: relative;   /* anchor for .pin-badge */
+  width: fit-content;
+  min-width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.cluster-avatar {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #1a2535;
+  color: #F2F2F5;
+  font-weight: 700;
+  font-size: 11px;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -8px;
+  transition: transform 120ms ease-out;
+}
+.cluster-avatar:first-child { margin-left: 0; }
+.cluster-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.cluster-avatar.cluster-going    { box-shadow: 0 0 0 2px #22c55e; }
+.cluster-avatar.cluster-interested { box-shadow: 0 0 0 2px #3b82f6; }
+.friend-cluster:hover .cluster-avatar { transform: scale(1.06); }
+
+/* Popup event card */
+.leaflet-popup.event-popup-wrap .leaflet-popup-content-wrapper {
+  background: #1a2535;
+  color: #F2F2F5;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  padding: 4px;
+}
+.leaflet-popup.event-popup-wrap .leaflet-popup-content {
+  margin: 10px 12px;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  min-width: 220px;
+  max-width: 280px;
+}
+.leaflet-popup.event-popup-wrap .leaflet-popup-tip { background: #1a2535; border: 1px solid rgba(255,255,255,0.1); }
+.leaflet-popup.event-popup-wrap .leaflet-popup-close-button { color: #8E8E98; }
+.event-popup-title { font-weight: 700; font-size: 13px; letter-spacing: 0.01em; color: #F2F2F5; }
+.event-popup-title-link { display: inline-block; color: #F2F2F5; text-decoration: none; }
+.event-popup-title-link:hover { color: var(--brand); text-decoration: underline; }
+.event-popup-venue { font-size: 11px; color: #8E8E98; margin-top: 2px; }
+.event-popup-rsvp { margin-top: 10px; }
+.event-popup-external {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #8E8E98;
+  text-decoration: none;
+}
+.event-popup-external:hover { color: var(--brand); text-decoration: underline; }
+.event-popup-section { margin-top: 10px; }
+.event-popup-section h4 {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #52525C;
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.event-popup-section h4 .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+.event-popup-section h4 .status-dot.going { background: #22c55e; }
+.event-popup-section h4 .status-dot.interested { background: #3b82f6; }
+.event-popup-friend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+  color: #F2F2F5;
+}
+.event-popup-friend .mini-avatar {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #0F1523; color: #8E8E98;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 10px;
+  flex-shrink: 0;
+}
+.event-popup-friend .mini-avatar img { width: 100%; height: 100%; object-fit: cover; }

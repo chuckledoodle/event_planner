@@ -15,7 +15,7 @@ export async function setEventInterest(eventId: string, status: 'going' | 'inter
     .from('event_interests')
     .upsert({ user_id: user.id, event_id: eventId, status }, { onConflict: 'user_id,event_id' })
 
-  revalidatePath('/discover')
+  revalidatePath('/explore')
   revalidatePath('/friends')
   revalidatePath('/friends?tab=my-plans')
 }
@@ -31,7 +31,7 @@ export async function removeEventInterest(eventId: string) {
     .eq('user_id', user.id)
     .eq('event_id', eventId)
 
-  revalidatePath('/discover')
+  revalidatePath('/explore')
   revalidatePath('/friends')
   revalidatePath('/friends?tab=my-plans')
 }
@@ -46,17 +46,31 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
   const dateInput = formData.get('date') as string
   const description = (formData.get('description') as string | null)?.trim() || null
   const coverImageUrl = (formData.get('cover_image_url') as string | null)?.trim() || null
-  const neighborhood = (formData.get('neighborhood') as string | null)?.trim() || null
+  const streetAddress = (formData.get('street_address') as string | null)?.trim() || null
+  let neighborhood = (formData.get('neighborhood') as string | null)?.trim() || null
   const seriesName = (formData.get('series_name') as string | null)?.trim() || null
   const seriesCadence = (formData.get('series_cadence') as string | null)?.trim() || null
 
   if (!title || title.length > 200) return { error: 'Title is required (max 200 chars)' }
   if (!venueName || venueName.length > 200) return { error: 'Venue is required (max 200 chars)' }
+  if (streetAddress && streetAddress.length > 300) return { error: 'Address is too long (max 300 chars)' }
   if (!dateInput) return { error: 'Date is required' }
 
   const date = new Date(dateInput)
   if (isNaN(date.getTime())) return { error: 'Invalid date' }
   if (date < new Date()) return { error: 'Date must be in the future' }
+
+  let latitude: number | null = null
+  let longitude: number | null = null
+
+  if (streetAddress) {
+    const geo = await forwardGeocode(streetAddress)
+    if (geo) {
+      latitude = geo.lat
+      longitude = geo.lng
+      if (!neighborhood && geo.neighborhood) neighborhood = geo.neighborhood
+    }
+  }
 
   let seriesId: string | null = null
 
@@ -76,6 +90,8 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
     date: date.toISOString(),
     venue_name: venueName,
     neighborhood,
+    latitude,
+    longitude,
     cover_image_url: coverImageUrl,
     source: 'user_created' as EventSource,
     created_by: user.id,
@@ -84,7 +100,7 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
 
   if (insertError) return { error: insertError.message }
 
-  revalidatePath('/discover')
+  revalidatePath('/explore')
   return {}
 }
 
