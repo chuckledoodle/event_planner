@@ -33,8 +33,8 @@ function avatarInnerHtml(friend: PinFriend): string {
 function rsvpBadgeHtml(status: UserInterest): string {
   if (!status) return ''
   const icon = status === 'going'
-    ? renderToStaticMarkup(<Check size={10} color="#fff" strokeWidth={3.5} />)
-    : renderToStaticMarkup(<Bookmark size={10} color="#fff" strokeWidth={2.5} fill="#fff" />)
+    ? renderToStaticMarkup(<Check size={13} color="#fff" strokeWidth={4} />)
+    : renderToStaticMarkup(<Bookmark size={12} color="#fff" strokeWidth={2.5} fill="#fff" />)
   return `<div class="pin-rsvp-badge rsvp-${status}">${icon}</div>`
 }
 

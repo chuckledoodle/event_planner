@@ -115,23 +115,25 @@ body {
 }
 
 /* Corner accent showing my own RSVP status. Sits top-left on the pin so it
-   never collides with the "+N" friend-count badge at bottom-right. */
+   never collides with the "+N" friend-count badge at bottom-right. Sized and
+   colored to stay legible on top of light-toned profile-photo pins. */
 .pin-rsvp-badge {
   position: absolute;
-  top: -3px;
-  left: -3px;
-  width: 16px;
-  height: 16px;
+  top: -4px;
+  left: -4px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 2px #1a2535;
+  box-shadow: 0 0 0 2.5px #0F1523, 0 1px 3px rgba(0,0,0,0.5);
   z-index: 12;
   pointer-events: none;
 }
-.pin-rsvp-badge.rsvp-going { background: #22c55e; color: #fff; }
-.pin-rsvp-badge.rsvp-interested { background: #3b82f6; color: #fff; }
+.pin-rsvp-badge.rsvp-going { background: #16a34a; color: #fff; }
+.pin-rsvp-badge.rsvp-interested { background: #1d4ed8; color: #fff; }
+.pin-rsvp-badge svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4)); }
 
 /* Multi-friend cluster */
 .friend-cluster {

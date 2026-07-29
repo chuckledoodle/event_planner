@@ -639,6 +639,48 @@ async function main() {
       created_by: ids.bob,
       series_id: null,
     },
+    // Solo RSVPs for Alice — no friend attending. These exercise the my-only
+    // events pipeline so pins appear on Alice's map for events she cares about
+    // even before any friends have RSVPed.
+    {
+      key: 'solo_yoga',
+      title: 'Rooftop Yoga at Sunrise',
+      date: future(2),
+      venue_name: 'Astoria Park Rooftop',
+      borough: 'Queens',
+      neighborhood: 'Astoria',
+      source: 'user_created',
+      external_id: null,
+      description: 'Solo RSVP — Alice interested, no friend attending.',
+      created_by: ids.bob,
+      series_id: null,
+    },
+    {
+      key: 'solo_farmers_market',
+      title: 'Grand Army Plaza Farmers Market',
+      date: future(4),
+      venue_name: 'Grand Army Plaza',
+      borough: 'Brooklyn',
+      neighborhood: 'Park Slope',
+      source: 'nyc_gov',
+      external_id: 'test-solo-farmers-market-001',
+      description: 'Solo RSVP — Alice going, no friend attending.',
+      created_by: null,
+      series_id: null,
+    },
+    {
+      key: 'solo_book_talk',
+      title: 'Author Reading: Late Night Poets',
+      date: future(5),
+      venue_name: 'Three Lives & Company',
+      borough: 'Manhattan',
+      neighborhood: 'West Village',
+      source: 'user_created',
+      external_id: null,
+      description: 'Solo RSVP — Alice going, no friend attending.',
+      created_by: ids.greg,
+      series_id: null,
+    },
     // FoF-only event where only Mia (photoless) RSVPs — demonstrates the
     // initial-fallback path on the friend-pin cluster.
     {
@@ -857,6 +899,10 @@ async function main() {
     { user_id: ids.owen,  event_id: eventIds.anchor_bash,  status: 'interested' },
     // --- Mia-only FoF event so the initial fallback fires ---
     { user_id: ids.mia,   event_id: eventIds.mia_solo,     status: 'going' },
+    // --- Alice-only solo RSVPs (no friend attending — exercises my-only pipeline) ---
+    { user_id: ids.alice, event_id: eventIds.solo_yoga,           status: 'interested' },
+    { user_id: ids.alice, event_id: eventIds.solo_farmers_market, status: 'going' },
+    { user_id: ids.alice, event_id: eventIds.solo_book_talk,      status: 'going' },
     // --- Boost Bob's closeness score with Alice via extra shared past events ---
     { user_id: ids.bob,   event_id: eventIds.past_book_club, status: 'going' },
     { user_id: ids.bob,   event_id: eventIds.past_gallery,   status: 'going' },
