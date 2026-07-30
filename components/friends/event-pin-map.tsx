@@ -191,7 +191,7 @@ export default function EventPinMap({ events, myOwnEvents = [], mode, userIntere
       ref={(m: unknown) => { if (typeof window !== 'undefined' && m) (window as unknown as { __map: unknown }).__map = m }}
       center={[40.742, -73.972]}
       zoom={12}
-      style={{ height: '70dvh', width: '100%', borderRadius: '16px', background: '#e8e0d2' }}
+      className="h-[85dvh] sm:h-[70dvh] w-full rounded-none sm:rounded-2xl bg-[#e8e0d2]"
       zoomControl
       scrollWheelZoom={false}
     >

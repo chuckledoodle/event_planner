@@ -144,7 +144,7 @@ export default async function FriendsPage() {
     }))
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10 space-y-6">
+    <main className="mx-auto max-w-4xl px-6 py-4 sm:py-10 space-y-6">
       <FriendsActivityView
         events={activityEvents}
         myOwnEvents={myOwnEvents}

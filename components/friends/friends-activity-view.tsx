@@ -91,41 +91,39 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="hidden sm:flex sm:items-center sm:justify-between">
         <TimeSlider
           value={selectedWeek}
-          onChange={w => setSelectedWeek(w)}
+          onChange={setSelectedWeek}
           totalWeeks={TOTAL_WEEKS}
         />
         <div className="flex items-center gap-4 shrink-0">
-          <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5" role="tablist" aria-label="Pin display mode">
-            {(['category', 'friend'] as const).map(m => (
-              <button
-                key={m}
-                onClick={() => setPinMode(m)}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors ${
-                  pinMode === m ? 'bg-white/10 text-[#F2F2F5]' : 'text-[#52525C] hover:text-[#8E8E98]'
-                }`}
-              >
-                {m === 'category' ? 'Type' : 'Friends'}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={friendsOnly}
-            onClick={() => setFriendsOnly(v => !v)}
-            className="flex items-center gap-2"
-          >
-            <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
-            <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
-              <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
-            </span>
-          </button>
+          <PinModeToggle pinMode={pinMode} setPinMode={setPinMode} />
+          <FriendsOnlyToggle friendsOnly={friendsOnly} setFriendsOnly={setFriendsOnly} />
         </div>
       </div>
-      <EventPinMap events={filteredEvents} myOwnEvents={filteredMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
+
+      <div className="relative z-0 -mx-6 sm:mx-0">
+        <EventPinMap events={filteredEvents} myOwnEvents={filteredMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
+
+        <div className="absolute top-3 right-3 z-[1000] sm:hidden flex flex-col gap-2 items-end">
+          <div className="bg-[#0F1523]/85 backdrop-blur-md border border-white/10 rounded-full p-0.5">
+            <PinModeToggle pinMode={pinMode} setPinMode={setPinMode} />
+          </div>
+          <div className="bg-[#0F1523]/85 backdrop-blur-md border border-white/10 rounded-full px-3 py-1.5">
+            <FriendsOnlyToggle friendsOnly={friendsOnly} setFriendsOnly={setFriendsOnly} />
+          </div>
+        </div>
+
+        <div className="absolute bottom-8 left-3 right-3 z-[1000] sm:hidden bg-[#0F1523]/85 backdrop-blur-md border border-white/10 rounded-xl px-3 py-2">
+          <TimeSlider
+            value={selectedWeek}
+            onChange={setSelectedWeek}
+            totalWeeks={TOTAL_WEEKS}
+          />
+        </div>
+      </div>
+
       <div className="flex items-center justify-between text-[11px] text-[#52525C] px-1">
         <span>
           {uniqueEventCount === 0
@@ -139,5 +137,40 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
         )}
       </div>
     </div>
+  )
+}
+
+function PinModeToggle({ pinMode, setPinMode }: { pinMode: PinMode; setPinMode: (m: PinMode) => void }) {
+  return (
+    <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5" role="tablist" aria-label="Pin display mode">
+      {(['category', 'friend'] as const).map(m => (
+        <button
+          key={m}
+          onClick={() => setPinMode(m)}
+          className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+            pinMode === m ? 'bg-white/10 text-[#F2F2F5]' : 'text-[#52525C] hover:text-[#8E8E98]'
+          }`}
+        >
+          {m === 'category' ? 'Type' : 'Friends'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function FriendsOnlyToggle({ friendsOnly, setFriendsOnly }: { friendsOnly: boolean; setFriendsOnly: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={friendsOnly}
+      onClick={() => setFriendsOnly(!friendsOnly)}
+      className="flex items-center gap-2"
+    >
+      <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
+      <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
+        <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
+      </span>
+    </button>
   )
 }
