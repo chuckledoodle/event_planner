@@ -8,6 +8,7 @@ import { MY_EVENTS_VALUE, FRIENDS_VALUE } from '@/lib/sources'
 import { getTimeRangeBounds, isValidTimeRange, groupEventsBySection, type SectionKey } from '@/lib/time-ranges'
 import { getFriendAndFofUserIds } from '@/lib/friend-graph'
 import EventCard, { type FriendAttendee } from './_components/event-card'
+import EventCardMobile from './_components/event-card-mobile'
 import CreateEventForm from './_components/create-event-form'
 import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 
@@ -313,26 +314,34 @@ export default async function DiscoverPage({
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function renderCard(event: any) {
+  function cardProps(event: any) {
     const creator = event.creator && event.source === 'user_created' && event.created_by !== user!.id
       ? { id: event.creator.id, name: event.creator.name, photoUrl: event.creator.profile_photo_url }
       : null
     const series = event.series
       ? { id: event.series.id, name: event.series.name, cadence: event.series.cadence as string | null }
       : null
-    return (
-      <EventCard
-        event={event}
-        userInterest={interestMap[event.id] ?? null}
-        creator={creator}
-        friendActivity={friendActivityMap[event.id] ?? []}
-        series={series}
-      />
-    )
+    return {
+      event,
+      userInterest: interestMap[event.id] ?? null,
+      creator,
+      friendActivity: friendActivityMap[event.id] ?? [],
+      series,
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function renderCard(event: any) {
+    return <EventCard {...cardProps(event)} />
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function renderMobileCard(event: any) {
+    return <EventCardMobile {...cardProps(event)} />
   }
 
   return (
-    <main className="max-w-5xl mx-auto px-6 py-8">
+    <main className="max-w-5xl mx-auto px-4 py-4 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[#F2F2F5]">Explore</h1>
         <div className="flex items-center gap-3">
@@ -364,11 +373,16 @@ export default async function DiscoverPage({
         <div className="mt-8 space-y-10">
           {forYouEvents.length > 0 && (
             <section>
-              <div className="flex items-baseline gap-2 mb-5">
+              <div className="flex flex-col gap-1 mb-5 sm:flex-row sm:items-baseline sm:gap-2">
                 <h2 className="font-display text-2xl text-[#F2F2F5]">For You</h2>
                 <span className="text-xs text-[#52525C]">Picked based on your friends and past events</span>
               </div>
-              <div className="flex overflow-x-auto gap-4 pb-3 -mx-6 px-6 no-scrollbar">
+              <div className="flex flex-col gap-3 sm:hidden">
+                {forYouEvents.map((event) => (
+                  <div key={`fy-m-${event.id}`}>{renderMobileCard(event)}</div>
+                ))}
+              </div>
+              <div className="hidden sm:flex overflow-x-auto gap-4 pb-3 -mx-6 px-6 no-scrollbar">
                 {forYouEvents.map((event) => (
                   <div key={`fy-${event.id}`} className="shrink-0 w-72">
                     {renderCard(event)}
@@ -383,7 +397,21 @@ export default async function DiscoverPage({
             return (
               <section key={key}>
                 <h2 className="font-display text-2xl text-[#F2F2F5] mb-5">{label}</h2>
-                <div className="flex overflow-x-auto gap-4 pb-3 -mx-6 px-6 no-scrollbar">
+                <div className="flex flex-col gap-3 sm:hidden">
+                  {visible.map((event) => (
+                    <div key={`m-${event.id}`}>{renderMobileCard(event)}</div>
+                  ))}
+                  {overflow && (
+                    <Link
+                      href={seeAllUrl(key)}
+                      className="rounded-xl border border-white/8 bg-[#0F1523] px-4 py-3 flex items-center justify-between active:bg-brand/5 transition-colors"
+                    >
+                      <span className="text-brand text-sm font-semibold">See all {label}</span>
+                      <span className="text-[#52525C] text-xs">+{sectionEvents.length - SECTION_LIMIT} more</span>
+                    </Link>
+                  )}
+                </div>
+                <div className="hidden sm:flex overflow-x-auto gap-4 pb-3 -mx-6 px-6 no-scrollbar">
                   {visible.map((event) => (
                     <div key={event.id} className="shrink-0 w-64">
                       {renderCard(event)}
