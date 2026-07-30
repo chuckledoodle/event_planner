@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Event } from '@/types/database'
 import EventInterestButton from './event-interest-button'
 import SendButton from './send-button'
+import { classifyEvent, getCategoryMeta } from '@/lib/event-categories'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
 export type FriendAttendee = { id: string; name: string; photoUrl: string | null; status: 'going' | 'interested' }
@@ -67,9 +68,13 @@ export default function EventCard({ event, userInterest, creator, friendActivity
       ? `${goingCount} friend${goingCount > 1 ? 's' : ''} going`
       : `${friendActivity.length} friend${friendActivity.length > 1 ? 's' : ''} interested`
 
+  const category = classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source })
+  const categoryMeta = getCategoryMeta(category)
+  const CategoryIcon = categoryMeta.icon
+
   return (
     <div className="group rounded-2xl border border-white/8 overflow-hidden bg-[#0F1523] flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:border-white/12">
-      {event.cover_image_url && (
+      {event.cover_image_url ? (
         <div className="relative h-40 w-full bg-white/5 shrink-0">
           <Image
             src={event.cover_image_url}
@@ -79,6 +84,17 @@ export default function EventCard({ event, userInterest, creator, friendActivity
             unoptimized
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+        </div>
+      ) : (
+        <div
+          className="relative h-40 w-full shrink-0 flex items-center justify-center overflow-hidden"
+          style={{ background: `linear-gradient(135deg, ${categoryMeta.color}CC 0%, ${categoryMeta.color}55 60%, #0F1523 100%)` }}
+          aria-label={`${categoryMeta.label} event`}
+        >
+          <CategoryIcon size={44} strokeWidth={1.5} className="text-white/85 drop-shadow" />
+          <span className="absolute bottom-2 left-3 text-[10px] font-semibold text-white/85 uppercase tracking-wider">
+            {categoryMeta.label}
+          </span>
         </div>
       )}
       <div className="p-4 flex flex-col gap-3 flex-1">
