@@ -9,6 +9,7 @@ import { getTimeRangeBounds, isValidTimeRange, groupEventsBySection, type Sectio
 import { getFriendAndFofUserIds } from '@/lib/friend-graph'
 import EventCard, { type FriendAttendee } from './_components/event-card'
 import CreateEventForm from './_components/create-event-form'
+import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 
 const SECTION_LIMIT = 15
 
@@ -203,7 +204,101 @@ export default async function DiscoverPage({
   interests?.forEach((i) => { interestMap[i.event_id] = i.status })
 
   const friendActivityMap = friendInterestResult as Record<string, FriendAttendee[]>
-  const sections = groupEventsBySection(events)
+
+  // ─── For You ───────────────────────────────────────────────────────────────
+  // Only meaningful on the default view; hide when any filter/source override
+  // is active because the section would otherwise be constrained by the same
+  // filters and add noise.
+  const isDefaultView = !isMyEvents && !isFriendsCreated && !timeRange &&
+    neighborhoods.length === 0 && venues.length === 0 && sources.length === 0
+
+  type ForYouEvent = (typeof events)[number] & { forYouScore: number }
+  let forYouEvents: ForYouEvent[] = []
+
+  if (isDefaultView && eventIds.length > 0) {
+    // 1) FOF interests on current events (admin — RLS hides FOF interests)
+    // 2) My all-time interests (any status/date) → derives category + neighborhood affinity
+    const { friendIds: directFriendIds, fofIds } = await getFriendAndFofUserIds(supabase, admin, user!.id)
+    const directFriendIdSet = new Set(directFriendIds)
+    const fofIdSet = new Set(fofIds)
+    const allSocialIds = [...directFriendIds, ...fofIds]
+
+    const [fofInterestRes, myInterestsRes] = await Promise.all([
+      allSocialIds.length > 0
+        ? admin
+            .from('event_interests')
+            .select('event_id, user_id, status')
+            .in('user_id', allSocialIds)
+            .in('event_id', eventIds)
+        : Promise.resolve({ data: [] as { event_id: string; user_id: string; status: 'going' | 'interested' }[] }),
+      supabase
+        .from('event_interests')
+        .select('status, event:events(title, venue_name, source, neighborhood)')
+        .eq('user_id', user!.id),
+    ])
+
+    // Affinity sets from my past engagement (any status counts as a signal)
+    const myCategories = new Set<EventCategory>()
+    const myNeighborhoods = new Set<string>()
+    type PastInterestRow = { status: string; event: { title: string; venue_name: string; source: string | null; neighborhood: string | null } | null }
+    for (const r of ((myInterestsRes.data ?? []) as unknown as PastInterestRow[])) {
+      if (!r.event) continue
+      myCategories.add(classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }))
+      if (r.event.neighborhood) myNeighborhoods.add(r.event.neighborhood)
+    }
+
+    // Social tallies per event: split direct vs FOF, going vs interested
+    type Tally = { directGoing: number; fofGoing: number; directInterested: number; fofInterested: number }
+    const socialTallies: Record<string, Tally> = {}
+    for (const r of ((fofInterestRes.data ?? []) as { event_id: string; user_id: string; status: 'going' | 'interested' }[])) {
+      if (!socialTallies[r.event_id]) socialTallies[r.event_id] = { directGoing: 0, fofGoing: 0, directInterested: 0, fofInterested: 0 }
+      const t = socialTallies[r.event_id]
+      const isDirect = directFriendIdSet.has(r.user_id)
+      const isFof = !isDirect && fofIdSet.has(r.user_id)
+      if (r.status === 'going') { if (isDirect) t.directGoing++; else if (isFof) t.fofGoing++ }
+      else if (r.status === 'interested') { if (isDirect) t.directInterested++; else if (isFof) t.fofInterested++ }
+    }
+
+    const now = Date.now()
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function scoreEvent(e: any): number {
+      // Exclude events I've already RSVP'd to — they aren't "For You" anymore
+      if (interestMap[e.id]) return 0
+      const t = socialTallies[e.id] ?? { directGoing: 0, fofGoing: 0, directInterested: 0, fofInterested: 0 }
+      const social = t.directGoing * 8 + t.fofGoing * 3 + t.directInterested * 2 + t.fofInterested * 1
+      const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source })
+      const categoryBonus = myCategories.has(cat) ? 3 : 0
+      const neighborhoodBonus = e.neighborhood && myNeighborhoods.has(e.neighborhood) ? 2 : 0
+      const recencyBonus = new Date(e.date).getTime() - now < SEVEN_DAYS_MS ? 1 : 0
+      return social + categoryBonus + neighborhoodBonus + recencyBonus
+    }
+
+    forYouEvents = events
+      .map(e => ({ ...e, forYouScore: scoreEvent(e) }))
+      .filter(e => e.forYouScore > 0)
+      .sort((a, b) => b.forYouScore - a.forYouScore)
+      .slice(0, 5)
+  }
+
+  // Signal-first score: floats events with friend attendance to the top.
+  // Chronological order is preserved as tiebreak because groupEventsBySection
+  // consumes the already-date-sorted list and Array.prototype.sort is stable.
+  function friendSignalScore(eventId: string): number {
+    const activity = friendActivityMap[eventId] ?? []
+    let going = 0, interested = 0
+    for (const a of activity) {
+      if (a.status === 'going') going++
+      else if (a.status === 'interested') interested++
+    }
+    return going * 3 + interested
+  }
+
+  const sections = groupEventsBySection(events).map(s => ({
+    ...s,
+    events: [...s.events].sort((a, b) => friendSignalScore(b.id) - friendSignalScore(a.id)),
+  }))
 
   // Build base params (neighborhood/venue/source) to preserve in "See all" links
   const baseParams = new URLSearchParams()
@@ -267,6 +362,21 @@ export default async function DiscoverPage({
         </div>
       ) : (
         <div className="mt-8 space-y-10">
+          {forYouEvents.length > 0 && (
+            <section>
+              <div className="flex items-baseline gap-2 mb-5">
+                <h2 className="font-display text-2xl text-[#F2F2F5]">For You</h2>
+                <span className="text-xs text-[#52525C]">Picked based on your friends and past events</span>
+              </div>
+              <div className="flex overflow-x-auto gap-4 pb-3 -mx-6 px-6 no-scrollbar">
+                {forYouEvents.map((event) => (
+                  <div key={`fy-${event.id}`} className="shrink-0 w-72">
+                    {renderCard(event)}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           {sections.filter(s => isMyEvents || isFriendsCreated || s.key !== 'later').map(({ key, label, events: sectionEvents }) => {
             const overflow = key !== 'later' && sectionEvents.length > SECTION_LIMIT
             const visible = overflow ? sectionEvents.slice(0, SECTION_LIMIT) : sectionEvents
