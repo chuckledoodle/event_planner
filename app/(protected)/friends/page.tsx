@@ -144,8 +144,7 @@ export default async function FriendsPage() {
     }))
 
   return (
-    <main className="mx-auto max-w-lg px-6 py-10 space-y-6">
-      <h1 className="text-xl font-bold text-[#F2F2F5]">Friends</h1>
+    <main className="mx-auto max-w-4xl px-6 py-10 space-y-6">
       <FriendsActivityView
         events={activityEvents}
         myOwnEvents={myOwnEvents}

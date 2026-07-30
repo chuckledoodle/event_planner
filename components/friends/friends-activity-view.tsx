@@ -3,7 +3,6 @@ import { useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import TimeSlider from './time-slider'
-import FriendCalendar from './friend-calendar'
 import type { FriendActivityEvent } from './friend-calendar'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 import { MOCK_FRIEND_ACTIVITY } from '@/lib/mock-friend-activity'
@@ -37,8 +36,6 @@ type Props = {
 export default function FriendsActivityView({ events: realEvents, myOwnEvents = [], hasFriends, userInterestsByEventId = {} }: Props) {
   const hasMapableEvents = realEvents.some(e => e.neighborhood && APPROVED_SET.has(e.neighborhood))
   const events = hasMapableEvents ? realEvents : MOCK_FRIEND_ACTIVITY
-  const isDemo = !hasMapableEvents
-  const [view, setView] = useState<'map' | 'calendar'>('map')
   const [selectedWeek, setSelectedWeek] = useState(0)
   const [friendsOnly, setFriendsOnly] = useState(false)
   const [pinMode, setPinMode] = useState<PinMode>('category')
@@ -94,83 +91,53 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-[#52525C] uppercase tracking-wider">Activity</span>
-          {isDemo && (
-            <span className="text-[10px] font-medium text-[#52525C] border border-white/10 rounded px-1.5 py-0.5">
-              preview
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <TimeSlider
+          value={selectedWeek}
+          onChange={w => setSelectedWeek(w)}
+          totalWeeks={TOTAL_WEEKS}
+        />
+        <div className="flex items-center gap-4 shrink-0">
+          <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5" role="tablist" aria-label="Pin display mode">
+            {(['category', 'friend'] as const).map(m => (
+              <button
+                key={m}
+                onClick={() => setPinMode(m)}
+                className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                  pinMode === m ? 'bg-white/10 text-[#F2F2F5]' : 'text-[#52525C] hover:text-[#8E8E98]'
+                }`}
+              >
+                {m === 'category' ? 'Type' : 'Friends'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={friendsOnly}
+            onClick={() => setFriendsOnly(v => !v)}
+            className="flex items-center gap-2"
+          >
+            <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
+            <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
+              <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
             </span>
-          )}
-        </div>
-        <div className="flex rounded-lg border border-white/10 p-0.5 gap-0.5">
-          {(['map', 'calendar'] as const).map(v => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors capitalize ${
-                view === v ? 'bg-white/10 text-[#F2F2F5]' : 'text-[#52525C] hover:text-[#8E8E98]'
-              }`}
-            >
-              {v}
-            </button>
-          ))}
+          </button>
         </div>
       </div>
-
-      {view === 'map' ? (
-        <>
-          <div className="flex items-center justify-between">
-            <TimeSlider
-              value={selectedWeek}
-              onChange={w => setSelectedWeek(w)}
-              totalWeeks={TOTAL_WEEKS}
-            />
-            <div className="flex items-center gap-4 shrink-0 ml-3">
-              <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5" role="tablist" aria-label="Pin display mode">
-                {(['category', 'friend'] as const).map(m => (
-                  <button
-                    key={m}
-                    onClick={() => setPinMode(m)}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors ${
-                      pinMode === m ? 'bg-white/10 text-[#F2F2F5]' : 'text-[#52525C] hover:text-[#8E8E98]'
-                    }`}
-                  >
-                    {m === 'category' ? 'Type' : 'Friends'}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={friendsOnly}
-                onClick={() => setFriendsOnly(v => !v)}
-                className="flex items-center gap-2"
-              >
-                <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
-                <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
-                  <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
-                </span>
-              </button>
-            </div>
-          </div>
-          <EventPinMap events={filteredEvents} myOwnEvents={filteredMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
-          <div className="flex items-center justify-between text-[11px] text-[#52525C] px-1">
-            <span>
-              {uniqueEventCount === 0
-                ? 'No friend activity this week — try sliding to another week.'
-                : `${uniqueEventCount} event${uniqueEventCount === 1 ? '' : 's'} this week`}
-            </span>
-            {unmappedEventCount > 0 && (
-              <span className="italic">
-                {unmappedEventCount} not shown (no location data)
-              </span>
-            )}
-          </div>
-        </>
-      ) : (
-        <FriendCalendar events={events} />
-      )}
+      <EventPinMap events={filteredEvents} myOwnEvents={filteredMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
+      <div className="flex items-center justify-between text-[11px] text-[#52525C] px-1">
+        <span>
+          {uniqueEventCount === 0
+            ? 'No friend activity this week — try sliding to another week.'
+            : `${uniqueEventCount} event${uniqueEventCount === 1 ? '' : 's'} this week`}
+        </span>
+        {unmappedEventCount > 0 && (
+          <span className="italic">
+            {unmappedEventCount} not shown (no location data)
+          </span>
+        )}
+      </div>
     </div>
   )
 }
