@@ -39,11 +39,25 @@ export default function NavAvatar({ profilePhotoUrl, initial }: Props) {
       {open && (
         <div className="absolute right-0 top-full mt-2 w-40 rounded-xl border border-white/10 bg-[#162030] shadow-xl overflow-hidden z-50">
           <Link
-            href="/chart"
+            href="/my-plans"
             onClick={() => setOpen(false)}
             className="block px-4 py-3 text-sm text-[#F2F2F5] hover:bg-white/5 transition-colors"
           >
+            My Plans
+          </Link>
+          <Link
+            href="/chart"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-3 text-sm text-[#F2F2F5] hover:bg-white/5 transition-colors border-t border-white/8"
+          >
             Chart
+          </Link>
+          <Link
+            href="/friends-list"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-3 text-sm text-[#F2F2F5] hover:bg-white/5 transition-colors border-t border-white/8"
+          >
+            Friends List
           </Link>
           <Link
             href="/profile"

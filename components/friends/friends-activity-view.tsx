@@ -83,7 +83,7 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
         <p className="text-sm font-medium text-[#F2F2F5]">Add friends to see where your crew is going</p>
         <p className="text-xs text-[#52525C]">Their event activity will appear here on the map.</p>
         <Link
-          href="/friends?tab=friends"
+          href="/friends-list"
           className="inline-block mt-2 rounded-xl bg-brand hover:bg-[#2D6EC9] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
         >
           Add friends

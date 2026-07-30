@@ -17,7 +17,7 @@ export async function setEventInterest(eventId: string, status: 'going' | 'inter
 
   revalidatePath('/explore')
   revalidatePath('/friends')
-  revalidatePath('/friends?tab=my-plans')
+  revalidatePath('/my-plans')
 }
 
 export async function removeEventInterest(eventId: string) {
@@ -33,7 +33,7 @@ export async function removeEventInterest(eventId: string) {
 
   revalidatePath('/explore')
   revalidatePath('/friends')
-  revalidatePath('/friends?tab=my-plans')
+  revalidatePath('/my-plans')
 }
 
 export async function createUserEvent(formData: FormData): Promise<{ error?: string }> {

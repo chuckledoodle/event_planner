@@ -9,20 +9,14 @@
  */
 import { test, expect } from 'playwright/test'
 
-test('friends page shows Friends and Activity tabs', async ({ page }) => {
-  await page.goto('/friends')
-  await expect(page.getByRole('button', { name: 'Activity' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Friends' })).toBeVisible()
-})
-
-test('Friends tab shows Bob and Dave as accepted friends', async ({ page }) => {
-  await page.goto('/friends?tab=friends')
+test('Friends List page shows Bob and Dave as accepted friends', async ({ page }) => {
+  await page.goto('/friends-list')
   await expect(page.getByText('Bob Test')).toBeVisible()
   await expect(page.getByText('Dave Test')).toBeVisible()
 })
 
-test('Friends tab does NOT show Carol, Eve, or Frank as friends', async ({ page }) => {
-  await page.goto('/friends?tab=friends')
+test('Friends List page does NOT show Carol, Eve, or Frank as friends', async ({ page }) => {
+  await page.goto('/friends-list')
   // Carol is FOF only, Eve is a stranger, Frank has a pending request (not accepted)
   const friendsList = page.locator('section').filter({ hasText: 'Your friends' })
   await expect(friendsList.getByText('Carol Test')).not.toBeVisible()
@@ -30,21 +24,21 @@ test('Friends tab does NOT show Carol, Eve, or Frank as friends', async ({ page 
   await expect(friendsList.getByText('Frank Test')).not.toBeVisible()
 })
 
-test('pending request from Frank appears in Friends tab', async ({ page }) => {
-  await page.goto('/friends?tab=friends')
+test('pending request from Frank appears on Friends List page', async ({ page }) => {
+  await page.goto('/friends-list')
   await expect(page.getByText('Frank Test')).toBeVisible()
   await expect(page.getByRole('button', { name: /accept/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /decline/i })).toBeVisible()
 })
 
-test('Activity tab shows calendar with Bob and Dave events', async ({ page }) => {
+test('friends page shows calendar with Bob and Dave events', async ({ page }) => {
   await page.goto('/friends')
-  // Activity is the default tab; events are within the current month
+  // Events are within the current month
   await expect(page.getByText("Bob's House Show")).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText("Dave's Birthday Bash")).toBeVisible({ timeout: 10_000 })
 })
 
-test('Activity tab does NOT show Carol or Eve events (not direct friends)', async ({ page }) => {
+test('friends page does NOT show Carol or Eve events (not direct friends)', async ({ page }) => {
   await page.goto('/friends')
   await expect(page.getByText("Carol's Comedy Set")).not.toBeVisible()
   await expect(page.getByText("Eve's Private Rooftop")).not.toBeVisible()
@@ -59,7 +53,7 @@ test('clicking calendar event opens detail panel', async ({ page }) => {
 })
 
 test('email search shows "not found" for unknown email', async ({ page }) => {
-  await page.goto('/friends?tab=friends')
+  await page.goto('/friends-list')
   const input = page.getByPlaceholder(/email/i)
   await input.fill('nobody_xyz@example.com')
   await page.keyboard.press('Enter')
@@ -67,7 +61,7 @@ test('email search shows "not found" for unknown email', async ({ page }) => {
 })
 
 test('email search shows "already friends" for Bob', async ({ page }) => {
-  await page.goto('/friends?tab=friends')
+  await page.goto('/friends-list')
   const input = page.getByPlaceholder(/email/i)
   await input.fill(process.env.TEST_USER_BOB_EMAIL!)
   await page.keyboard.press('Enter')
@@ -75,7 +69,7 @@ test('email search shows "already friends" for Bob', async ({ page }) => {
 })
 
 test('friend profile page is accessible for Bob', async ({ page }) => {
-  await page.goto('/friends?tab=friends')
+  await page.goto('/friends-list')
   await page.getByText('Bob Test').click()
   await expect(page).toHaveURL(/\/friends\//)
   await expect(page.getByText('Bob Test')).toBeVisible()
