@@ -159,10 +159,10 @@ function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'i
         <div className="event-popup-section">
           <h4><span className="status-dot going" />Going ({going.length})</h4>
           {going.map(f => (
-            <div key={f.id} className="event-popup-friend">
+            <Link key={f.id} href={`/friends/${f.id}`} className="event-popup-friend">
               <MiniAvatar f={f} />
               <span>{f.name}</span>
-            </div>
+            </Link>
           ))}
         </div>
       )}
@@ -170,10 +170,10 @@ function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'i
         <div className="event-popup-section">
           <h4><span className="status-dot interested" />Interested ({interested.length})</h4>
           {interested.map(f => (
-            <div key={f.id} className="event-popup-friend">
+            <Link key={f.id} href={`/friends/${f.id}`} className="event-popup-friend">
               <MiniAvatar f={f} />
               <span>{f.name}</span>
-            </div>
+            </Link>
           ))}
         </div>
       )}

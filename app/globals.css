@@ -225,7 +225,9 @@ body {
   padding: 3px 0;
   font-size: 12px;
   color: #F2F2F5;
+  text-decoration: none;
 }
+.event-popup-friend:hover { color: var(--brand); }
 .event-popup-friend .mini-avatar {
   width: 22px; height: 22px; border-radius: 50%;
   background: #0F1523; color: #8E8E98;
