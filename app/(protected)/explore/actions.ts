@@ -106,17 +106,31 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
 
 const BLOCKED_HOSTS = /^(localhost|127\.|10\.|192\.168\.|0\.0\.0\.0)/
 
+// Structured log line — grep Vercel logs with `event-import` to inspect the
+// mix of hosts users paste and where extraction fails. Logs host only, never
+// full URL, to avoid leaking path/query params that might carry identifiers.
+function logImport(payload: Record<string, unknown>) {
+  console.log('[event-import]', JSON.stringify(payload))
+}
+
 export async function parseEventUrl(url: string): Promise<{ data?: ParsedEventData; error?: string }> {
   let parsed: URL
   try {
     parsed = new URL(url)
   } catch {
-    return { error: 'Invalid URL' }
+    logImport({ outcome: 'invalid-url' })
+    return { error: 'That doesn\'t look like a valid link.' }
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return { error: 'URL must be http or https' }
+  const host = parsed.hostname.replace(/^www\./, '')
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    logImport({ host, outcome: 'bad-protocol' })
+    return { error: 'Link must start with http:// or https://' }
+  }
   if (BLOCKED_HOSTS.test(parsed.hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(parsed.hostname)) {
-    return { error: 'URL not allowed' }
+    logImport({ host, outcome: 'blocked' })
+    return { error: 'That link isn\'t allowed.' }
   }
 
   try {
@@ -124,18 +138,37 @@ export async function parseEventUrl(url: string): Promise<{ data?: ParsedEventDa
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EventPlanner/1.0; +https://eventplanner.app)' },
       signal: AbortSignal.timeout(8000),
     })
-    if (!res.ok) return { error: `Could not fetch page (${res.status})` }
+    if (!res.ok) {
+      logImport({ host, outcome: 'fetch-not-ok', status: res.status })
+      return { error: `The page wouldn't load (status ${res.status}). Please fill in the fields below.` }
+    }
     const contentType = res.headers.get('content-type') ?? ''
-    if (!contentType.includes('text/html')) return { error: 'URL does not point to an HTML page' }
+    if (!contentType.includes('text/html')) {
+      logImport({ host, outcome: 'not-html', contentType })
+      return { error: 'That link doesn\'t point to a webpage we can read.' }
+    }
     const html = await res.text()
     const data = parseEventHtml(html, url)
+    const extracted = (['title', 'date', 'venue_name', 'description', 'street_address'] as const).filter(k => data[k])
+    // Some sites (Sofar Sounds and other single-page apps) serve an empty
+    // HTML shell — the event data is client-rendered, so a server-side fetch
+    // sees nothing. Surface a clear message rather than a silent "success".
+    if (extracted.length === 0) {
+      logImport({ host, outcome: 'empty-shell', htmlLength: html.length })
+      return { error: 'We couldn\'t find event details on that page. Please fill in the fields below.' }
+    }
     if (data.street_address) {
       const geo = await forwardGeocode(data.street_address)
       if (geo?.neighborhood) data.neighborhood = geo.neighborhood
     }
+    logImport({ host, outcome: 'ok', extracted })
     return { data }
   } catch (e) {
-    if (e instanceof Error && e.name === 'TimeoutError') return { error: 'Request timed out' }
-    return { error: 'Failed to fetch event details' }
+    if (e instanceof Error && e.name === 'TimeoutError') {
+      logImport({ host, outcome: 'timeout' })
+      return { error: 'The page took too long to load. Please fill in the fields below.' }
+    }
+    logImport({ host, outcome: 'fetch-error', message: e instanceof Error ? e.message : 'unknown' })
+    return { error: 'We couldn\'t reach that page. Please fill in the fields below.' }
   }
 }

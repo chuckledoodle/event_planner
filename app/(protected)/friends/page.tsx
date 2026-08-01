@@ -5,6 +5,7 @@ import { getFriendAndFofUserIds, getClosenessMap } from '@/lib/friend-graph'
 import type { FriendActivityEvent } from '@/components/friends/friend-calendar'
 import FriendsActivityView from '@/components/friends/friends-activity-view'
 import type { OwnEvent } from '@/components/friends/event-pin-map'
+import CreateEventForm from '@/app/(protected)/explore/_components/create-event-form'
 
 type FriendshipRow = {
   id: string
@@ -151,6 +152,7 @@ export default async function FriendsPage() {
         hasFriends={friends.length > 0}
         userInterestsByEventId={userInterestsByEventId}
       />
+      <CreateEventForm variant="fab" />
     </main>
   )
 }

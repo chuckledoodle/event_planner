@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useTransition, useEffect, useRef } from 'react'
 import { createUserEvent, parseEventUrl } from '../actions'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
 
@@ -22,7 +22,9 @@ const EMPTY: Fields = {
   description: '',
 }
 
-export default function CreateEventForm() {
+type Variant = 'link' | 'fab'
+
+export default function CreateEventForm({ variant = 'link' }: { variant?: Variant } = {}) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -39,8 +41,10 @@ export default function CreateEventForm() {
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [importedFrom, setImportedFrom] = useState<string | null>(null)
+  const lastAutoImportedRef = useRef<string | null>(null)
 
   const [fields, setFields] = useState<Fields>(EMPTY)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   function setField(key: keyof Fields, value: string) {
     setFields(f => ({ ...f, [key]: value }))
@@ -54,13 +58,16 @@ export default function CreateEventForm() {
     setImportedFrom(null)
     setHasSeries(false)
     setError(null)
+    setDetailsOpen(false)
+    lastAutoImportedRef.current = null
   }
 
-  async function handleImport() {
-    if (!importUrl.trim()) return
+  async function runImport(rawUrl: string) {
+    const url = rawUrl.trim()
+    if (!url) return
     setImporting(true)
     setImportError(null)
-    const result = await parseEventUrl(importUrl.trim())
+    const result = await parseEventUrl(url)
     setImporting(false)
     if (result.error) {
       setImportError(result.error)
@@ -76,12 +83,45 @@ export default function CreateEventForm() {
       neighborhood: d.neighborhood ?? f.neighborhood,
       description: d.description ?? f.description,
     }))
+    // Reveal the collapsed section if the import filled anything inside it,
+    // so the user sees what came through rather than a hidden success.
+    if (d.street_address || d.neighborhood) setDetailsOpen(true)
     try {
-      setImportedFrom(new URL(importUrl.trim()).hostname.replace(/^www\./, ''))
+      setImportedFrom(new URL(url).hostname.replace(/^www\./, ''))
     } catch {
       setImportedFrom(null)
     }
   }
+
+  async function handleImport() {
+    await runImport(importUrl)
+  }
+
+  function isLikelyHttpUrl(value: string): boolean {
+    const trimmed = value.trim()
+    if (!/^https?:\/\/\S+\.\S+/i.test(trimmed)) return false
+    try {
+      const u = new URL(trimmed)
+      return u.protocol === 'http:' || u.protocol === 'https:'
+    } catch {
+      return false
+    }
+  }
+
+  // Debounced auto-import: kicks in when the input looks like a full URL and
+  // the user has paused typing — removes the need to click "Import".
+  useEffect(() => {
+    const url = importUrl.trim()
+    if (!isLikelyHttpUrl(url)) return
+    if (importing) return
+    if (lastAutoImportedRef.current === url) return
+    const t = setTimeout(() => {
+      lastAutoImportedRef.current = url
+      runImport(url)
+    }, 400)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importUrl])
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -103,20 +143,41 @@ export default function CreateEventForm() {
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => setOpen(true)}
-          className="flex items-center gap-1.5 text-sm font-semibold text-[#8E8E98] hover:text-brand transition-colors"
-        >
-          <span className="text-lg leading-none">+</span>
-          Add event
-        </button>
-        {success && (
-          <span className="text-xs font-medium text-green-400 animate-pulse">
-            Event added!
-          </span>
-        )}
-      </div>
+      {variant === 'fab' ? (
+        <>
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Add event"
+            style={{ bottom: 'max(6rem, calc(1.5rem + env(safe-area-inset-bottom)))' }}
+            className="fixed right-4 sm:right-6 sm:!bottom-6 z-[1001] h-14 w-14 rounded-full bg-brand hover:bg-[#2D6EC9] text-white text-3xl leading-none shadow-lg shadow-black/50 flex items-center justify-center transition-colors active:scale-95"
+          >
+            +
+          </button>
+          {success && (
+            <span
+              style={{ bottom: 'max(10.5rem, calc(6rem + env(safe-area-inset-bottom)))' }}
+              className="fixed right-4 sm:right-6 sm:!bottom-24 z-[1001] px-3 py-1.5 rounded-full bg-green-500/90 text-white text-xs font-medium shadow-lg"
+            >
+              Event added!
+            </span>
+          )}
+        </>
+      ) : (
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setOpen(true)}
+            className="flex items-center gap-1.5 text-sm font-semibold text-[#8E8E98] hover:text-brand transition-colors"
+          >
+            <span className="text-lg leading-none">+</span>
+            Add event
+          </button>
+          {success && (
+            <span className="text-xs font-medium text-green-400 animate-pulse">
+              Event added!
+            </span>
+          )}
+        </div>
+      )}
 
       {open && (
         <div
@@ -143,16 +204,18 @@ export default function CreateEventForm() {
                   value={importUrl}
                   onChange={e => setImportUrl(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleImport() } }}
-                  placeholder="Paste an Eventbrite, RA, or venue link…"
+                  placeholder="Paste a link — we'll fill in the details…"
                   className={inputClass}
+                  autoFocus
                 />
                 <button
                   type="button"
                   onClick={handleImport}
                   disabled={importing || !importUrl.trim()}
+                  aria-label="Import from URL"
                   className="shrink-0 px-4 py-2.5 text-sm font-semibold bg-brand hover:bg-[#2D6EC9] text-white rounded-xl disabled:opacity-40 transition-colors"
                 >
-                  {importing ? '…' : 'Import'}
+                  {importing ? '…' : '↵'}
                 </button>
               </div>
               {importError && <p className="mt-1.5 text-xs text-red-400">{importError}</p>}
@@ -171,49 +234,68 @@ export default function CreateEventForm() {
               <input name="title" required placeholder="Event title" value={fields.title} onChange={e => setField('title', e.target.value)} className={inputClass} />
               <input name="date" type="datetime-local" required value={fields.date} onChange={e => setField('date', e.target.value)} className={inputClass} />
               <input name="venue_name" required placeholder="Venue" value={fields.venue_name} onChange={e => setField('venue_name', e.target.value)} className={inputClass} />
-              <input
-                name="street_address"
-                placeholder="Street address (optional — pins the event on the map)"
-                value={fields.street_address}
-                onChange={e => setField('street_address', e.target.value)}
-                className={inputClass}
-              />
-              <select
-                name="neighborhood"
-                value={fields.neighborhood}
-                onChange={e => setField('neighborhood', e.target.value)}
-                className={inputClass}
-              >
-                <option value="">Neighborhood (optional)</option>
-                {APPROVED_NEIGHBORHOODS.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
 
               <input type="hidden" name="description" value={fields.description} />
 
-              <div className="border-t border-white/8 pt-3">
-                <label className="flex items-center gap-3 cursor-pointer select-none group">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={hasSeries}
-                    onClick={() => setHasSeries(v => !v)}
-                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${hasSeries ? 'bg-brand' : 'bg-white/10'}`}
-                  >
-                    <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${hasSeries ? 'translate-x-4' : 'translate-x-0'}`} />
-                  </button>
-                  <span className="text-sm text-[#8E8E98] group-hover:text-[#F2F2F5] transition-colors">
-                    Part of a recurring series
+              <button
+                type="button"
+                onClick={() => setDetailsOpen(v => !v)}
+                aria-expanded={detailsOpen}
+                className="w-full flex items-center justify-between text-xs font-medium text-[#8E8E98] hover:text-[#F2F2F5] transition-colors border-t border-white/8 pt-3"
+              >
+                <span>
+                  {detailsOpen ? '− Hide details' : '+ Add details'}
+                  <span className="ml-1.5 text-[#52525C]">
+                    (location, neighborhood, series)
                   </span>
-                </label>
+                </span>
+              </button>
 
-                {hasSeries && (
-                  <div className="mt-3 space-y-3">
-                    <input name="series_name" required={hasSeries} placeholder="Series name" className={inputClass} />
-                    <input name="series_cadence" placeholder="Cadence (optional) — e.g. Every Friday evening" className={inputClass} />
-                  </div>
-                )}
+              {/* Always render fields so form submission includes them even when
+                  imported values populate a collapsed section. Hide visually only. */}
+              <div className={detailsOpen ? 'space-y-3' : 'hidden'}>
+                <input
+                  name="street_address"
+                  placeholder="Street address — pins the event on the map"
+                  value={fields.street_address}
+                  onChange={e => setField('street_address', e.target.value)}
+                  className={inputClass}
+                />
+                <select
+                  name="neighborhood"
+                  value={fields.neighborhood}
+                  onChange={e => setField('neighborhood', e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Neighborhood</option>
+                  {APPROVED_NEIGHBORHOODS.map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+
+                <div>
+                  <label className="flex items-center gap-3 cursor-pointer select-none group">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={hasSeries}
+                      onClick={() => setHasSeries(v => !v)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${hasSeries ? 'bg-brand' : 'bg-white/10'}`}
+                    >
+                      <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${hasSeries ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
+                    <span className="text-sm text-[#8E8E98] group-hover:text-[#F2F2F5] transition-colors">
+                      Part of a recurring series
+                    </span>
+                  </label>
+
+                  {hasSeries && (
+                    <div className="mt-3 space-y-3">
+                      <input name="series_name" required={hasSeries} placeholder="Series name" className={inputClass} />
+                      <input name="series_cadence" placeholder="Cadence (optional) — e.g. Every Friday evening" className={inputClass} />
+                    </div>
+                  )}
+                </div>
               </div>
 
               {error && <p className="text-sm text-red-400">{error}</p>}
