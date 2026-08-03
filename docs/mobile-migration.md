@@ -2,7 +2,7 @@
 
 Migration from Next.js + Vercel web app → universal Expo (iOS + Android + Web) with Supabase-only backend.
 
-**Status:** planning. Not started.
+**Status:** in progress. Live progress log → [`mobile-migration-progress.md`](mobile-migration-progress.md).
 
 ## Goal
 
@@ -95,7 +95,7 @@ Sanity-check the stack before committing 10+ weeks.
 - Set up Supabase CLI + Edge Functions locally
 - Port `scripts/sync-ticketmaster` → `supabase/functions/sync-ticketmaster/`
 - Port `scripts/sync-nyc-gov` → `supabase/functions/sync-nyc-events/`
-- Port avatar upload → `supabase/functions/upload-avatar/`
+- ~~Port avatar upload → Edge Function~~ — dropped: Phase 0's storage RLS lets the regular client upload safely; server action refactored to drop admin, bucket enforces size/MIME.
 - Port `getFriendAndFofUserIds` → Postgres function `get_friend_and_fof_ids`
 - Wire pg_cron to trigger sync functions (same 8am UTC schedule)
 - Validate parity for 2 days, then remove crons from `vercel.json`

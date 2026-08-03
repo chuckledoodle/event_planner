@@ -20,4 +20,4 @@ Also, I want to learn. Please answer this question before allowing me to clear a
 
 
 # Decisions already made to note for the future
-- avatar uploads use the admin client via server action
+- avatar uploads use the regular client + RLS-scoped storage path (`${auth.uid()}/*`); bucket enforces size + MIME limits. Was admin-client via server action pre-2026-08-03.

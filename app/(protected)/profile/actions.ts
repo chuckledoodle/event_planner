@@ -1,7 +1,6 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -15,8 +14,10 @@ export async function uploadAvatar(formData: FormData): Promise<{ url?: string; 
   const file = formData.get('avatar') as File
   if (!file || file.size === 0) return { error: 'No file provided' }
 
+  // Bucket enforces file_size_limit + allowed_mime_types too — these client checks
+  // give friendlier errors before the upload round-trip.
   const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-  const MAX_BYTES = 5 * 1024 * 1024 // 5 MB
+  const MAX_BYTES = 5 * 1024 * 1024
 
   if (!ALLOWED_TYPES.includes(file.type)) return { error: 'File must be a JPEG, PNG, or WebP image' }
   if (file.size > MAX_BYTES) return { error: 'File must be under 5 MB' }
@@ -24,14 +25,13 @@ export async function uploadAvatar(formData: FormData): Promise<{ url?: string; 
   const bytes = await file.arrayBuffer()
   const path = `${user.id}/avatar`
 
-  const admin = createAdminClient()
-  const { error: uploadError } = await admin.storage
+  const { error: uploadError } = await supabase.storage
     .from('avatars')
     .upload(path, bytes, { contentType: file.type, upsert: true })
 
   if (uploadError) return { error: uploadError.message }
 
-  const { data } = admin.storage.from('avatars').getPublicUrl(path)
+  const { data } = supabase.storage.from('avatars').getPublicUrl(path)
 
   const { error: updateError } = await supabase
     .from('users')
