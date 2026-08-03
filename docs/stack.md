@@ -47,6 +47,8 @@
 | Ticketmaster / NYC.gov / Mapbox / CRON_SECRET | shared | shared | shared |
 | TEST_USER_* | local only | — | — |
 
+Gotcha: `vercel env pull` returns `[SENSITIVE]` for any var marked encrypted in Vercel. To get real prod Supabase keys programmatically, use `supabase projects api-keys --project-ref <ref> --output json` (works for anon + service_role). Prod URL is derivable: `https://<project-ref>.supabase.co`.
+
 ## Common commands
 ```
 npm run dev                       # Next.js dev server on :3000

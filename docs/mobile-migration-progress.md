@@ -76,7 +76,17 @@ Not started.
 - Installed `libpq` locally for psql access to Supabase pooler (`/opt/homebrew/opt/libpq/bin/psql`)
 - Migration `20260802120000_events_optional_venue_add_street_address.sql` applied to dev + prod (unrelated but landed same day)
 
+## Housekeeping done 2026-08-03 (continued)
+- Supabase CLI upgraded 2.101.0 → 2.111.0 (brew)
+- Vercel CLI upgraded 58.0.0 → 58.4.4 (npm -g)
+- `supabase/schema.sql` regenerated from live `supabase db dump --schema public` (was drifted — showed `fof_allowlist`; now includes new SECURITY DEFINER fns)
+- `docs/stack.md` — added gotcha note about `vercel env pull` masking sensitive vars
+
 ## Housekeeping still pending
-- Rewrite `schema.sql` from live prod DB (drift)
 - Env var rename `NEXT_PUBLIC_*` → `EXPO_PUBLIC_*` (Phase 2 prep)
 - Feature freeze decision on the web app during migration
+- Column-level trigger on `friendships` for full immutability (audit followup)
+- Hide `users.email` behind function-based search (audit followup)
+- Negative RLS tests locking in Phase 0 policy blocks (audit followup)
+- Remove `CRON_SECRET` from Vercel env once `vercel.json` crons are gone
+- Consider marking Ticketmaster/NYC.gov/Mapbox as "shared" (not "sensitive") in Vercel
