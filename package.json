@@ -13,7 +13,11 @@
     "test:e2e:ui": "playwright test --ui",
     "seed": "tsx tests/e2e/seed.ts",
     "teardown": "tsx tests/e2e/teardown.ts",
-    "sync:events": "tsx scripts/sync-events.ts"
+    "sync:events": "tsx scripts/sync-events.ts",
+    "mobile": "npm --prefix mobile start",
+    "mobile:web": "npm --prefix mobile run web",
+    "mobile:ios": "npm --prefix mobile run ios",
+    "mobile:android": "npm --prefix mobile run android"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

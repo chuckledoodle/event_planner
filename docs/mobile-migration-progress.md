@@ -65,7 +65,32 @@ Commit: `9618f80`
 
 ---
 
-## Phases 2–5 ⏳
+## Phase 2 — Expo scaffolding 🟡
+**Started 2026-08-03**
+
+### Done
+- Bootstrapped Expo Router project into `mobile/` via `create-expo-app@latest` (Expo SDK 57, Expo Router 57, React 19.2.3, RN 0.86.2, react-native-web 0.21)
+- Coexistence strategy: Expo lives in `mobile/` subdirectory with its own `package.json`, `node_modules`, config. Root Next.js untouched. Root `tsconfig.json` excludes `mobile/`.
+- Branding: `app.json` name/slug/scheme set to Atlas
+- NativeWind 4.2.6 + Tailwind 3.4.19 installed; `tailwind.config.js`, `babel.config.js`, `metro.config.js` wired; `src/global.css` has Tailwind directives; imported in root layout
+- `nativewind-env.d.ts` adds NativeWind's `className` prop types + CSS module declaration
+- Supabase JS client + `expo-secure-store` installed
+- `src/lib/supabase.ts` — universal storage adapter (SecureStore on native, localStorage on web); reads `EXPO_PUBLIC_SUPABASE_*` from env
+- `mobile/.env.local` created with dev Supabase URL + anon key (gitignored via `.env*.local`)
+- `src/app/index.tsx` — Atlas-branded hello-world exercising NativeWind classes + Supabase session check
+- Root `package.json` shims: `npm run mobile`, `mobile:web`, `mobile:ios`, `mobile:android`
+- Typecheck clean on both root (Next.js) + `mobile/` (Expo)
+
+### Not started yet (deferred to next chunks)
+- ⏳ EAS Build setup (needs Expo account + bundle ID reservation)
+- ⏳ `react-native-maps` install + platform-specific map component split
+- ⏳ Sentry SDK (needs Sentry project setup)
+- ⏳ PostHog SDK (needs PostHog project setup)
+- ⏳ Live device verification (Chuck runs `npm run mobile:web` to see hello-world in browser; native builds need EAS)
+
+Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
+
+## Phases 3–5 ⏳
 Not started.
 
 ---
