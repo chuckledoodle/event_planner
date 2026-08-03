@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Event } from '@/types/database'
 import EventInterestButton from './event-interest-button'
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories'
+import { eventVenueLabel } from '@/lib/event-location'
 import type { FriendAttendee } from './event-card'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
@@ -88,7 +89,7 @@ export default function EventCardMobile({ event, userInterest, creator, friendAc
           {event.title}
         </h3>
         <p className="text-[11px] text-[#8E8E98] truncate">
-          {event.neighborhood ? `${event.neighborhood} · ${event.venue_name}` : event.venue_name}
+          {event.neighborhood && event.venue_name ? `${event.neighborhood} · ${event.venue_name}` : eventVenueLabel(event)}
         </p>
         {series && (
           <Link

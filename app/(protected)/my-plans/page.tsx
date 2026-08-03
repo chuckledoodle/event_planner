@@ -8,7 +8,7 @@ type PlanRow = {
     id: string
     title: string
     date: string
-    venue_name: string
+    venue_name: string | null
     borough: string | null
     external_url: string | null
     source: string

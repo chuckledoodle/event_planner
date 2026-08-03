@@ -26,7 +26,7 @@ export type FriendActivityEvent = {
   eventId: string
   title: string
   date: string
-  venueName: string
+  venueName: string | null
   borough: string | null
   neighborhood: string | null
   latitude?: number | null
@@ -46,7 +46,7 @@ type CalendarEvent = {
   eventId: string
   title: string
   date: string
-  venueName: string
+  venueName: string | null
   borough: string | null
   externalUrl: string | null
   source: string
@@ -241,7 +241,7 @@ export default function FriendCalendar({ events }: { events: FriendActivityEvent
                 })}
               </p>
               <p className="text-xs text-[#52525C]">
-                {selected.venueName}{selected.borough ? ` · ${selected.borough}` : ''}
+                {selected.venueName || selected.borough || 'Location TBA'}{selected.venueName && selected.borough ? ` · ${selected.borough}` : ''}
               </p>
               {selected.series && (
                 <div className="flex items-center gap-1 mt-1 flex-wrap">

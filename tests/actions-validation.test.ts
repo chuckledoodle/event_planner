@@ -5,24 +5,32 @@ import { describe, it, expect } from 'vitest'
 
 function validateCreateEvent(fields: {
   title: string
-  venueName: string
-  borough: string
+  venueName?: string
+  streetAddress?: string
+  neighborhood?: string
   dateInput: string
   externalUrl?: string
 }): string | null {
   const title = fields.title.trim()
-  const venueName = fields.venueName.trim()
-  const borough = fields.borough.trim()
+  const venueName = (fields.venueName ?? '').trim()
+  const streetAddress = (fields.streetAddress ?? '').trim()
+  const neighborhood = (fields.neighborhood ?? '').trim()
   const { dateInput } = fields
 
   if (!title || title.length > 200) return 'Title is required (max 200 chars)'
-  if (!venueName || venueName.length > 200) return 'Venue is required (max 200 chars)'
-  if (!borough) return 'Borough is required'
+  if (venueName && venueName.length > 200) return 'Venue is too long (max 200 chars)'
+  if (streetAddress && streetAddress.length > 300) return 'Address is too long (max 300 chars)'
   if (!dateInput) return 'Date is required'
 
   const date = new Date(dateInput)
   if (isNaN(date.getTime())) return 'Invalid date'
   if (date < new Date()) return 'Date must be in the future'
+
+  // Post-geocode guarantee: server tries address → venue POI lookup → neighborhood
+  // centroid. In the pure-validation test we approximate that as: at least one
+  // of address or neighborhood must be present (venue-only relies on live POI
+  // lookup and can't be validated statically).
+  if (!streetAddress && !neighborhood) return 'We couldn\'t place this event on the map. Add a street address or pick a neighborhood so it can appear for your friends.'
 
   return null
 }
@@ -38,10 +46,18 @@ function validateProfile(name: string, bio: string): string | null {
 
 describe('createUserEvent validation', () => {
   const futureDate = new Date(Date.now() + 86400_000).toISOString()
-  const validBase = { title: 'Test Event', venueName: 'Central Park', borough: 'Manhattan', dateInput: futureDate }
+  const validBase = { title: 'Test Event', streetAddress: '123 Wythe Ave', dateInput: futureDate }
 
-  it('accepts a valid event', () => {
+  it('accepts a valid event with just an address', () => {
     expect(validateCreateEvent(validBase)).toBeNull()
+  })
+
+  it('accepts a valid event with just a neighborhood', () => {
+    expect(validateCreateEvent({ ...validBase, streetAddress: undefined, neighborhood: 'Williamsburg' })).toBeNull()
+  })
+
+  it('accepts a valid event with both address and neighborhood', () => {
+    expect(validateCreateEvent({ ...validBase, neighborhood: 'Williamsburg' })).toBeNull()
   })
 
   it('rejects empty title', () => {
@@ -60,16 +76,16 @@ describe('createUserEvent validation', () => {
     expect(validateCreateEvent({ ...validBase, title: 'a'.repeat(200) })).toBeNull()
   })
 
-  it('rejects empty venue', () => {
-    expect(validateCreateEvent({ ...validBase, venueName: '' })).toMatch(/venue/i)
+  it('rejects when both address and neighborhood are empty', () => {
+    expect(validateCreateEvent({ ...validBase, streetAddress: undefined })).toMatch(/street address or pick a neighborhood/i)
   })
 
   it('rejects venue over 200 chars', () => {
     expect(validateCreateEvent({ ...validBase, venueName: 'v'.repeat(201) })).toMatch(/venue/i)
   })
 
-  it('rejects empty borough', () => {
-    expect(validateCreateEvent({ ...validBase, borough: '' })).toMatch(/borough/i)
+  it('rejects address over 300 chars', () => {
+    expect(validateCreateEvent({ ...validBase, streetAddress: 'a'.repeat(301) })).toMatch(/address/i)
   })
 
   it('rejects empty date', () => {

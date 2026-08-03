@@ -9,7 +9,6 @@ import { getTimeRangeBounds, isValidTimeRange, groupEventsBySection, type Sectio
 import { getFriendAndFofUserIds } from '@/lib/friend-graph'
 import EventCard, { type FriendAttendee } from './_components/event-card'
 import EventCardMobile from './_components/event-card-mobile'
-import CreateEventForm from './_components/create-event-form'
 import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 
 const SECTION_LIMIT = 15
@@ -355,7 +354,6 @@ export default async function DiscoverPage({
             selectedDateFrom={dateFrom}
             selectedDateTo={dateTo}
           />
-          <CreateEventForm />
         </div>
       </div>
 

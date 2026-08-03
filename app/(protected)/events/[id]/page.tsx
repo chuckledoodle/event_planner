@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getClosenessMap } from '@/lib/friend-graph'
+import { eventVenueLabel } from '@/lib/event-location'
 import EventInterestButton from '@/app/(protected)/explore/_components/event-interest-button'
 
 type EventRow = {
@@ -10,9 +11,10 @@ type EventRow = {
   title: string
   description: string
   date: string
-  venue_name: string
+  venue_name: string | null
   borough: string | null
   neighborhood: string | null
+  street_address: string | null
   cover_image_url: string | null
   external_url: string | null
   source: string
@@ -96,7 +98,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
   const { data: eventRaw } = await supabase
     .from('events')
-    .select('id,title,description,date,venue_name,borough,neighborhood,cover_image_url,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
+    .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
     .eq('id', id)
     .maybeSingle()
 
@@ -167,7 +169,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         </p>
         <h1 className="text-2xl font-bold text-[#F2F2F5] leading-tight">{event.title}</h1>
         <p className="text-sm text-[#8E8E98]">
-          {event.venue_name}{location ? ` · ${location}` : ''}
+          {eventVenueLabel(event)}{location ? ` · ${location}` : ''}
         </p>
         {event.series && (
           <Link

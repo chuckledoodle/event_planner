@@ -28,7 +28,7 @@ create table public.events (
   title            text not null,
   description      text not null,
   date             timestamptz not null,
-  venue_name       text not null,
+  venue_name       text,
   borough          text,
   cover_image_url  text,
   external_url     text,
@@ -38,7 +38,8 @@ create table public.events (
   created_at       timestamptz default now() not null,
   latitude         float,
   longitude        float,
-  neighborhood     text
+  neighborhood     text,
+  street_address   text
 );
 
 create table public.event_interests (

@@ -38,7 +38,7 @@ function rsvpBadgeHtml(status: UserInterest): string {
   return `<div class="pin-rsvp-badge rsvp-${status}">${icon}</div>`
 }
 
-export function buildCategoryPinIcon(category: EventCategory, userInterest: UserInterest = null): L.DivIcon {
+export function buildCategoryPinIcon(category: EventCategory, userInterest: UserInterest = null, highlighted = false): L.DivIcon {
   const meta = getCategoryMeta(category)
   const iconSvg = renderToStaticMarkup(
     <meta.icon size={16} color="#fff" strokeWidth={2.5} />
@@ -46,7 +46,7 @@ export function buildCategoryPinIcon(category: EventCategory, userInterest: User
   const html = `<div class="event-pin category-pin" style="background-color:${meta.color}" title="${escapeHtml(meta.label)}">${iconSvg}${rsvpBadgeHtml(userInterest)}</div>`
   return L.divIcon({
     html,
-    className: 'event-pin-wrap',
+    className: `event-pin-wrap${highlighted ? ' highlighted' : ''}`,
     iconSize: SINGLE_SIZE,
     iconAnchor: [17, 17],
   })
@@ -58,10 +58,12 @@ export function buildCategoryPinIcon(category: EventCategory, userInterest: User
  *   2–3       → overlapping cluster
  *   4+        → 3 avatars + "+N" badge
  */
-export function buildFriendPinIcon(friends: PinFriend[], userInterest: UserInterest = null): L.DivIcon {
+export function buildFriendPinIcon(friends: PinFriend[], userInterest: UserInterest = null, highlighted = false): L.DivIcon {
+  const wrapClass = `event-pin-wrap${highlighted ? ' highlighted' : ''}`
+
   if (friends.length === 0) {
     // Callers hitting this branch should use buildCategoryPinIcon instead
-    return L.divIcon({ html: '', className: 'event-pin-wrap', iconSize: SINGLE_SIZE, iconAnchor: [17, 17] })
+    return L.divIcon({ html: '', className: wrapClass, iconSize: SINGLE_SIZE, iconAnchor: [17, 17] })
   }
 
   const rsvp = rsvpBadgeHtml(userInterest)
@@ -72,7 +74,7 @@ export function buildFriendPinIcon(friends: PinFriend[], userInterest: UserInter
     const html = `<div class="event-pin friend-pin ${ringClass}">${avatarInnerHtml(f)}${rsvp}</div>`
     return L.divIcon({
       html,
-      className: 'event-pin-wrap',
+      className: wrapClass,
       iconSize: SINGLE_SIZE,
       iconAnchor: [17, 17],
     })
@@ -91,7 +93,7 @@ export function buildFriendPinIcon(friends: PinFriend[], userInterest: UserInter
 
   return L.divIcon({
     html,
-    className: 'event-pin-wrap',
+    className: wrapClass,
     iconSize: CLUSTER_SIZE,
     iconAnchor: [32, 17],
   })

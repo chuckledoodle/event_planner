@@ -4,6 +4,7 @@ import type { Event } from '@/types/database'
 import EventInterestButton from './event-interest-button'
 import SendButton from './send-button'
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories'
+import { eventVenueLabel } from '@/lib/event-location'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
 export type FriendAttendee = { id: string; name: string; photoUrl: string | null; status: 'going' | 'interested' }
@@ -110,7 +111,7 @@ export default function EventCard({ event, userInterest, creator, friendActivity
               {event.title}
             </Link>
             <p className="text-xs text-[#8E8E98] mt-1">
-              {event.neighborhood ? `${event.neighborhood} · ${event.venue_name}` : event.venue_name}
+              {event.neighborhood && event.venue_name ? `${event.neighborhood} · ${event.venue_name}` : eventVenueLabel(event)}
             </p>
             {series && (
               <div className="flex items-center gap-1 mt-1.5 flex-wrap">

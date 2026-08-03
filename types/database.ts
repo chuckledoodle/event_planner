@@ -42,7 +42,7 @@ export type Event = {
   title: string
   description: string | null
   date: string
-  venue_name: string
+  venue_name: string | null
   borough: string | null
   cover_image_url: string | null
   external_url: string | null
@@ -53,6 +53,7 @@ export type Event = {
   latitude: number | null
   longitude: number | null
   neighborhood: string | null
+  street_address: string | null
   series_id: string | null
 }
 

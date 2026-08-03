@@ -132,6 +132,7 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
         latitude: lat,
         longitude: lng,
         neighborhood,
+        street_address: null,
       })
     }
 

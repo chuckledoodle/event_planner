@@ -111,3 +111,42 @@ export async function forwardGeocode(address: string): Promise<ForwardResult | n
     return null
   }
 }
+
+// NYC bounding box — filters out POI matches that Mapbox returns for
+// same-named venues in other cities (e.g., "The Loft" in Chicago).
+const NYC_BOUNDS = { minLat: 40.4774, maxLat: 40.9176, minLng: -74.2591, maxLng: -73.7002 }
+
+function isInNYC(lat: number, lng: number): boolean {
+  return lat >= NYC_BOUNDS.minLat && lat <= NYC_BOUNDS.maxLat &&
+    lng >= NYC_BOUNDS.minLng && lng <= NYC_BOUNDS.maxLng
+}
+
+// POI lookup via Mapbox Search Box API. Returns coordinates only when the
+// match falls inside NYC — for user-created event placement fallback when the
+// user gave a venue name but no address (e.g., "Madison Square Garden").
+export async function forwardVenueLookup(venueName: string): Promise<ForwardResult | null> {
+  const token = process.env.MAPBOX_ACCESS_TOKEN
+  if (!token) return null
+
+  const params = new URLSearchParams({
+    q: venueName,
+    access_token: token,
+    proximity: '-74.0060,40.7128',
+    limit: '1',
+  })
+
+  try {
+    const res = await fetch(`https://api.mapbox.com/search/searchbox/v1/forward?${params}`, {
+      cache: 'no-store',
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    const first = data?.features?.[0]
+    if (!first?.geometry?.coordinates) return null
+    const [lng, lat] = first.geometry.coordinates as [number, number]
+    if (!isInNYC(lat, lng)) return null
+    return { lat, lng, neighborhood: lookupNeighborhoodByCoords(lat, lng) }
+  } catch {
+    return null
+  }
+}

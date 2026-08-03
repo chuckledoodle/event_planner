@@ -105,6 +105,7 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
         latitude: geo.lat,
         longitude: geo.lng,
         neighborhood: geo.neighborhood,
+        street_address: null,
       })
     }
 

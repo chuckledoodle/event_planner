@@ -18,7 +18,7 @@ export type OwnEvent = {
   eventId: string
   title: string
   date: string
-  venueName: string
+  venueName: string | null
   neighborhood: string | null
   latitude: number
   longitude: number
@@ -31,12 +31,13 @@ type Props = {
   myOwnEvents?: OwnEvent[]
   mode: PinMode
   userInterestsByEventId?: Record<string, 'going' | 'interested'>
+  highlightEventId?: string | null
 }
 
 type Grouped = {
   eventId: string
   title: string
-  venueName: string
+  venueName: string | null
   externalUrl: string | null
   latitude: number
   longitude: number
@@ -141,7 +142,7 @@ function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'i
       <Link href={`/events/${g.eventId}`} className="event-popup-title event-popup-title-link">
         {g.title}
       </Link>
-      <div className="event-popup-venue">{g.venueName}</div>
+      <div className="event-popup-venue">{g.venueName || 'Location TBA'}</div>
       <div className="event-popup-rsvp">
         <EventInterestButton eventId={g.eventId} userInterest={userInterest} />
       </div>
@@ -181,10 +182,10 @@ function PopupBody({ g, userInterest }: { g: Grouped; userInterest: 'going' | 'i
   )
 }
 
-export default function EventPinMap({ events, myOwnEvents = [], mode, userInterestsByEventId = {} }: Props) {
+export default function EventPinMap({ events, myOwnEvents = [], mode, userInterestsByEventId = {}, highlightEventId = null }: Props) {
   const grouped = useMemo(() => groupByEvent(events, myOwnEvents), [events, myOwnEvents])
   // Include my RSVP status in the key so the pin icon rebuilds when I toggle it
-  const rerenderKey = `${mode}|${grouped.map(g => `${g.eventId}:${g.friends.length}:${userInterestsByEventId[g.eventId] ?? ''}`).join(',')}`
+  const rerenderKey = `${mode}|${highlightEventId ?? ''}|${grouped.map(g => `${g.eventId}:${g.friends.length}:${userInterestsByEventId[g.eventId] ?? ''}`).join(',')}`
 
   return (
     <MapContainer
@@ -206,26 +207,34 @@ export default function EventPinMap({ events, myOwnEvents = [], mode, userIntere
       />
       {grouped.map(g => {
         const myInterest = userInterestsByEventId[g.eventId] ?? null
+        const isHighlighted = g.eventId === highlightEventId
         // If there are no friends attending (my-only event), fall back to the
         // category icon regardless of the current mode.
         const icon = mode === 'category' || g.friends.length === 0
-          ? buildCategoryPinIcon(g.category, myInterest)
-          : buildFriendPinIcon(g.friends, myInterest)
+          ? buildCategoryPinIcon(g.category, myInterest, isHighlighted)
+          : buildFriendPinIcon(g.friends, myInterest, isHighlighted)
         return (
           <Marker
             key={`${rerenderKey}|${g.eventId}`}
             position={[g.latitude, g.longitude]}
             icon={icon}
           >
-            <Tooltip direction="top" offset={[0, -18]} className="nmap-tooltip" sticky>
-              <span className="nmap-name">{g.title}</span> — {g.venueName}
-              {mode === 'friend' && g.friends.length > 0 && (
-                <>
-                  <br />
-                  <TooltipSummary friends={g.friends} />
-                </>
-              )}
-            </Tooltip>
+            {isHighlighted && (
+              <Tooltip direction="top" offset={[0, -32]} permanent className="event-added-tooltip">
+                Event added!
+              </Tooltip>
+            )}
+            {!isHighlighted && (
+              <Tooltip direction="top" offset={[0, -18]} className="nmap-tooltip" sticky>
+                <span className="nmap-name">{g.title}</span>{g.venueName ? ` — ${g.venueName}` : ''}
+                {mode === 'friend' && g.friends.length > 0 && (
+                  <>
+                    <br />
+                    <TooltipSummary friends={g.friends} />
+                  </>
+                )}
+              </Tooltip>
+            )}
             <Popup className="event-popup-wrap" maxWidth={300} minWidth={220}>
               <PopupBody g={g} userInterest={userInterestsByEventId[g.eventId] ?? null} />
             </Popup>

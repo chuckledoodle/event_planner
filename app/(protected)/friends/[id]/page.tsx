@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { Event } from '@/types/database'
 import InterestBarChart from '@/components/interest-bar-chart'
 import { aggregatePastGoingInterests, type InterestEventRow } from '@/lib/interest-stats'
+import { eventVenueLabel } from '@/lib/event-location'
 import SendFriendRequestButton from './_components/send-friend-request-button'
 
 type EventWithStatus = Event & { status: 'going' | 'interested' }
@@ -46,7 +47,7 @@ function EventList({ events }: { events: EventWithStatus[] }) {
             })}
           </p>
           <p className="text-xs text-[#52525C]">
-            {event.venue_name}{event.borough ? ` · ${event.borough}` : ''}
+            {eventVenueLabel(event)}{event.borough ? ` · ${event.borough}` : ''}
           </p>
           {event.external_url && (
             <a href={event.external_url} target="_blank" rel="noopener noreferrer"

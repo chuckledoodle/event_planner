@@ -10,7 +10,7 @@ export type FofActivityEvent = {
   eventId: string
   title: string
   date: string
-  venueName: string
+  venueName: string | null
   borough: string | null
   externalUrl: string | null
   source: string
@@ -24,7 +24,7 @@ type CalendarEvent = {
   eventId: string
   title: string
   date: string
-  venueName: string
+  venueName: string | null
   borough: string | null
   externalUrl: string | null
   source: string
@@ -208,7 +208,7 @@ export default function FofCalendar({ events }: { events: FofActivityEvent[] }) 
               })}
             </p>
             <p className="text-xs text-[#52525C]">
-              {selected.venueName}{selected.borough ? ` · ${selected.borough}` : ''}
+              {selected.venueName || selected.borough || 'Location TBA'}{selected.venueName && selected.borough ? ` · ${selected.borough}` : ''}
             </p>
           </div>
 

@@ -1,7 +1,8 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import TimeSlider from './time-slider'
 import type { FriendActivityEvent } from './friend-calendar'
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods'
@@ -37,8 +38,50 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
   const hasMapableEvents = realEvents.some(e => e.neighborhood && APPROVED_SET.has(e.neighborhood))
   const events = hasMapableEvents ? realEvents : MOCK_FRIEND_ACTIVITY
   const [selectedWeek, setSelectedWeek] = useState(0)
-  const [friendsOnly, setFriendsOnly] = useState(false)
   const [pinMode, setPinMode] = useState<PinMode>('category')
+
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const highlightId = searchParams.get('highlight')
+  const [outOfRangeToast, setOutOfRangeToast] = useState<string | null>(null)
+
+  // On mount / when the highlight param changes: find the event, jump the
+  // slider to its week, and set a timer to strip the param from the URL so
+  // the highlight fades after a few seconds and doesn't re-fire on refresh.
+  useEffect(() => {
+    if (!highlightId) return
+    const match =
+      events.find(e => e.eventId === highlightId) ??
+      myOwnEvents.find(e => e.eventId === highlightId)
+
+    if (!match) {
+      setOutOfRangeToast('Event added — refresh to see it on the map.')
+    } else {
+      const eventDate = new Date(match.date)
+      const now = new Date()
+      const startOfThisWeek = new Date(now)
+      startOfThisWeek.setDate(now.getDate() - now.getDay())
+      startOfThisWeek.setHours(0, 0, 0, 0)
+      const diffMs = eventDate.getTime() - startOfThisWeek.getTime()
+      const weekIndex = Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000))
+
+      if (weekIndex < 0 || weekIndex >= TOTAL_WEEKS) {
+        setOutOfRangeToast(
+          `Event added for ${eventDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — outside the current ${TOTAL_WEEKS}-week view.`,
+        )
+      } else {
+        setSelectedWeek(weekIndex)
+      }
+    }
+
+    // Clear the URL param after ~2s so the highlight naturally fades and a
+    // refresh doesn't re-trigger the flow.
+    const t = setTimeout(() => {
+      router.replace('/friends', { scroll: false })
+      setOutOfRangeToast(null)
+    }, 2000)
+    return () => clearTimeout(t)
+  }, [highlightId, events, myOwnEvents, router])
 
   const { start, end } = useMemo(() => getWeekBounds(selectedWeek), [selectedWeek])
 
@@ -52,26 +95,17 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
     [myOwnEvents, start, end],
   )
 
-  const filteredEvents = useMemo(() => {
-    if (!friendsOnly) return weekEvents
-    const friendEventIds = new Set(weekEvents.filter(e => e.isFriend !== false).map(e => e.eventId))
-    return weekEvents.filter(e => friendEventIds.has(e.eventId))
-  }, [weekEvents, friendsOnly])
-
-  // My-only events are hidden when "Friends only" is on (they have no friend attending by definition)
-  const filteredMyOwn = friendsOnly ? [] : weekMyOwn
-
   const uniqueEventCount = useMemo(() => {
-    const ids = new Set(filteredEvents.map(e => e.eventId))
-    for (const m of filteredMyOwn) ids.add(m.eventId)
+    const ids = new Set(weekEvents.map(e => e.eventId))
+    for (const m of weekMyOwn) ids.add(m.eventId)
     return ids.size
-  }, [filteredEvents, filteredMyOwn])
+  }, [weekEvents, weekMyOwn])
 
   const unmappedEventCount = useMemo(() => {
-    const withCoords = new Set(filteredEvents.filter(e => e.latitude != null && e.longitude != null).map(e => e.eventId))
-    const all = new Set(filteredEvents.map(e => e.eventId))
+    const withCoords = new Set(weekEvents.filter(e => e.latitude != null && e.longitude != null).map(e => e.eventId))
+    const all = new Set(weekEvents.map(e => e.eventId))
     return all.size - withCoords.size
-  }, [filteredEvents])
+  }, [weekEvents])
 
   if (!hasFriends) {
     return (
@@ -99,19 +133,21 @@ export default function FriendsActivityView({ events: realEvents, myOwnEvents = 
         />
         <div className="flex items-center gap-4 shrink-0">
           <PinModeToggle pinMode={pinMode} setPinMode={setPinMode} />
-          <FriendsOnlyToggle friendsOnly={friendsOnly} setFriendsOnly={setFriendsOnly} />
         </div>
       </div>
 
       <div className="relative z-0 -mx-6 sm:mx-0">
-        <EventPinMap events={filteredEvents} myOwnEvents={filteredMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} />
+        <EventPinMap events={weekEvents} myOwnEvents={weekMyOwn} mode={pinMode} userInterestsByEventId={userInterestsByEventId} highlightEventId={highlightId} />
+
+        {outOfRangeToast && (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1002] px-3 py-1.5 rounded-full bg-green-500/90 text-white text-xs font-medium shadow-lg">
+            {outOfRangeToast}
+          </div>
+        )}
 
         <div className="absolute top-3 right-3 z-[1000] sm:hidden flex flex-col gap-2 items-end">
           <div className="bg-[#0F1523]/85 backdrop-blur-md border border-white/10 rounded-full p-0.5">
             <PinModeToggle pinMode={pinMode} setPinMode={setPinMode} />
-          </div>
-          <div className="bg-[#0F1523]/85 backdrop-blur-md border border-white/10 rounded-full px-3 py-1.5">
-            <FriendsOnlyToggle friendsOnly={friendsOnly} setFriendsOnly={setFriendsOnly} />
           </div>
         </div>
 
@@ -158,19 +194,3 @@ function PinModeToggle({ pinMode, setPinMode }: { pinMode: PinMode; setPinMode: 
   )
 }
 
-function FriendsOnlyToggle({ friendsOnly, setFriendsOnly }: { friendsOnly: boolean; setFriendsOnly: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={friendsOnly}
-      onClick={() => setFriendsOnly(!friendsOnly)}
-      className="flex items-center gap-2"
-    >
-      <span className="text-[11px] text-[#52525C] whitespace-nowrap">Friends only</span>
-      <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ${friendsOnly ? 'bg-brand' : 'bg-white/10'}`}>
-        <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${friendsOnly ? 'translate-x-4' : 'translate-x-0'}`} />
-      </span>
-    </button>
-  )
-}

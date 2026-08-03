@@ -82,6 +82,34 @@ body {
   transition: transform 120ms ease-out;
 }
 .event-pin:hover { transform: scale(1.15); z-index: 10; }
+
+/* Just-added pin — scales up briefly so the user sees where the new event
+   landed on the map. The paired "Event added!" tooltip appears next to it
+   for confirmation. `overflow: visible` needed because Leaflet's default
+   marker wrapper can clip transformed children. */
+.event-pin-wrap.highlighted {
+  z-index: 1000;
+  overflow: visible;
+}
+.event-pin-wrap.highlighted .event-pin {
+  transform: scale(1.6);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #3b82f6, 0 4px 14px rgba(59,130,246,0.5);
+}
+
+/* "Event added!" tooltip that appears above the highlighted pin. Kept simple
+   and readable at any map zoom; overrides Leaflet's default tooltip chrome. */
+.event-added-tooltip {
+  background: #3b82f6 !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+  white-space: nowrap;
+}
+.event-added-tooltip::before { display: none !important; }
 .category-pin { color: #fff; }
 .friend-pin {
   background: #1a2535;

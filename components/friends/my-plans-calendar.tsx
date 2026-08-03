@@ -10,7 +10,7 @@ export type MyPlanEvent = {
   eventId: string
   title: string
   date: string
-  venueName: string
+  venueName: string | null
   borough: string | null
   externalUrl: string | null
   source: string
@@ -68,7 +68,7 @@ function EventDetail({ event, onClose }: { event: MyPlanEvent; onClose: () => vo
             })}
           </p>
           <p className="text-xs text-[#52525C]">
-            {event.venueName}{event.borough ? ` · ${event.borough}` : ''}
+            {event.venueName || event.borough || 'Location TBA'}{event.venueName && event.borough ? ` · ${event.borough}` : ''}
           </p>
         </div>
         <span className={`shrink-0 text-[10px] font-semibold px-2 py-1 rounded-full ${
