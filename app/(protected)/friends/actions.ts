@@ -139,39 +139,20 @@ export async function fetchMyFriends(): Promise<Array<{ id: string; name: string
 
 export async function processInviteLink(token: string): Promise<ActionState & { alreadyFriends?: boolean }> {
   const supabase = await createClient()
-  const { data: { user: me } } = await supabase.auth.getUser()
-  if (!me) return { error: 'Not authenticated' }
 
-  const { data: invite } = await supabase
-    .from('invite_links')
-    .select('user_id')
-    .eq('token', token)
-    .single()
+  const { data, error } = await supabase.rpc('redeem_invite_link', { invite_token: token })
+  if (error) return { error: error.message }
 
-  if (!invite) return { error: 'Invalid invite link' }
-  if (invite.user_id === me.id) return { error: "You can't add yourself" }
-
-  const { data: existing } = await supabase
-    .from('friendships')
-    .select('id, status')
-    .or(`and(requester_id.eq.${me.id},addressee_id.eq.${invite.user_id}),and(requester_id.eq.${invite.user_id},addressee_id.eq.${me.id})`)
-    .maybeSingle()
-
-  if (existing?.status === 'accepted') return { alreadyFriends: true }
-
-  if (existing) {
-    const { error } = await supabase
-      .from('friendships')
-      .update({ status: 'accepted', accepted_at: new Date().toISOString() })
-      .eq('id', existing.id)
-    if (error) return { error: error.message }
-  } else {
-    const { error } = await supabase
-      .from('friendships')
-      .insert({ requester_id: me.id, addressee_id: invite.user_id, status: 'accepted' })
-    if (error) return { error: error.message }
+  const result = data as { status: string; inviter_id?: string }
+  switch (result.status) {
+    case 'unauthenticated': return { error: 'Not authenticated' }
+    case 'invalid':         return { error: 'Invalid invite link' }
+    case 'self':            return { error: "You can't add yourself" }
+    case 'already_friends': return { alreadyFriends: true }
+    case 'success':
+      revalidatePath('/friends')
+      return { success: true }
+    default:
+      return { error: 'Unexpected response' }
   }
-
-  revalidatePath('/friends')
-  return { success: true }
 }
