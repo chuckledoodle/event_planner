@@ -3,7 +3,7 @@
 // the Explore screen; this component just displays + emits the delta.
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { forwardRef, useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods';
@@ -49,12 +49,10 @@ function Chip({
 type Props = {
   value: FilterState;
   onChange: (next: FilterState) => void;
+  ref?: Ref<BottomSheetModal>;
 };
 
-const FiltersSheet = forwardRef<BottomSheetModal, Props>(function FiltersSheet(
-  { value, onChange },
-  ref
-) {
+export default function FiltersSheet({ value, onChange, ref }: Props) {
   const [draft, setDraft] = useState<FilterState>(value);
 
   function reset() {
@@ -181,6 +179,4 @@ const FiltersSheet = forwardRef<BottomSheetModal, Props>(function FiltersSheet(
       </View>
     </BottomSheetModal>
   );
-});
-
-export default FiltersSheet;
+}

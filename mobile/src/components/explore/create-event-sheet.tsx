@@ -8,7 +8,7 @@
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { ChevronDown, Link, Pencil, Sparkles, X } from 'lucide-react-native';
-import { forwardRef, useMemo, useState } from 'react';
+import { useMemo, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
@@ -30,14 +30,12 @@ type ParsedData = {
 type Props = {
   userId: string;
   onCreated: () => void;
+  ref?: Ref<BottomSheetModal>;
 };
 
 const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
 
-const CreateEventSheet = forwardRef<BottomSheetModal, Props>(function CreateEventSheet(
-  { userId, onCreated },
-  ref
-) {
+export default function CreateEventSheet({ userId, onCreated, ref }: Props) {
   const { openEvent } = useEventSheet();
 
   const [mode, setMode] = useState<Mode>('link');
@@ -405,7 +403,7 @@ const CreateEventSheet = forwardRef<BottomSheetModal, Props>(function CreateEven
       </BottomSheetScrollView>
     </BottomSheetModal>
   );
-});
+}
 
 function FormField({
   label,
@@ -429,5 +427,3 @@ function FormField({
     </View>
   );
 }
-
-export default CreateEventSheet;
