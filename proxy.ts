@@ -2,6 +2,12 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  // Well-known files (Apple AASA, Android assetlinks) must be publicly reachable
+  // for Universal Links / App Links verification. Skip auth entirely.
+  if (request.nextUrl.pathname.startsWith('/.well-known/')) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
