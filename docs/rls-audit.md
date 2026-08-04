@@ -246,3 +246,8 @@ Account deletion Edge Function pushed to Phase 3 (design with Profile screen).
 - Column-level grants (or trigger) on `friendships` to make `requester_id`/`addressee_id` fully immutable
 - Consider hiding `users.email` behind a function-based search
 - Add tests: at least one negative test per Critical finding, to lock in that the policy actually blocks the exploit
+
+## Gotchas discovered later (post-Phase 0)
+
+- **Supabase Storage uploads need a SELECT policy** on the target rows, even for public buckets. The storage service's SQL is `INSERT ... RETURNING *`, and `RETURNING` requires SELECT permission on the returned row. Symptom: uploads fail with a "new row violates row-level security policy" error even when INSERT/UPDATE policies clearly permit. Fix: migration `20260804170000_avatars_bucket_add_select_policy.sql` added `SELECT` policies on `storage.objects` (avatars-scoped) and `storage.buckets` (all).
+- **`storage.buckets` needs a SELECT policy** for authenticated users so the storage service can verify bucket existence during metadata calls.
