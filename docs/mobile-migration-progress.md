@@ -98,7 +98,26 @@ Commit: `9618f80`
 
 Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 
-## Phases 3–5 ⏳
+## Phase 3 — Screens rebuild 🟡
+**Started 2026-08-04**
+
+### Done — Auth foundation
+- Route restructure into Expo Router groups: `src/app/(auth)/` for public routes, `src/app/(app)/` for protected routes with bottom tabs. Existing `index.tsx` + `explore.tsx` moved into `(app)/`.
+- `src/lib/auth.tsx` — `AuthProvider` + `useSession` hook. Subscribes to `supabase.auth.onAuthStateChange`; whole tree re-renders on sign-in/out.
+- Root `_layout.tsx` — providers (Sentry, PostHog, Theme, Auth) + `AuthGate` component. Segment-aware redirect: unauthed users get sent to `/(auth)/login`, authed users leaving the auth group get sent into `/(app)`. Splash screen hides once session state resolves.
+- `src/app/(auth)/_layout.tsx` — Stack navigator, no chrome.
+- `src/app/(app)/_layout.tsx` — bottom tabs (moved AppTabs here from root).
+- `src/app/(auth)/login.tsx` — Atlas-branded login screen (dark, brand blue, matches web). Email + password. Sign in / Sign up toggle. Error + loading states.
+- `src/app/(app)/index.tsx` — updated to show current user email + a Sign out button (using `useSession()` + `supabase.auth.signOut`).
+
+### Not started yet
+- ⏳ Google OAuth (needs deep-link callback via `atlas://` scheme + `expo-web-browser` + Supabase `signInWithOAuth`)
+- ⏳ Sign in with Apple (Apple provider config in Supabase + native SDK)
+- ⏳ Onboarding screen (currently in Next.js middleware — needs porting)
+- ⏳ Profile screen + account deletion (Apple 5.1.1(v) requirement)
+- ⏳ My Plans, Friends list, Event detail, Explore, Friends map screens
+
+## Phases 4–5 ⏳
 Not started.
 
 ---

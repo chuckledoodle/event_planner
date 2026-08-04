@@ -1,13 +1,14 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { useColorScheme, View } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { AuthProvider, useSession } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -15,33 +16,58 @@ const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN
 if (SENTRY_DSN) {
   Sentry.init({
     dsn: SENTRY_DSN,
-    // 20% traces sampled in prod; disabled in dev to keep noise low.
     tracesSampleRate: __DEV__ ? 0 : 0.2,
-    // Errors are always captured regardless of tracesSampleRate.
   })
 }
 
 const POSTHOG_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY
 const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST
 
-function TabLayout() {
+// Segment-aware redirect: kicks unauthed users to /login, authed users into
+// the app shell. Runs on every session/segment change; keeps navigation
+// declarative rather than requiring every screen to check auth manually.
+function AuthGate() {
+  const { session, loading } = useSession();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading) return;
+    // Session known — safe to release the splash screen so whichever
+    // group the router lands on renders behind it.
+    SplashScreen.hideAsync().catch(() => {});
+
+    const inAuthGroup = segments[0] === '(auth)';
+    if (!session && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (session && inAuthGroup) {
+      router.replace('/(app)');
+    }
+  }, [session, loading, segments, router]);
+
+  if (loading) return <View className="flex-1 bg-[#080D16]" />;
+  return <Slot />;
+}
+
+function RootLayout() {
   const colorScheme = useColorScheme();
-  const app = (
+  const tree = (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
     </ThemeProvider>
   );
 
-  if (!POSTHOG_KEY) return app;
+  if (!POSTHOG_KEY) return tree;
   return (
     <PostHogProvider
       apiKey={POSTHOG_KEY}
       options={{ host: POSTHOG_HOST, captureAppLifecycleEvents: true }}
     >
-      {app}
+      {tree}
     </PostHogProvider>
   );
 }
 
-export default Sentry.wrap(TabLayout);
+export default Sentry.wrap(RootLayout);
