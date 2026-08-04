@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
 import { useColorScheme } from 'react-native';
+import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
@@ -10,10 +11,20 @@ import AppTabs from '@/components/app-tabs';
 
 SplashScreen.preventAutoHideAsync();
 
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN
+if (SENTRY_DSN) {
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    // 20% traces sampled in prod; disabled in dev to keep noise low.
+    tracesSampleRate: __DEV__ ? 0 : 0.2,
+    // Errors are always captured regardless of tracesSampleRate.
+  })
+}
+
 const POSTHOG_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY
 const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST
 
-export default function TabLayout() {
+function TabLayout() {
   const colorScheme = useColorScheme();
   const app = (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -32,3 +43,5 @@ export default function TabLayout() {
     </PostHogProvider>
   );
 }
+
+export default Sentry.wrap(TabLayout);

@@ -90,7 +90,7 @@ Commit: `9618f80`
 ### Not started yet (deferred to next chunks)
 - ⏳ Reserve bundle ID (`com.chuckgerard.atlas` or similar) on Apple + Google Play stores
 - ✅ `react-native-maps` installed (1.27.2) + platform-split Map component created (`map.native.tsx` uses react-native-maps; `map.web.tsx` is a placeholder; `map.tsx` acts as TS resolution stub). Real Leaflet integration on web deferred to Phase 3 when Explore/Friends screens land.
-- ⏳ Sentry SDK (needs Sentry project + DSN)
+- ✅ Sentry SDK — `@sentry/react-native` installed + config plugin registered. `EXPO_PUBLIC_SENTRY_DSN` in `mobile/.env.local` (dev) and as EAS Secret across all 3 build profiles. `Sentry.init()` runs before render; root layout wrapped with `Sentry.wrap()`. Metro config uses `getSentryExpoConfig` for source-map hooks. Source-map upload during EAS Build deferred (needs `SENTRY_AUTH_TOKEN` — Chuck flags when ready). tracesSampleRate: 0 in dev, 0.2 in prod. Errors always captured.
 - ✅ PostHog SDK — `posthog-react-native` 4.61.4 + peer deps installed. Root layout wrapped in `PostHogProvider`. Env vars `EXPO_PUBLIC_POSTHOG_KEY` + `EXPO_PUBLIC_POSTHOG_HOST` in `mobile/.env.local` (dev) and as EAS Secrets (used across all build profiles). `captureAppLifecycleEvents: true`. Session replay off by default.
 - ✅ Prod env vars via EAS Secrets — 2026-08-04. Created 4 project-scoped secrets (dev + prod URL and anon key). `eas.json` per-profile env: development + preview reference `*_DEV` secrets, production references `*_PROD`. Values never in git.
 - ⏳ Universal Links / App Links (needed for PKCE OAuth callback in Phase 3 auth flow)
