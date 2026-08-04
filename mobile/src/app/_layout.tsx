@@ -8,7 +8,7 @@ import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
-import { AuthProvider, useSession } from '@/lib/auth';
+import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,23 +27,34 @@ const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST
 // the app shell. Runs on every session/segment change; keeps navigation
 // declarative rather than requiring every screen to check auth manually.
 function AuthGate() {
-  const { session, loading } = useSession();
+  const { session, profile, loading } = useSession();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     if (loading) return;
-    // Session known — safe to release the splash screen so whichever
-    // group the router lands on renders behind it.
     SplashScreen.hideAsync().catch(() => {});
 
     const inAuthGroup = segments[0] === '(auth)';
-    if (!session && !inAuthGroup) {
-      router.replace('/(auth)/login');
-    } else if (session && inAuthGroup) {
+    const onOnboarding = segments[1] === 'onboarding';
+    const email = session?.user.email ?? '';
+    const complete = profile ? isProfileComplete(profile.name, email) : false;
+
+    if (!session) {
+      if (!inAuthGroup) router.replace('/(auth)/login');
+      return;
+    }
+
+    // Signed in but profile not yet loaded — wait for the fetch to land before
+    // deciding whether to route to onboarding.
+    if (!profile) return;
+
+    if (!complete && !onOnboarding) {
+      router.replace('/(auth)/onboarding');
+    } else if (complete && inAuthGroup) {
       router.replace('/(app)');
     }
-  }, [session, loading, segments, router]);
+  }, [session, profile, loading, segments, router]);
 
   if (loading) return <View className="flex-1 bg-[#080D16]" />;
   return <Slot />;

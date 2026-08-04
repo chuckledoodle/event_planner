@@ -113,8 +113,11 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 ### Not started yet
 - ⏳ Google OAuth (needs deep-link callback via `atlas://` scheme + `expo-web-browser` + Supabase `signInWithOAuth`)
 - ⏳ Sign in with Apple (Apple provider config in Supabase + native SDK)
-- ⏳ Onboarding screen (currently in Next.js middleware — needs porting)
-- ⏳ Profile screen + account deletion (Apple 5.1.1(v) requirement)
+- ✅ Onboarding screen `(auth)/onboarding.tsx` — name entry with same completeness rule as Next.js (`isProfileComplete(name, email)` in `lib/auth.tsx`). AuthGate now 3-way: no session → login; session + incomplete profile → onboarding; session + complete → app.
+- ✅ Profile screen `(app)/profile.tsx` — editable name, bio, `is_bridge` toggle, sign out. Added to bottom tabs (placeholder icon reuses home.png; TODO real icon).
+- ✅ AuthProvider fetches `public.users` row alongside session; exposes `profile` + `refreshProfile()`. Every screen can read profile via `useSession()`.
+- ⏳ Avatar upload (needs `expo-image-picker` + Supabase Storage; RLS already scoped to user's folder in Phase 0)
+- ⏳ Account deletion (Apple 5.1.1(v) — needs Supabase Edge Function `delete-my-account`)
 - ⏳ My Plans, Friends list, Event detail, Explore, Friends map screens
 
 ## Phases 4–5 ⏳

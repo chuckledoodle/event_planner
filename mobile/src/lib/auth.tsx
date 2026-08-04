@@ -1,37 +1,84 @@
-// Session context — subscribes to Supabase auth state and exposes it to the app.
-// Powered by supabase.auth.onAuthStateChange so the whole tree re-renders on
-// sign-in / sign-out without imperative navigation from every action.
+// Session + profile context. Subscribes to Supabase auth state and fetches the
+// public.users row alongside so the auth gate can enforce onboarding completeness
+// without every screen having to query the profile separately.
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
 import { supabase } from './supabase'
 
-type AuthContextValue = {
-  session: Session | null
-  loading: boolean
+export type Profile = {
+  name: string
+  bio: string | null
+  profile_photo_url: string | null
+  is_bridge: boolean
 }
 
-const AuthContext = createContext<AuthContextValue>({ session: null, loading: true })
+type AuthContextValue = {
+  session: Session | null
+  profile: Profile | null
+  loading: boolean
+  refreshProfile: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue>({
+  session: null,
+  profile: null,
+  loading: true,
+  refreshProfile: async () => {},
+})
+
+// A user's profile is "complete" once their name diverges from the email-prefix
+// default that the handle_new_user trigger seeds. Matches the Next.js check.
+export function isProfileComplete(name: string, email: string): boolean {
+  const prefix = email.split('@')[0]
+  return name.trim().length > 0 && name !== prefix
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const fetchProfile = useCallback(async (userId: string) => {
+    const { data } = await supabase
+      .from('users')
+      .select('name, bio, profile_photo_url, is_bridge')
+      .eq('id', userId)
+      .single()
+    setProfile((data as Profile | null) ?? null)
+  }, [])
+
+  const refreshProfile = useCallback(async () => {
+    if (session?.user.id) await fetchProfile(session.user.id)
+  }, [session, fetchProfile])
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let mounted = true
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted) return
       setSession(data.session)
+      if (data.session?.user.id) await fetchProfile(data.session.user.id)
       setLoading(false)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, next) => {
       setSession(next)
+      if (next?.user.id) await fetchProfile(next.user.id)
+      else setProfile(null)
     })
 
-    return () => subscription.unsubscribe()
-  }, [])
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [fetchProfile])
 
-  return <AuthContext.Provider value={{ session, loading }}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ session, profile, loading, refreshProfile }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useSession() {
