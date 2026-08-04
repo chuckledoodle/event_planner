@@ -2,14 +2,10 @@
 // Served at /.well-known/apple-app-site-association via next.config rewrite,
 // with Content-Type: application/json (Apple's strict requirement).
 //
-// The Team ID placeholder must be replaced with the real Apple Developer Team ID
-// before Universal Links resolve to the app on device. Get the Team ID from
-// Apple Developer Portal → Membership once signup completes.
-//
-// After changing this file: Apple caches AASA aggressively (~24 hrs). To force
-// refresh on device, delete + reinstall the app.
+// Apple caches AASA aggressively (~24 hrs). After changing this file, to force
+// refresh on a device delete + reinstall the app.
 
-const TEAM_ID = '__TEAM_ID__' // TODO: replace with real Apple Team ID
+const TEAM_ID = '9XERV27879'
 const BUNDLE_ID = 'com.chuckgerard.atlas'
 
 export function GET() {
