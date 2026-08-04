@@ -10,7 +10,13 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.chuckgerard.atlas",
-      "associatedDomains": ["applinks:event-planner-plum-chi.vercel.app"]
+      "associatedDomains": [
+        "applinks:event-planner-plum-chi.vercel.app",
+        "applinks:event-planner-plum-chi.vercel.app"
+      ],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.chuckgerard.atlas",
@@ -25,8 +31,16 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "event-planner-plum-chi.vercel.app" }],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "data": [
+            {
+              "scheme": "https",
+              "host": "event-planner-plum-chi.vercel.app"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
