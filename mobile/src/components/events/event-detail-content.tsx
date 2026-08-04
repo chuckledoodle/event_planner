@@ -271,6 +271,19 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               ) : null}
             </View>
 
+            {/* Social first: WHO is going / interested. Above the fold at the
+                45% snap so the primary answer is always "who's here?". */}
+            {going.length === 0 && interested.length === 0 ? (
+              attendeesLoaded ? (
+                <Text className="py-2 text-center text-sm text-[#52525C]">No RSVPs yet.</Text>
+              ) : null
+            ) : (
+              <View className="gap-5">
+                <AttendeeSection label="Going" color="#22c55e" attendees={going} />
+                <AttendeeSection label="Interested" color="#3b82f6" attendees={interested} />
+              </View>
+            )}
+
             <EventInterestButton
               eventId={core.id}
               userId={userId}
@@ -324,17 +337,6 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                 </View>
               </View>
             ) : null}
-
-            {going.length === 0 && interested.length === 0 ? (
-              attendeesLoaded ? (
-                <Text className="py-4 text-center text-sm text-[#52525C]">No RSVPs yet.</Text>
-              ) : null
-            ) : (
-              <View className="gap-5">
-                <AttendeeSection label="Going" color="#22c55e" attendees={going} />
-                <AttendeeSection label="Interested" color="#3b82f6" attendees={interested} />
-              </View>
-            )}
           </View>
         ) : null}
       </BottomSheetScrollView>
