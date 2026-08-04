@@ -10,6 +10,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import CreateEventSheet from '@/components/explore/create-event-sheet';
 import EventCard from '@/components/explore/event-card';
 import FiltersSheet, { FilterState } from '@/components/explore/filters-sheet';
 import { useSession } from '@/lib/auth';
@@ -35,6 +36,7 @@ export default function ExploreScreen() {
   const [feed, setFeed] = useState<ExploreFeed | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const filterSheetRef = useRef<BottomSheetModal>(null);
+  const createSheetRef = useRef<BottomSheetModal>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -89,7 +91,7 @@ export default function ExploreScreen() {
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => { /* create-event modal wired in next chunk */ }}
+          onPress={() => createSheetRef.current?.present()}
           hitSlop={8}
           className="flex-row items-center gap-1.5 rounded-full border border-[#3B7DD8]/40 bg-[#3B7DD8]/15 px-3 py-1.5">
           <Plus size={13} color="#3B7DD8" />
@@ -146,6 +148,7 @@ export default function ExploreScreen() {
         value={filters}
         onChange={setFilters}
       />
+      <CreateEventSheet ref={createSheetRef} userId={userId} onCreated={load} />
     </SafeAreaView>
   );
 }

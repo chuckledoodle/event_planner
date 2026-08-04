@@ -27,7 +27,40 @@ export function lookupNeighborhoodByCoords(lat: number, lng: number): string | n
   return null
 }
 
-type ForwardResult = { lat: number; lng: number; neighborhood: string | null }
+export type ForwardResult = { lat: number; lng: number; neighborhood: string | null }
+
+// NYC bbox — filters out POI matches Mapbox returns for same-named venues in
+// other cities (e.g., "The Loft" in Chicago).
+const NYC_BOUNDS = { minLat: 40.4774, maxLat: 40.9176, minLng: -74.2591, maxLng: -73.7002 }
+function isInNYC(lat: number, lng: number): boolean {
+  return lat >= NYC_BOUNDS.minLat && lat <= NYC_BOUNDS.maxLat &&
+    lng >= NYC_BOUNDS.minLng && lng <= NYC_BOUNDS.maxLng
+}
+
+export async function forwardVenueLookup(venueName: string): Promise<ForwardResult | null> {
+  const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
+  if (!token) return null
+
+  const params = new URLSearchParams({
+    q: venueName,
+    access_token: token,
+    proximity: '-74.0060,40.7128',
+    limit: '1',
+  })
+
+  try {
+    const res = await fetch(`https://api.mapbox.com/search/searchbox/v1/forward?${params}`)
+    if (!res.ok) return null
+    const data = await res.json()
+    const first = data?.features?.[0]
+    if (!first?.geometry?.coordinates) return null
+    const [lng, lat] = first.geometry.coordinates as [number, number]
+    if (!isInNYC(lat, lng)) return null
+    return { lat, lng, neighborhood: lookupNeighborhoodByCoords(lat, lng) }
+  } catch {
+    return null
+  }
+}
 
 export async function forwardGeocode(address: string): Promise<ForwardResult | null> {
   const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')

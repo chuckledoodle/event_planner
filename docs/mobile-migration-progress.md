@@ -124,7 +124,23 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 - ✅ Shared `EventInterestButton` (`components/events/event-interest-button.tsx`) — Interested/Going toggle used by the sheet + My Plans detail card. **Optimistic UI**: local override state flips the button instantly; DB write happens in background; rolls back on error.
 - ✅ Profile screen `(app)/profile.tsx` — consolidated: account settings (avatar, name, bio, FOF visibility, save) + **all friends management** (add-by-email, invite link, pending requests, accepted friends, block list placeholder) + sign out / delete account. The old standalone `/friends-list` route + Manage-button-on-map are gone; everything friend-management lives here.
 - Tab order: **Friends map** (home) → **My Plans** → **Explore** (still placeholder) → **Profile**.
-- ⏳ Explore screen (next session — full parity)
+- ✅ Explore screen `(app)/explore.tsx` — full parity with web `/explore`:
+  - **Sectioned feed** (For You → This Week → This Weekend → Next Week → Later). Later hidden by default; only shown when a source filter is active. Web's parallel-per-section query pattern preserved via `lib/explore-feed.ts` (mirrors page.tsx logic).
+  - **For You ranking** computed 100% client-side using the same formula as web (`social × 8/3/2/1 + category × 3 + neighborhood × 2 + recency × 1`). Works because `event_interests` and `users` RLS both allow authenticated reads and the existing `get_friend_and_fof_user_ids()` RPC handles friendship-graph traversal — **no admin client, no new backend for the feed**.
+  - **Filters bottom sheet** (`components/explore/filters-sheet.tsx`) with When / Source / Neighborhood (multi) / Venue (multi) chip pickers. State owned by the screen (no URL params on mobile). Clear + Apply.
+  - **Event card** (`components/explore/event-card.tsx`) — cover-or-category-gradient thumb, date, title, venue+neighborhood, series pill, friend avatars + count, EventInterestButton. Tap opens the global event sheet with hint data (paints instantly).
+  - **Create event** (`components/explore/create-event-sheet.tsx`) — bottom sheet with three modes:
+    - Paste link → `parse-event-url` Edge Function fetches HTML, extracts JSON-LD + OG meta, auto-populates the form
+    - Describe it → `parse-event-text` Edge Function (Gemini 2.5 Flash via Vercel AI Gateway) extracts structured fields from natural language
+    - Manual — direct entry
+    - On submit, `geocode` Edge Function runs the fallback chain (address → curated venue → live Mapbox venue → neighborhood centroid) and returns lat/lng/neighborhood. Event inserted, creator auto-RSVP'd as going, event sheet opens on the new event.
+  - **New Edge Functions (deployed dev + prod, 2026-08-04):**
+    - `parse-event-url` — Deno port of `lib/parse-event-url.ts` + `parseEventUrl` action; regex-based JSON-LD/OG parser (no JSDOM); 8s fetch timeout with browser UA; optional address geocode. No secret required.
+    - `parse-event-text` — Uses `npm:ai@6` + `npm:zod@4`; routes `google/gemini-2.5-flash` through Vercel AI Gateway. Requires `AI_GATEWAY_API_KEY` secret (set on dev + prod).
+    - `geocode` — Unified fallback chain shared by all mobile event-creation paths. Requires `MAPBOX_ACCESS_TOKEN` secret (already set on dev + prod).
+  - **New shared Deno modules** (`supabase/functions/_shared/`): `parse-event-html.ts`, `venues.ts` (CURATED_VENUES + lookup), `centroids.ts` (NEIGHBORHOOD_CENTROIDS). `neighborhoods.ts` extended with `forwardVenueLookup` + NYC bbox filter.
+  - **Mobile support lib ports** (`mobile/src/lib/`): `time-ranges.ts` (NYC-tz bucketing), `neighborhoods.ts` (APPROVED_NEIGHBORHOODS list only), `venues.ts` (POPULAR_VENUES list only), `sources.ts` (source enum + MY/FRIENDS sentinels), `explore-feed.ts` (feed loader + For You scorer).
+  - **Deferred (v2):** desktop-style horizontal-scroll carousel for For You / sections (mobile uses stacked list which is more idiomatic anyway), custom date range picker (currently ISO-string TextInput), series creation UI in create-event (series field port deferred), native datetime picker (would need EAS rebuild for `@react-native-community/datetimepicker`; TextInput with `YYYY-MM-DDTHH:MM` hint works for MVP).
 
 ### Architectural notes from Phase 3 iteration
 - Non-tab routes must live outside the `(app)` group. `(app)/_layout.tsx` only renders `NativeTabs` (no `<Slot />`), so nested files under `(app)/` don't mount. Direct siblings of tab routes work; nested dirs don't. Root layout's `<Slot />` handles top-level routes fine — that's why the Event Detail screen (before it was folded into the sheet) had to move to `app/events/[id].tsx`, and why `/friends-list` had to move out of `(app)` before finally being merged into Profile.
