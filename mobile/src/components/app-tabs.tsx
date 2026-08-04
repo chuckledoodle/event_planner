@@ -28,6 +28,15 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      {/* TODO: real friends icon; reusing home.png placeholder. */}
+      <NativeTabs.Trigger name="friends">
+        <NativeTabs.Trigger.Label>Friends</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/tabIcons/home.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
       {/* TODO: replace with a person/profile icon; reusing home.png as placeholder. */}
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
