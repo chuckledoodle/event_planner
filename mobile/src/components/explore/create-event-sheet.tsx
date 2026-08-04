@@ -145,7 +145,7 @@ export default function CreateEventSheet({ userId, onCreated, ref }: Props) {
         date: parsedDate.toISOString(),
         venue_name: venueName.trim() || null,
         street_address: streetAddress.trim() || null,
-        neighborhood: geo.neighborhood ?? neighborhood.trim() || null,
+        neighborhood: geo.neighborhood ?? (neighborhood.trim() || null),
         latitude: geo.latitude,
         longitude: geo.longitude,
         external_url: externalUrl.trim() || null,
