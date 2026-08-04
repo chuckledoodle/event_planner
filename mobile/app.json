@@ -8,9 +8,11 @@
     "scheme": "atlas",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.chuckgerard.atlas"
     },
     "android": {
+      "package": "com.chuckgerard.atlas",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
