@@ -1,180 +1,207 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// Explore feed. Sections: For You → This Week → This Weekend → Next Week
+// (Later only shows when a source filter is active). Filter pill in the header
+// opens a bottom sheet for time/source/neighborhood/venue. Card taps open the
+// global event sheet with hint data.
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { BottomSheetModal } from '@gorhom/bottom-sheet';
+import { Filter, Plus } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+import { useEventSheet } from '@/components/events/event-sheet-context';
+import EventCard from '@/components/explore/event-card';
+import FiltersSheet, { FilterState } from '@/components/explore/filters-sheet';
+import { useSession } from '@/lib/auth';
+import { loadExploreFeed, type ExploreEvent, type ExploreFeed } from '@/lib/explore-feed';
+import { FRIENDS_VALUE, MY_EVENTS_VALUE } from '@/lib/sources';
+import { groupEventsBySection, type SectionKey } from '@/lib/time-ranges';
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+const SECTION_LIMIT = 15;
+
+const INITIAL_FILTERS: FilterState = {
+  neighborhoods: [],
+  venues: [],
+  sources: [],
+  timeRange: '',
+};
+
+export default function ExploreScreen() {
+  const { session } = useSession();
+  const { refreshKey } = useEventSheet();
+  const userId = session?.user.id;
+
+  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [feed, setFeed] = useState<ExploreFeed | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const filterSheetRef = useRef<BottomSheetModal>(null);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    const result = await loadExploreFeed(userId, {
+      neighborhoods: filters.neighborhoods,
+      venues: filters.venues,
+      sources: filters.sources,
+      timeRange: filters.timeRange as 'this_week' | 'this_weekend' | 'next_week' | 'custom' | '',
+    });
+    setFeed(result);
+  }, [userId, filters]);
+
+  useEffect(() => {
+    load();
+  }, [load, refreshKey]);
+
+  async function onRefresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  const isMyEvents = filters.sources.includes(MY_EVENTS_VALUE);
+  const isFriendsCreated = filters.sources.includes(FRIENDS_VALUE);
+
+  const sections = useMemo(() => {
+    if (!feed) return [];
+    return groupEventsBySection(feed.events);
+  }, [feed]);
+
+  const forYouEvents: ExploreEvent[] = useMemo(() => {
+    if (!feed) return [];
+    const byId = new Map(feed.events.map((e) => [e.id, e]));
+    return feed.forYouEventIds.map((id) => byId.get(id)).filter((e): e is ExploreEvent => Boolean(e));
+  }, [feed]);
+
+  const activeFilterCount =
+    filters.neighborhoods.length + filters.venues.length + filters.sources.length + (filters.timeRange ? 1 : 0);
+
+  if (!userId) return null;
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+    <SafeAreaView className="flex-1 bg-[#080D16]">
+      <View className="flex-row items-center justify-end gap-2 px-6 pb-2 pt-2">
+        <Pressable
+          onPress={() => filterSheetRef.current?.present()}
+          hitSlop={8}
+          className="flex-row items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
+          <Filter size={13} color="#8E8E98" />
+          <Text className="text-xs font-medium text-[#8E8E98]">
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => { /* create-event modal wired in next chunk */ }}
+          hitSlop={8}
+          className="flex-row items-center gap-1.5 rounded-full border border-[#3B7DD8]/40 bg-[#3B7DD8]/15 px-3 py-1.5">
+          <Plus size={13} color="#3B7DD8" />
+          <Text className="text-xs font-medium text-[#3B7DD8]">New</Text>
+        </Pressable>
+      </View>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
+      {feed === null ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color="#8E8E98" />
+        </View>
+      ) : feed.events.length === 0 ? (
+        <View className="flex-1 items-center justify-center px-8">
+          <Text className="text-center text-sm text-[#52525C]">
+            {isMyEvents
+              ? "You haven't added any upcoming events yet."
+              : isFriendsCreated
+                ? 'No events from friends yet.'
+                : 'No upcoming events found.'}
+          </Text>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerClassName="px-6 pb-24"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
+          {forYouEvents.length > 0 ? (
+            <Section
+              label="For You"
+              subLabel="Picked based on your friends and past events"
+              events={forYouEvents}
+              userId={userId}
+              feed={feed}
+            />
+          ) : null}
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
+          {sections
+            .filter((s) => isMyEvents || isFriendsCreated || s.key !== 'later')
+            .map(({ key, label, events }) => (
+              <Section
+                key={key}
+                label={label}
+                events={events.slice(0, SECTION_LIMIT)}
+                overflowCount={events.length > SECTION_LIMIT ? events.length - SECTION_LIMIT : 0}
+                onSeeAll={() => setFilters((f) => ({ ...f, timeRange: key === 'later' ? '' : key }))}
+                userId={userId}
+                feed={feed}
               />
-            </ThemedView>
-          </Collapsible>
+            ))}
+        </ScrollView>
+      )}
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+      <FiltersSheet
+        ref={filterSheetRef}
+        value={filters}
+        onChange={setFilters}
+      />
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
-  },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
-  },
-});
+function Section({
+  label,
+  subLabel,
+  events,
+  overflowCount,
+  onSeeAll,
+  userId,
+  feed,
+}: {
+  label: string;
+  subLabel?: string;
+  events: ExploreEvent[];
+  overflowCount?: number;
+  onSeeAll?: () => void;
+  userId: string;
+  feed: ExploreFeed;
+}) {
+  return (
+    <View className="mt-6">
+      <View className="mb-4 flex-row items-baseline gap-2">
+        <Text className="text-2xl font-bold text-[#F2F2F5]">{label}</Text>
+        {subLabel ? (
+          <Text className="flex-1 text-xs text-[#52525C]" numberOfLines={1}>
+            {subLabel}
+          </Text>
+        ) : null}
+      </View>
+      <View className="gap-3">
+        {events.map((event) => (
+          <EventCard
+            key={`${label}-${event.id}`}
+            event={event}
+            userId={userId}
+            userInterest={feed.interestByEventId[event.id] ?? null}
+            creator={
+              event.creator && event.source === 'user_created' && event.created_by !== userId
+                ? { id: event.creator.id, name: event.creator.name, photoUrl: event.creator.profile_photo_url }
+                : null
+            }
+            friendActivity={feed.friendActivityByEventId[event.id] ?? []}
+            series={event.series ? { id: event.series.id, name: event.series.name, cadence: event.series.cadence } : null}
+          />
+        ))}
+        {overflowCount && onSeeAll ? (
+          <Pressable
+            onPress={onSeeAll}
+            className="flex-row items-center justify-between rounded-xl border border-white/8 bg-[#0F1523] px-4 py-3 active:bg-[#3B7DD8]/5">
+            <Text className="text-sm font-semibold text-[#3B7DD8]">See all {label}</Text>
+            <Text className="text-xs text-[#52525C]">+{overflowCount} more</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
