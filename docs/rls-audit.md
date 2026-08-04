@@ -247,7 +247,35 @@ Account deletion Edge Function pushed to Phase 3 (design with Profile screen).
 - Consider hiding `users.email` behind a function-based search
 - Add tests: at least one negative test per Critical finding, to lock in that the policy actually blocks the exploit
 
-## Gotchas discovered later (post-Phase 0)
+## Gotchas discovered later
 
-- **Supabase Storage uploads need a SELECT policy** on the target rows, even for public buckets. The storage service's SQL is `INSERT ... RETURNING *`, and `RETURNING` requires SELECT permission on the returned row. Symptom: uploads fail with a "new row violates row-level security policy" error even when INSERT/UPDATE policies clearly permit. Fix: migration `20260804170000_avatars_bucket_add_select_policy.sql` added `SELECT` policies on `storage.objects` (avatars-scoped) and `storage.buckets` (all).
-- **`storage.buckets` needs a SELECT policy** for authenticated users so the storage service can verify bucket existence during metadata calls.
+### RETURNING requires SELECT permission (Supabase Storage)
+
+**Symptom:** `INSERT` into an RLS-enabled table fails with `new row violates row-level security policy` even when the INSERT policy's `WITH CHECK` clearly permits the row.
+
+**Root cause:** Supabase's Storage service uploads via `INSERT ... RETURNING *`. Postgres requires SELECT permission on any row returned by `RETURNING`, so a missing SELECT policy blocks the whole statement — but the error message points at the INSERT step, not SELECT. Any RLS-enabled table where you write with `RETURNING` needs a matching SELECT policy.
+
+**Fix applied:** migration `20260804170000_avatars_bucket_add_select_policy.sql` added SELECT policies on `storage.objects` (avatars-scoped) and `storage.buckets` (all). Uploads then worked.
+
+**General rule:** if you write custom INSERT/UPDATE policies on any Supabase table, add a matching SELECT policy for the same rows. Cheap to include, avoids this trap forever.
+
+### storage.buckets needs a SELECT policy
+
+The Storage service does bucket-metadata lookups against `storage.buckets`. If no SELECT policy allows the caller to see the bucket, the service treats it as non-existent and rejects operations with confusing errors. Adding `create policy "..." on storage.buckets for select using (true)` is safe (bucket rows only contain public config).
+
+### Debugging playbook for RLS-adjacent 403s
+
+When a Supabase request fails with 403 / `new row violates row-level security policy`:
+
+1. **Check Supabase server logs first** — `https://supabase.com/dashboard/project/<ref>/logs/postgres-logs` (or `/logs/storage-logs`, `/logs/api-logs`). The log shows the actual SQL Postgres ran + the exact failure. Do this **before** any client-side hypothesis.
+
+2. **Nuclear isolation test:** if RLS is the suspected culprit:
+   ```sql
+   create policy "__debug" on <table> for all to public using (true) with check (true);
+   ```
+   - Works → your policies' expressions or role scope are wrong; narrow from there.
+   - Fails → not RLS. Look at bucket/table constraints, triggers, or service-layer checks.
+
+3. **`FOR ALL` covers all operations.** If `FOR ALL` works but scoped `FOR INSERT/UPDATE` policies don't, you're missing SELECT or DELETE — RLS applies per operation, and RETURNING pulls in SELECT.
+
+4. **Never iterate on the same error twice.** If you paste the same failure output back at me without adding new instrumentation, we're wasting round trips. Change the diagnostic or step back to first principles.
