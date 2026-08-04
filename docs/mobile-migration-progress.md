@@ -91,7 +91,7 @@ Commit: `9618f80`
 - ⏳ Reserve bundle ID (`com.chuckgerard.atlas` or similar) on Apple + Google Play stores
 - ✅ `react-native-maps` installed (1.27.2) + platform-split Map component created (`map.native.tsx` uses react-native-maps; `map.web.tsx` is a placeholder; `map.tsx` acts as TS resolution stub). Real Leaflet integration on web deferred to Phase 3 when Explore/Friends screens land.
 - ⏳ Sentry SDK (needs Sentry project + DSN)
-- ⏳ PostHog SDK (needs PostHog project + API key)
+- ✅ PostHog SDK — `posthog-react-native` 4.61.4 + peer deps installed. Root layout wrapped in `PostHogProvider`. Env vars `EXPO_PUBLIC_POSTHOG_KEY` + `EXPO_PUBLIC_POSTHOG_HOST` in `mobile/.env.local` (dev) and as EAS Secrets (used across all build profiles). `captureAppLifecycleEvents: true`. Session replay off by default.
 - ✅ Prod env vars via EAS Secrets — 2026-08-04. Created 4 project-scoped secrets (dev + prod URL and anon key). `eas.json` per-profile env: development + preview reference `*_DEV` secrets, production references `*_PROD`. Values never in git.
 - ⏳ Universal Links / App Links (needed for PKCE OAuth callback in Phase 3 auth flow)
 - ⏳ Native iOS/Android verification via first `eas build --profile development`
