@@ -33,6 +33,7 @@ export const supabase = createClient(url, anonKey, {
     storage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: Platform.OS === 'web', // needed for OAuth callback on web
+    detectSessionInUrl: Platform.OS === 'web', // web OAuth callback
+    flowType: 'pkce', // required for mobile OAuth deep-link callback
   },
 })

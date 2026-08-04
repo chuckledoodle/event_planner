@@ -1,3 +1,5 @@
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,6 +14,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { supabase } from '@/lib/supabase';
 
+// Ensures the auth session browser closes properly after the redirect fires
+// (documented Expo requirement for openAuthSessionAsync).
+WebBrowser.maybeCompleteAuthSession();
+
 type Mode = 'sign-in' | 'sign-up';
 
 export default function LoginScreen() {
@@ -21,6 +27,40 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  async function handleGoogle() {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    // atlas://auth/callback — Supabase redirects the browser here after Google
+    // finishes; openAuthSessionAsync catches the redirect and returns the URL.
+    const redirectTo = Linking.createURL('auth/callback');
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, skipBrowserRedirect: true },
+    });
+    if (error || !data?.url) {
+      setError(error?.message ?? 'Could not start Google sign-in');
+      setLoading(false);
+      return;
+    }
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (result.type !== 'success' || !result.url) {
+      setLoading(false);
+      return; // user cancelled
+    }
+    const parsed = Linking.parse(result.url);
+    const code = (parsed.queryParams?.code as string | undefined) ?? undefined;
+    if (!code) {
+      setError('No auth code returned');
+      setLoading(false);
+      return;
+    }
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) setError(exchangeError.message);
+    setLoading(false);
+    // AuthGate handles routing on the successful session change.
+  }
 
   async function handleSubmit() {
     setError(null);
@@ -53,6 +93,20 @@ export default function LoginScreen() {
           <Text className="mt-3 text-sm text-[#8E8E98]">The city, with your people.</Text>
 
           <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
+            <Pressable
+              onPress={handleGoogle}
+              disabled={loading}
+              className="flex-row items-center justify-center rounded-xl bg-white px-4 py-3 active:opacity-80 disabled:opacity-50"
+            >
+              <Text className="text-base font-semibold text-gray-800">Continue with Google</Text>
+            </Pressable>
+
+            <View className="my-5 flex-row items-center">
+              <View className="h-px flex-1 bg-white/10" />
+              <Text className="mx-3 text-xs text-[#52525C]">or</Text>
+              <View className="h-px flex-1 bg-white/10" />
+            </View>
+
             <TextInput
               value={email}
               onChangeText={setEmail}

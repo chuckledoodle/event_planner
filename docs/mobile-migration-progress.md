@@ -111,13 +111,13 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 - `src/app/(app)/index.tsx` — updated to show current user email + a Sign out button (using `useSession()` + `supabase.auth.signOut`).
 
 ### Not started yet
-- ⏳ Google OAuth (needs deep-link callback via `atlas://` scheme + `expo-web-browser` + Supabase `signInWithOAuth`)
+- 🟡 Google OAuth — client code wired 2026-08-04. `supabase.ts` set to `flowType: 'pkce'`. Login screen has "Continue with Google" button using `signInWithOAuth` → `WebBrowser.openAuthSessionAsync(url, atlas://auth/callback)` → parse code → `exchangeCodeForSession`. **Not yet activatable** — needs (a) Google Cloud OAuth 2.0 Client ID set up, (b) Google provider enabled in Supabase Dashboard with those credentials, (c) `atlas://auth/callback` added to Supabase's redirect URL allow-list.
 - ⏳ Sign in with Apple (Apple provider config in Supabase + native SDK)
 - ✅ Onboarding screen `(auth)/onboarding.tsx` — name entry with same completeness rule as Next.js (`isProfileComplete(name, email)` in `lib/auth.tsx`). AuthGate now 3-way: no session → login; session + incomplete profile → onboarding; session + complete → app.
 - ✅ Profile screen `(app)/profile.tsx` — editable name, bio, `is_bridge` toggle, sign out. Added to bottom tabs (placeholder icon reuses home.png; TODO real icon).
 - ✅ AuthProvider fetches `public.users` row alongside session; exposes `profile` + `refreshProfile()`. Every screen can read profile via `useSession()`.
 - ⏳ Avatar upload (needs `expo-image-picker` + Supabase Storage; RLS already scoped to user's folder in Phase 0)
-- ⏳ Account deletion (Apple 5.1.1(v) — needs Supabase Edge Function `delete-my-account`)
+- ✅ Account deletion (Apple 5.1.1(v)) — `supabase/functions/delete-my-account/` verifies caller JWT then uses service role to `auth.admin.deleteUser`. Cascade deletes propagate via existing FKs. Deployed to dev + prod. Profile screen has a destructive "Delete account" button behind a native confirmation dialog; on success, signs out (AuthGate then bounces to login).
 - ⏳ My Plans, Friends list, Event detail, Explore, Friends map screens
 
 ## Phases 4–5 ⏳

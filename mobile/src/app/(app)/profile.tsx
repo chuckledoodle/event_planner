@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -38,6 +39,25 @@ export default function ProfileScreen() {
   const dirty =
     profile !== null &&
     (name !== profile.name || bio !== (profile.bio ?? '') || isBridge !== profile.is_bridge);
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your Atlas account, RSVPs, friendships, and any events you created. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: handleDelete },
+      ]
+    );
+  }
+
+  async function handleDelete() {
+    setStatus(null);
+    const { error } = await supabase.functions.invoke('delete-my-account', { method: 'POST' });
+    if (error) return setStatus({ kind: 'error', msg: error.message });
+    // Clear local session; AuthGate then bounces to login.
+    await supabase.auth.signOut();
+  }
 
   async function handleSave() {
     setStatus(null);
@@ -136,6 +156,13 @@ export default function ProfileScreen() {
               className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70"
             >
               <Text className="text-center text-sm text-[#F2F2F5]">Sign out</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={confirmDelete}
+              className="mt-3 rounded-xl border border-red-900/50 bg-red-950/30 px-4 py-3 active:opacity-70"
+            >
+              <Text className="text-center text-sm text-red-400">Delete account</Text>
             </Pressable>
           </View>
         </ScrollView>
