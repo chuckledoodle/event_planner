@@ -81,12 +81,20 @@ Commit: `9618f80`
 - Root `package.json` shims: `npm run mobile`, `mobile:web`, `mobile:ios`, `mobile:android`
 - Typecheck clean on both root (Next.js) + `mobile/` (Expo)
 
+### Done (2026-08-04)
+- Web hello-world verified in browser (`npm run mobile:web` → localhost:8081 shows Atlas branding + "no session" from Supabase). NativeWind + Supabase client both proven end-to-end.
+- Expo account created (`chuckledoodle`); `eas-cli` installed globally
+- `eas init` linked project as `@chuckledoodle/atlas` (projectId `4447b8b6-...` in `app.json`)
+- `eas build:configure` generated `mobile/eas.json` with three profiles: development / preview / production
+
 ### Not started yet (deferred to next chunks)
-- ⏳ EAS Build setup (needs Expo account + bundle ID reservation)
-- ⏳ `react-native-maps` install + platform-specific map component split
-- ⏳ Sentry SDK (needs Sentry project setup)
-- ⏳ PostHog SDK (needs PostHog project setup)
-- ⏳ Live device verification (Chuck runs `npm run mobile:web` to see hello-world in browser; native builds need EAS)
+- ⏳ Reserve bundle ID (`com.chuckgerard.atlas` or similar) on Apple + Google Play stores
+- ⏳ `react-native-maps` install + platform-specific map component split (Explore + Friends screens will need this)
+- ⏳ Sentry SDK (needs Sentry project + DSN)
+- ⏳ PostHog SDK (needs PostHog project + API key)
+- ⏳ Prod env vars for mobile (EAS Secrets or `mobile/.env.production`; currently only dev values)
+- ⏳ Universal Links / App Links (needed for PKCE OAuth callback in Phase 3 auth flow)
+- ⏳ Native iOS/Android verification via first `eas build --profile development`
 
 Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 
