@@ -1,6 +1,7 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -27,6 +28,41 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+
+  // Sign in with Apple only exists on real iOS devices. Feature-detect once.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
+  }, []);
+
+  async function handleApple() {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+      });
+      if (!credential.identityToken) throw new Error('No identity token from Apple');
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: 'apple',
+        token: credential.identityToken,
+      });
+      if (error) setError(error.message);
+    } catch (e: unknown) {
+      const err = e as { code?: string; message?: string };
+      if (err.code === 'ERR_REQUEST_CANCELED') {
+        // User cancelled — no message needed.
+      } else {
+        setError(err.message ?? 'Apple sign-in failed');
+      }
+    }
+    setLoading(false);
+  }
 
   async function handleGoogle() {
     setError(null);
@@ -93,6 +129,16 @@ export default function LoginScreen() {
           <Text className="mt-3 text-sm text-[#8E8E98]">The city, with your people.</Text>
 
           <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
+            {appleAvailable ? (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                cornerRadius={12}
+                style={{ width: '100%', height: 46, marginBottom: 12 }}
+                onPress={handleApple}
+              />
+            ) : null}
+
             <Pressable
               onPress={handleGoogle}
               disabled={loading}

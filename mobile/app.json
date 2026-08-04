@@ -58,7 +58,14 @@
         }
       ],
       "expo-localization",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Atlas needs access to your photos so you can pick a profile picture."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

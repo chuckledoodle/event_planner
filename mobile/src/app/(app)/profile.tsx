@@ -1,3 +1,5 @@
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,16 +18,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isProfileComplete, useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
-// Editable fields: name, bio, is_bridge (FoF discoverability). Sign out.
-// Avatar upload + account deletion (Apple 5.1.1(v) requirement) land in
-// a follow-up chunk — each needs additional plumbing (image picker / Edge
-// Function).
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
 export default function ProfileScreen() {
   const { session, profile, refreshProfile } = useSession();
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [isBridge, setIsBridge] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
 
   useEffect(() => {
@@ -39,6 +40,56 @@ export default function ProfileScreen() {
   const dirty =
     profile !== null &&
     (name !== profile.name || bio !== (profile.bio ?? '') || isBridge !== profile.is_bridge);
+
+  async function handlePickAvatar() {
+    setStatus(null);
+    if (!session) return;
+
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return setStatus({ kind: 'error', msg: 'Photo library access denied' });
+
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (picked.canceled || !picked.assets[0]) return;
+    const asset = picked.assets[0];
+
+    const contentType = asset.mimeType && ALLOWED_MIME.includes(asset.mimeType as typeof ALLOWED_MIME[number])
+      ? asset.mimeType
+      : 'image/jpeg';
+
+    setUploadingAvatar(true);
+    try {
+      const arrayBuffer = await fetch(asset.uri).then(r => r.arrayBuffer());
+      const path = `${session.user.id}/avatar`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(path, arrayBuffer, { contentType, upsert: true });
+      if (uploadError) throw uploadError;
+
+      // Cache-bust so the new image shows immediately (Supabase's public URL
+      // is CDN-cached by path; the ?t= query forces a new fetch).
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      const cacheBusted = `${data.publicUrl}?t=${Date.now()}`;
+
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({ profile_photo_url: cacheBusted })
+        .eq('id', session.user.id);
+      if (updateError) throw updateError;
+
+      await refreshProfile();
+      setStatus({ kind: 'success', msg: 'Avatar updated' });
+    } catch (e: unknown) {
+      const err = e as { message?: string };
+      setStatus({ kind: 'error', msg: err.message ?? 'Upload failed' });
+    }
+    setUploadingAvatar(false);
+  }
 
   function confirmDelete() {
     Alert.alert(
@@ -89,6 +140,30 @@ export default function ProfileScreen() {
       >
         <ScrollView contentContainerClassName="px-6 pt-6 pb-12">
           <Text className="text-xl font-bold text-[#F2F2F5]">Profile</Text>
+
+          <View className="mt-6 items-center">
+            <Pressable onPress={handlePickAvatar} disabled={uploadingAvatar}>
+              <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#0F1523]">
+                {profile?.profile_photo_url ? (
+                  <Image
+                    source={{ uri: profile.profile_photo_url }}
+                    style={{ width: 96, height: 96 }}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <Text className="text-3xl text-[#F2F2F5]">
+                    {(profile?.name?.[0] ?? email[0] ?? '?').toUpperCase()}
+                  </Text>
+                )}
+                {uploadingAvatar ? (
+                  <View className="absolute inset-0 items-center justify-center bg-black/50">
+                    <ActivityIndicator color="#fff" />
+                  </View>
+                ) : null}
+              </View>
+            </Pressable>
+            <Text className="mt-2 text-xs text-[#52525C]">Tap to change</Text>
+          </View>
 
           <View className="mt-6 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
             <Text className="text-xs uppercase tracking-wider text-[#52525C]">Email</Text>
