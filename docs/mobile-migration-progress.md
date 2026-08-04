@@ -92,7 +92,7 @@ Commit: `9618f80`
 - ⏳ `react-native-maps` install + platform-specific map component split (Explore + Friends screens will need this)
 - ⏳ Sentry SDK (needs Sentry project + DSN)
 - ⏳ PostHog SDK (needs PostHog project + API key)
-- ⏳ Prod env vars for mobile (EAS Secrets or `mobile/.env.production`; currently only dev values)
+- ✅ Prod env vars via EAS Secrets — 2026-08-04. Created 4 project-scoped secrets (dev + prod URL and anon key). `eas.json` per-profile env: development + preview reference `*_DEV` secrets, production references `*_PROD`. Values never in git.
 - ⏳ Universal Links / App Links (needed for PKCE OAuth callback in Phase 3 auth flow)
 - ⏳ Native iOS/Android verification via first `eas build --profile development`
 
