@@ -1,21 +1,20 @@
-import { Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+// Home = Friends activity map. Edge-to-edge (extends behind status bar,
+// Google Maps style). Friends management lives in the Profile tab.
 
-import { useSession } from '@/lib/auth'
+import { View } from 'react-native';
 
-// Placeholder home. Real content (a personalized landing? My Plans preview?)
-// lands in a later Phase 3 chunk.
-export default function HomeScreen() {
-  const { profile } = useSession()
+import FriendsActivityView from '@/components/friends/friends-activity-view';
+import { useSession } from '@/lib/auth';
+
+export default function FriendsScreen() {
+  const { session } = useSession();
+  const myUserId = session?.user.id;
+
+  if (!myUserId) return null;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#080D16]">
-      <View className="flex-1 items-center justify-center px-6">
-        <Text className="text-5xl font-bold tracking-widest text-[#F2F2F5]">ATLAS</Text>
-        <Text className="mt-3 text-sm text-[#8E8E98]">
-          Hi{profile?.name ? `, ${profile.name}` : ''}.
-        </Text>
-      </View>
-    </SafeAreaView>
-  )
+    <View className="flex-1 bg-[#080D16]">
+      <FriendsActivityView myUserId={myUserId} />
+    </View>
+  );
 }

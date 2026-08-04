@@ -1,12 +1,17 @@
+// Profile + Friends management. Consolidates account settings (avatar, name,
+// bio, FOF visibility) with friends management (email search, invite link,
+// pending requests, friends list) into a single "settings" surface.
+
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Switch,
   Text,
@@ -15,10 +20,26 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import EmailSearch from '@/components/friends/email-search';
+import FriendsList, { Friend } from '@/components/friends/friends-list';
+import InviteLinkCard from '@/components/friends/invite-link-card';
+import PendingRequests, { PendingRequest } from '@/components/friends/pending-requests';
 import { isProfileComplete, useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+type AcceptedRow = {
+  requester_id: string;
+  addressee_id: string;
+  requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+  addressee: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+};
+
+type PendingRow = {
+  id: string;
+  requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+};
 
 export default function ProfileScreen() {
   const { session, profile, refreshProfile } = useSession();
@@ -29,6 +50,14 @@ export default function ProfileScreen() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
 
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [pending, setPending] = useState<PendingRequest[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const userId = session?.user.id;
+  const email = session?.user.email ?? '';
+
   useEffect(() => {
     if (!profile) return;
     setName(profile.name);
@@ -36,10 +65,47 @@ export default function ProfileScreen() {
     setIsBridge(profile.is_bridge);
   }, [profile]);
 
-  const email = session?.user.email ?? '';
   const dirty =
     profile !== null &&
     (name !== profile.name || bio !== (profile.bio ?? '') || isBridge !== profile.is_bridge);
+
+  const loadFriends = useCallback(async () => {
+    if (!userId) return;
+    const [{ data: acceptedData }, { data: pendingData }] = await Promise.all([
+      supabase
+        .from('friendships')
+        .select('requester_id, addressee_id, requester:users!requester_id(id,name,email,profile_photo_url), addressee:users!addressee_id(id,name,email,profile_photo_url)')
+        .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
+        .eq('status', 'accepted'),
+      supabase
+        .from('friendships')
+        .select('id, requester:users!requester_id(id,name,email,profile_photo_url)')
+        .eq('addressee_id', userId)
+        .eq('status', 'pending'),
+    ]);
+
+    setFriends(
+      ((acceptedData as unknown as AcceptedRow[]) ?? [])
+        .map((f) => (f.requester_id === userId ? f.addressee : f.requester))
+        .filter((f): f is NonNullable<typeof f> => f !== null)
+    );
+
+    setPending(
+      ((pendingData as unknown as PendingRow[]) ?? [])
+        .filter((r) => r.requester !== null)
+        .map((r) => ({ id: r.id, requester: r.requester! }))
+    );
+  }, [userId]);
+
+  useEffect(() => {
+    loadFriends().finally(() => setFriendsLoading(false));
+  }, [loadFriends]);
+
+  async function onRefresh() {
+    setRefreshing(true);
+    await loadFriends();
+    setRefreshing(false);
+  }
 
   async function handlePickAvatar() {
     setStatus(null);
@@ -132,16 +198,18 @@ export default function ProfileScreen() {
     setStatus({ kind: 'success', msg: 'Saved' });
   }
 
+  if (!userId) return null;
+
   return (
     <SafeAreaView className="flex-1 bg-[#080D16]">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
       >
-        <ScrollView contentContainerClassName="px-6 pt-6 pb-12">
-          <Text className="text-xl font-bold text-[#F2F2F5]">Profile</Text>
-
-          <View className="mt-6 items-center">
+        <ScrollView
+          contentContainerClassName="px-6 pt-6 pb-12"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
+          <View className="items-center">
             <Pressable onPress={handlePickAvatar} disabled={uploadingAvatar}>
               <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#0F1523]">
                 {profile?.profile_photo_url ? (
@@ -224,6 +292,47 @@ export default function ProfileScreen() {
               ? <ActivityIndicator color="#fff" />
               : <Text className="text-base font-semibold text-white">Save</Text>}
           </Pressable>
+
+          {/* Friends management — merged from the old /friends-list screen. */}
+          <View className="mt-10 border-t border-white/10 pt-8">
+            <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">Add friend by email</Text>
+            <EmailSearch myUserId={userId} myEmail={email} onRequestSent={loadFriends} />
+          </View>
+
+          <View className="mt-8">
+            <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">Invite link</Text>
+            <Text className="mb-3 text-sm text-[#52525C]">Share with friends to connect instantly.</Text>
+            <InviteLinkCard myUserId={userId} />
+          </View>
+
+          {friendsLoading ? (
+            <View className="mt-8 items-center py-6">
+              <ActivityIndicator color="#8E8E98" />
+            </View>
+          ) : (
+            <>
+              {pending.length > 0 ? (
+                <View className="mt-8">
+                  <PendingRequests myUserId={userId} requests={pending} onChange={loadFriends} />
+                </View>
+              ) : null}
+
+              <View className="mt-8">
+                <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+                  Your friends ({friends.length})
+                </Text>
+                <FriendsList friends={friends} />
+              </View>
+
+              <View className="mt-8">
+                <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">Block list</Text>
+                <Text className="mb-4 text-xs text-[#52525C]">Blocked users cannot find you or see your activity.</Text>
+                <View className="items-center rounded-xl border border-white/6 bg-white/[0.02] py-6">
+                  <Text className="text-sm text-[#52525C]">No blocked users.</Text>
+                </View>
+              </View>
+            </>
+          )}
 
           <View className="mt-10 border-t border-white/10 pt-6">
             <Pressable

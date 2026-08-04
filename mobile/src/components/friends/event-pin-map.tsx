@@ -1,17 +1,17 @@
 // react-native-maps port of the web /friends map.
 //
-// Grouping / ranking / RSVP-badging logic mirrors components/friends/event-pin-map.tsx
-// so the UX matches web. Difference: pins are RN views embedded in Markers instead
-// of Leaflet divIcons, and marker tap opens a bottom sheet instead of a Popup.
+// Marker tap opens the global EventSheet (Google Maps-style bottom sheet).
+// Grouping / ranking / RSVP-badging logic mirrors the web version so the UX
+// matches; pins are RN views embedded in Markers instead of Leaflet divIcons.
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import MapView, { Marker, Region } from 'react-native-maps';
 
-import EventPopupSheet, { PopupEvent } from './event-popup-sheet';
 import { CategoryPin, FriendPin, PinFriend } from './event-pin';
 import { PinMode } from './pin-mode-toggle';
 
+import { useEventSheet } from '@/components/events/event-sheet-context';
 import { classifyEvent, EventCategory } from '@/lib/event-categories';
 import type { FriendActivityEvent, OwnEvent } from '@/lib/friend-graph';
 
@@ -19,9 +19,7 @@ type Props = {
   events: FriendActivityEvent[];
   myOwnEvents: OwnEvent[];
   mode: PinMode;
-  myUserId: string;
   userInterestsByEventId: Record<string, 'going' | 'interested'>;
-  onInterestChange: () => void;
 };
 
 type Grouped = {
@@ -42,6 +40,16 @@ const NYC_REGION: Region = {
   latitudeDelta: 0.15,
   longitudeDelta: 0.15,
 };
+
+// Cap for the "slight zoom-in" on marker tap: if the user is already zoomed
+// closer than this, preserve their zoom and just pan. Only wide views get the
+// gentle zoom-in effect.
+const MAX_FOCUS_DELTA = 0.10;
+// Bias the map's center southward by this fraction of the current latDelta so
+// the pin lands ~30% from the top of the screen (above the 45% sheet) rather
+// than dead-center under it.
+const FOCUS_LAT_OFFSET_FRAC = 0.2;
+const FOCUS_ANIMATE_MS = 450;
 
 // closeness desc → photo-having first → name asc. Same as web sortFriends.
 function sortFriends(a: PinFriend, b: PinFriend): number {
@@ -104,27 +112,23 @@ export default function EventPinMap({
   events,
   myOwnEvents,
   mode,
-  myUserId,
   userInterestsByEventId,
-  onInterestChange,
 }: Props) {
   const grouped = useMemo(() => groupByEvent(events, myOwnEvents), [events, myOwnEvents]);
-  const [selected, setSelected] = useState<Grouped | null>(null);
-
-  const popupEvent: PopupEvent | null = selected
-    ? {
-        eventId: selected.eventId,
-        title: selected.title,
-        venueName: selected.venueName,
-        date: selected.date,
-        externalUrl: selected.externalUrl,
-        friends: selected.friends,
-      }
-    : null;
+  const { openEvent } = useEventSheet();
+  const mapRef = useRef<MapView>(null);
+  // Tracked via ref so pans/pinches don't rerender the marker list.
+  const regionRef = useRef<Region>(NYC_REGION);
 
   return (
     <View style={{ flex: 1 }}>
-      <MapView style={{ flex: 1 }} initialRegion={NYC_REGION}>
+      <MapView
+        ref={mapRef}
+        style={{ flex: 1 }}
+        initialRegion={NYC_REGION}
+        onRegionChangeComplete={(r) => {
+          regionRef.current = r;
+        }}>
         {grouped.map((g) => {
           const myInterest = userInterestsByEventId[g.eventId] ?? null;
           const useCategory = mode === 'category' || g.friends.length === 0;
@@ -132,7 +136,31 @@ export default function EventPinMap({
             <Marker
               key={g.eventId}
               coordinate={{ latitude: g.latitude, longitude: g.longitude }}
-              onPress={() => setSelected(g)}
+              onPress={() => {
+                // Preserve the user's current zoom when already close in; only
+                // apply a gentle zoom-in from wide views. Offset northward so
+                // the pin lands above the sheet, not beneath it.
+                const { latitudeDelta, longitudeDelta } = regionRef.current;
+                const nextLatDelta = Math.min(latitudeDelta, MAX_FOCUS_DELTA);
+                const nextLngDelta = Math.min(longitudeDelta, MAX_FOCUS_DELTA);
+                mapRef.current?.animateToRegion(
+                  {
+                    latitude: g.latitude - nextLatDelta * FOCUS_LAT_OFFSET_FRAC,
+                    longitude: g.longitude,
+                    latitudeDelta: nextLatDelta,
+                    longitudeDelta: nextLngDelta,
+                  },
+                  FOCUS_ANIMATE_MS
+                );
+                openEvent(g.eventId, {
+                  title: g.title,
+                  date: g.date,
+                  venueName: g.venueName,
+                  externalUrl: g.externalUrl,
+                  myInterest,
+                  friends: g.friends,
+                });
+              }}
               anchor={{ x: 0.5, y: 0.5 }}
               tracksViewChanges={false}>
               {useCategory ? (
@@ -144,16 +172,6 @@ export default function EventPinMap({
           );
         })}
       </MapView>
-      <EventPopupSheet
-        event={popupEvent}
-        myUserId={myUserId}
-        userInterest={selected ? userInterestsByEventId[selected.eventId] ?? null : null}
-        onClose={() => setSelected(null)}
-        onInterestChange={() => {
-          onInterestChange();
-          setSelected(null);
-        }}
-      />
     </View>
   );
 }

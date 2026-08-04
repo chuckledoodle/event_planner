@@ -1,0 +1,343 @@
+// Sheet body. If a hint was passed via openEvent(), we seed state from it and
+// render the header + RSVP + friends immediately — no full-page spinner. The
+// full event row + attendees + my interest fetch in the background and merge
+// in as they arrive (Google Maps pattern). Fields not in the hint (description,
+// host, cover, full attendee lists) only appear once the fetch resolves.
+
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { Image } from 'expo-image';
+import { X } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Pressable, Text, View } from 'react-native';
+
+import EventInterestButton from './event-interest-button';
+import { useEventSheet, type EventSheetHint } from './event-sheet-context';
+import FriendRow from '@/components/friends/friend-row';
+import type { PinFriend } from '@/components/friends/event-pin';
+import { useSession } from '@/lib/auth';
+import { eventVenueLabel } from '@/lib/event-location';
+import { supabase } from '@/lib/supabase';
+
+type EventCore = {
+  id: string;
+  title: string;
+  description: string | null;
+  date: string;
+  venue_name: string | null;
+  borough: string | null;
+  neighborhood: string | null;
+  street_address: string | null;
+  cover_image_url: string | null;
+  external_url: string | null;
+  source: string;
+  creator: { id: string; name: string; profile_photo_url: string | null } | null;
+  series: { id: string; name: string; cadence: string | null } | null;
+};
+
+type AttendeeRow = {
+  status: string;
+  user_id: string;
+  user: { id: string; name: string; profile_photo_url: string | null } | null;
+};
+
+type Attendee = {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  status: 'going' | 'interested';
+  closeness: number;
+  isMe: boolean;
+};
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+async function getClosenessMap(viewerId: string, userIds: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (userIds.length === 0) return map;
+  const nowIso = new Date().toISOString();
+  const { data: mineGoing } = await supabase
+    .from('event_interests')
+    .select('event_id, event:events(date)')
+    .eq('user_id', viewerId)
+    .eq('status', 'going');
+  type Row = { event_id: string; event: { date: string } | null };
+  const pastIds = ((mineGoing ?? []) as unknown as Row[])
+    .filter((r) => r.event && r.event.date < nowIso)
+    .map((r) => r.event_id);
+  if (pastIds.length === 0) return map;
+  const { data: overlap } = await supabase
+    .from('event_interests')
+    .select('user_id')
+    .in('user_id', userIds)
+    .in('event_id', pastIds)
+    .eq('status', 'going');
+  for (const row of (overlap ?? []) as { user_id: string }[]) {
+    map.set(row.user_id, (map.get(row.user_id) ?? 0) + 1);
+  }
+  return map;
+}
+
+// Hint's `friends` are a subset of eventual attendees (only ones the map's
+// grouping already had); render them as a stopgap section until the full
+// attendee fetch lands, then swap to the real ones.
+function friendsToAttendees(friends: PinFriend[], myId: string): Attendee[] {
+  return friends.map((f) => ({
+    id: f.id,
+    name: f.name,
+    photoUrl: f.photoUrl,
+    status: f.status,
+    closeness: f.closeness,
+    isMe: f.id === myId,
+  }));
+}
+
+function AttendeeSection({
+  label,
+  color,
+  attendees,
+}: {
+  label: string;
+  color: string;
+  attendees: Attendee[];
+}) {
+  if (attendees.length === 0) return null;
+  return (
+    <View className="gap-2">
+      <View className="flex-row items-center gap-2">
+        <View style={{ backgroundColor: color, width: 8, height: 8, borderRadius: 4 }} />
+        <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+          {label} ({attendees.length})
+        </Text>
+      </View>
+      <View className="gap-2">
+        {attendees.map((a) => (
+          <View
+            key={a.id}
+            className={`flex-row items-center rounded-xl border px-3 py-2.5 ${
+              a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16]'
+            }`}>
+            <View className="flex-1">
+              <FriendRow name={a.isMe ? 'You' : a.name} profilePhotoUrl={a.photoUrl} />
+            </View>
+            {a.isMe ? (
+              <Text className="text-[10px] font-semibold uppercase tracking-wider text-[#3B7DD8]">
+                Me
+              </Text>
+            ) : null}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+type Props = {
+  eventId: string;
+  hint?: EventSheetHint;
+  onClose: () => void;
+};
+
+export default function EventDetailContent({ eventId, hint, onClose }: Props) {
+  const { session } = useSession();
+  const { bumpRefresh } = useEventSheet();
+  const userId = session?.user.id;
+
+  // Seed everything the hint gave us so the sheet paints immediately.
+  const [core, setCore] = useState<EventCore | null>(() =>
+    hint
+      ? {
+          id: eventId,
+          title: hint.title,
+          date: hint.date,
+          venue_name: hint.venueName ?? null,
+          external_url: hint.externalUrl ?? null,
+          description: null,
+          borough: null,
+          neighborhood: null,
+          street_address: null,
+          cover_image_url: null,
+          source: '',
+          creator: null,
+          series: null,
+        }
+      : null
+  );
+  const [going, setGoing] = useState<Attendee[]>(() =>
+    userId && hint?.friends ? friendsToAttendees(hint.friends.filter((f) => f.status === 'going'), userId) : []
+  );
+  const [interested, setInterested] = useState<Attendee[]>(() =>
+    userId && hint?.friends
+      ? friendsToAttendees(hint.friends.filter((f) => f.status === 'interested'), userId)
+      : []
+  );
+  const [myInterest, setMyInterest] = useState<'going' | 'interested' | null>(hint?.myInterest ?? null);
+  const [attendeesLoaded, setAttendeesLoaded] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    const [{ data: eventRaw }, { data: attendeesRaw }, { data: myInterestRaw }] = await Promise.all([
+      supabase
+        .from('events')
+        .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
+        .eq('id', eventId)
+        .maybeSingle(),
+      supabase
+        .from('event_interests')
+        .select('status, user_id, user:users(id,name,profile_photo_url)')
+        .eq('event_id', eventId),
+      supabase
+        .from('event_interests')
+        .select('status')
+        .eq('event_id', eventId)
+        .eq('user_id', userId)
+        .maybeSingle(),
+    ]);
+
+    if (eventRaw) setCore(eventRaw as unknown as EventCore);
+
+    const rows = ((attendeesRaw ?? []) as unknown as AttendeeRow[]).filter((r) => r.user !== null);
+    const closenessMap = await getClosenessMap(userId, rows.map((r) => r.user_id));
+
+    const attendees: Attendee[] = rows.map((r) => ({
+      id: r.user!.id,
+      name: r.user!.name,
+      photoUrl: r.user!.profile_photo_url,
+      status: r.status as 'going' | 'interested',
+      closeness: closenessMap.get(r.user_id) ?? 0,
+      isMe: r.user_id === userId,
+    }));
+
+    // "Me" first in its section, then closeness desc, then name asc.
+    const sortByCloseness = (a: Attendee, b: Attendee) => {
+      if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+      return b.closeness - a.closeness || a.name.localeCompare(b.name);
+    };
+
+    setGoing(attendees.filter((a) => a.status === 'going').sort(sortByCloseness));
+    setInterested(attendees.filter((a) => a.status === 'interested').sort(sortByCloseness));
+    setMyInterest((myInterestRaw?.status ?? null) as 'going' | 'interested' | null);
+    setAttendeesLoaded(true);
+  }, [eventId, userId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!userId) return null;
+
+  const location = core?.neighborhood
+    ? `${core.neighborhood}${core.borough ? ` · ${core.borough}` : ''}`
+    : core?.borough;
+
+  return (
+    <>
+      <Pressable
+        onPress={onClose}
+        hitSlop={12}
+        style={{ position: 'absolute', top: 8, right: 12, zIndex: 10 }}
+        className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
+        <X size={16} color="#F2F2F5" />
+      </Pressable>
+
+      <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+        {core ? (
+          <View className="gap-5">
+            <View className="gap-1.5">
+              <Text className="text-[11px] font-semibold uppercase tracking-wider text-[#52525C]">
+                {formatDate(core.date)}
+              </Text>
+              <Text className="pr-10 text-xl font-bold leading-tight text-[#F2F2F5]">
+                {core.title}
+              </Text>
+              <Text className="text-sm text-[#8E8E98]">
+                {eventVenueLabel(core)}
+                {location ? ` · ${location}` : ''}
+              </Text>
+              {core.series ? (
+                <View className="mt-1 self-start rounded-full bg-white/6 px-3 py-1">
+                  <Text className="text-xs font-medium text-[#8E8E98]">
+                    {core.series.name}
+                    {core.series.cadence ? ` · ${core.series.cadence}` : ''}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            <EventInterestButton
+              eventId={core.id}
+              userId={userId}
+              userInterest={myInterest}
+              onChange={async () => {
+                await load();
+                bumpRefresh();
+              }}
+            />
+
+            {core.external_url ? (
+              <Pressable
+                onPress={() => Linking.openURL(core.external_url!)}
+                className="rounded-xl border border-white/10 py-2.5 active:opacity-70">
+                <Text className="text-center text-sm font-semibold text-[#8E8E98]">
+                  View on source site ↗
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {core.cover_image_url ? (
+              <View className="overflow-hidden rounded-2xl bg-white/5" style={{ aspectRatio: 16 / 9 }}>
+                <Image
+                  source={{ uri: core.cover_image_url }}
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="cover"
+                  transition={200}
+                />
+              </View>
+            ) : null}
+
+            {core.description ? (
+              <View className="gap-2">
+                <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+                  About
+                </Text>
+                <Text className="text-sm leading-relaxed text-[#F2F2F5]">{core.description}</Text>
+              </View>
+            ) : null}
+
+            {core.creator ? (
+              <View className="gap-2">
+                <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+                  Hosted by
+                </Text>
+                <View className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5">
+                  <FriendRow
+                    name={core.creator.name}
+                    profilePhotoUrl={core.creator.profile_photo_url}
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            {going.length === 0 && interested.length === 0 ? (
+              attendeesLoaded ? (
+                <Text className="py-4 text-center text-sm text-[#52525C]">No RSVPs yet.</Text>
+              ) : null
+            ) : (
+              <View className="gap-5">
+                <AttendeeSection label="Going" color="#22c55e" attendees={going} />
+                <AttendeeSection label="Interested" color="#3b82f6" attendees={interested} />
+              </View>
+            )}
+          </View>
+        ) : null}
+      </BottomSheetScrollView>
+    </>
+  );
+}
