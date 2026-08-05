@@ -3,6 +3,8 @@
 //   - Not yet friend: bio + mutuals + top-neighborhoods/venues + send-request
 // Data is fetched on mount (event_interests + friendships + get_mutual_friends
 // RPC for the non-friend case).
+//
+// Uses plain RN Pressable throughout — gorhom TouchableOpacity swallowed taps.
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';

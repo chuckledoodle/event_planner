@@ -3,6 +3,10 @@
 // full event row + attendees + my interest fetch in the background and merge
 // in as they arrive (Google Maps pattern). Fields not in the hint (description,
 // host, cover, full attendee lists) only appear once the fetch resolves.
+//
+// Interactive elements are plain RN Pressable (matches EventInterestButton
+// in the same sheet, which works). Do NOT use gorhom's TouchableOpacity —
+// it silently swallowed taps in testing.
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
@@ -124,8 +128,10 @@ function AttendeeSection({
         {attendees.map((a) => (
           <Pressable
             key={a.id}
-            onPress={() => (a.isMe ? undefined : onOpenFriend(a.id))}
-            disabled={a.isMe}
+            onPress={() => {
+              console.log('[attendee] tap', { id: a.id, isMe: a.isMe });
+              onOpenFriend(a.id);
+            }}
             className={`flex-row items-center rounded-xl border px-3 py-2.5 ${
               a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16] active:bg-white/5'
             }`}>
@@ -336,7 +342,10 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   Hosted by
                 </Text>
                 <Pressable
-                  onPress={() => core.creator && openFriend(core.creator.id)}
+                  onPress={() => {
+                    console.log('[host] tap', { creatorId: core.creator?.id });
+                    if (core.creator) openFriend(core.creator.id);
+                  }}
                   className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5 active:bg-white/5">
                   <FriendRow
                     name={core.creator.name}
