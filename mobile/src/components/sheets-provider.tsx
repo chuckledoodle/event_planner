@@ -1,10 +1,12 @@
-// Single provider for both the event and friend bottom sheets. Both must
-// render below BOTH context providers so their content components can call
-// useFriendSheet() from inside the event sheet (attendee rows, host card)
-// AND useEventSheet() from inside the friend sheet (their event rows). The
-// prior split-provider layout put each modal in a sibling subtree of the
-// OTHER provider — so those hooks silently returned the default no-op
-// context and taps did nothing.
+// Single provider for both the event and friend bottom sheets.
+//
+// CRITICAL ordering: context providers must wrap BottomSheetModalProvider,
+// not the other way around. Reason: BottomSheetModal PORTALS its children up
+// to wherever BottomSheetModalProvider is mounted. So if the modal's children
+// need to see a context, that context provider must live *above*
+// BottomSheetModalProvider in the tree. With the reverse order, the modal's
+// rendered content ends up above the contexts and useFriendSheet() /
+// useEventSheet() silently return the default no-op values.
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -51,13 +53,11 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   const friendValue = useMemo(() => ({ openFriend, closeFriend }), [openFriend, closeFriend]);
 
   return (
-    <BottomSheetModalProvider>
-      <EventSheetContext.Provider value={eventValue}>
-        <FriendSheetContext.Provider value={friendValue}>
+    <EventSheetContext.Provider value={eventValue}>
+      <FriendSheetContext.Provider value={friendValue}>
+        <BottomSheetModalProvider>
           {children}
 
-          {/* Both modals render below both context providers → their content
-              components can consume either hook and get the real value. */}
           <BottomSheetModal
             ref={eventSheetRef}
             snapPoints={EVENT_SNAPS}
@@ -92,8 +92,8 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
               />
             ) : null}
           </BottomSheetModal>
-        </FriendSheetContext.Provider>
-      </EventSheetContext.Provider>
-    </BottomSheetModalProvider>
+        </BottomSheetModalProvider>
+      </FriendSheetContext.Provider>
+    </EventSheetContext.Provider>
   );
 }
