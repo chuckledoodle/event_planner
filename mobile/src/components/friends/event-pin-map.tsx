@@ -20,6 +20,7 @@ type Props = {
   myOwnEvents: OwnEvent[];
   mode: PinMode;
   userInterestsByEventId: Record<string, 'going' | 'interested'>;
+  onLongPress?: (coord: { latitude: number; longitude: number }) => void;
 };
 
 type Grouped = {
@@ -113,6 +114,7 @@ export default function EventPinMap({
   myOwnEvents,
   mode,
   userInterestsByEventId,
+  onLongPress,
 }: Props) {
   const grouped = useMemo(() => groupByEvent(events, myOwnEvents), [events, myOwnEvents]);
   const { openEvent } = useEventSheet();
@@ -128,7 +130,11 @@ export default function EventPinMap({
         initialRegion={NYC_REGION}
         onRegionChangeComplete={(r) => {
           regionRef.current = r;
+        }}
+        onLongPress={(e) => {
+          onLongPress?.(e.nativeEvent.coordinate);
         }}>
+
         {grouped.map((g) => {
           const myInterest = userInterestsByEventId[g.eventId] ?? null;
           const useCategory = mode === 'category' || g.friends.length === 0;

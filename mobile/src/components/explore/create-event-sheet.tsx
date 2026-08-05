@@ -7,8 +7,8 @@
 // creator auto-RSVP'd as "going". Opens the event sheet on success.
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { ChevronDown, Link, Pencil, Sparkles, X } from 'lucide-react-native';
-import { useMemo, useState, type Ref } from 'react';
+import { ChevronDown, Link, MapPin, Pencil, Sparkles, X } from 'lucide-react-native';
+import { useEffect, useMemo, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
@@ -27,14 +27,21 @@ type ParsedData = {
   external_url?: string;
 };
 
+export type LocationHint = {
+  latitude: number;
+  longitude: number;
+  neighborhood: string | null;
+};
+
 type Props = {
   userId: string;
+  hint?: LocationHint | null;
   ref?: Ref<BottomSheetModal>;
 };
 
 const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
 
-export default function CreateEventSheet({ userId, ref }: Props) {
+export default function CreateEventSheet({ userId, hint, ref }: Props) {
   const { openEvent, bumpRefresh } = useEventSheet();
 
   const [mode, setMode] = useState<Mode>('link');
@@ -49,10 +56,25 @@ export default function CreateEventSheet({ userId, ref }: Props) {
   const [date, setDate] = useState(''); // YYYY-MM-DDTHH:MM
   const [venueName, setVenueName] = useState('');
   const [streetAddress, setStreetAddress] = useState('');
-  const [neighborhood, setNeighborhood] = useState('');
+  const [neighborhood, setNeighborhood] = useState(hint?.neighborhood ?? '');
   const [description, setDescription] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
   const [showNeighborhoodPicker, setShowNeighborhoodPicker] = useState(false);
+
+  // Coords sourced from a map long-press. When present we skip the geocode
+  // Edge Function on submit — exact tap location beats any address guess.
+  const [pinnedCoords, setPinnedCoords] = useState<{ latitude: number; longitude: number } | null>(
+    hint ? { latitude: hint.latitude, longitude: hint.longitude } : null
+  );
+
+  // Re-seed when a NEW hint comes in (e.g. user drops another pin without
+  // dismissing between opens).
+  useEffect(() => {
+    if (hint) {
+      setNeighborhood(hint.neighborhood ?? '');
+      setPinnedCoords({ latitude: hint.latitude, longitude: hint.longitude });
+    }
+  }, [hint]);
 
   function reset() {
     setMode('link');
@@ -67,6 +89,7 @@ export default function CreateEventSheet({ userId, ref }: Props) {
     setDescription('');
     setExternalUrl('');
     setShowNeighborhoodPicker(false);
+    setPinnedCoords(null);
   }
 
   function applyParsed(data: ParsedData) {
@@ -117,22 +140,34 @@ export default function CreateEventSheet({ userId, ref }: Props) {
     if (parsedDate < new Date()) return setError('Date must be in the future');
 
     setSubmitting(true);
-    // 1) Resolve coords via geocode Edge Function (address → curated → live → centroid).
-    const { data: geoResp, error: geoErr } = await supabase.functions.invoke('geocode', {
-      body: {
-        street_address: streetAddress.trim() || null,
-        venue_name: venueName.trim() || null,
+    // 1) Resolve coords. If the user long-pressed a spot on the map, honor
+    // that exactly and skip the geocode chain entirely. Otherwise run the
+    // fallback chain via the geocode Edge Function.
+    let geo: { latitude: number; longitude: number; neighborhood: string | null };
+    if (pinnedCoords) {
+      geo = {
+        latitude: pinnedCoords.latitude,
+        longitude: pinnedCoords.longitude,
         neighborhood: neighborhood.trim() || null,
-      },
-    });
-    if (geoErr) {
-      setSubmitting(false);
-      return setError(geoErr.message);
-    }
-    const geo = geoResp as { latitude?: number; longitude?: number; neighborhood?: string | null; error?: string };
-    if (geo.error) {
-      setSubmitting(false);
-      return setError(geo.error);
+      };
+    } else {
+      const { data: geoResp, error: geoErr } = await supabase.functions.invoke('geocode', {
+        body: {
+          street_address: streetAddress.trim() || null,
+          venue_name: venueName.trim() || null,
+          neighborhood: neighborhood.trim() || null,
+        },
+      });
+      if (geoErr) {
+        setSubmitting(false);
+        return setError(geoErr.message);
+      }
+      const resp = geoResp as { latitude?: number; longitude?: number; neighborhood?: string | null; error?: string };
+      if (resp.error || resp.latitude == null || resp.longitude == null) {
+        setSubmitting(false);
+        return setError(resp.error ?? "Couldn't resolve a location.");
+      }
+      geo = { latitude: resp.latitude, longitude: resp.longitude, neighborhood: resp.neighborhood ?? null };
     }
 
     // 2) Insert event.
@@ -284,6 +319,15 @@ export default function CreateEventSheet({ userId, ref }: Props) {
         ) : null}
 
         {error ? <Text className="mt-3 text-sm text-red-400">{error}</Text> : null}
+
+        {pinnedCoords ? (
+          <View className="mt-4 flex-row items-center gap-2 rounded-xl border border-[#3B7DD8]/30 bg-[#3B7DD8]/10 px-3 py-2.5">
+            <MapPin size={14} color="#3B7DD8" />
+            <Text className="text-xs text-[#3B7DD8]">
+              Pin dropped{neighborhood ? ` in ${neighborhood}` : ''} — this exact spot will be used.
+            </Text>
+          </View>
+        ) : null}
 
         {/* Common form — always visible below the mode picker, populated by
             parse results in link/text modes or filled manually. */}

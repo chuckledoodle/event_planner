@@ -18,12 +18,16 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-type GeocodeSource = 'address' | 'venue-curated' | 'venue-live' | 'neighborhood'
+type GeocodeSource = 'address' | 'venue-curated' | 'venue-live' | 'neighborhood' | 'reverse'
 
 type Body = {
   street_address?: string | null
   venue_name?: string | null
   neighborhood?: string | null
+  // Reverse path: caller already has exact coords (e.g. from a map long-press)
+  // and just wants a neighborhood label. Bypasses the whole Mapbox chain.
+  latitude?: number | null
+  longitude?: number | null
 }
 
 function log(payload: Record<string, unknown>) {
@@ -51,6 +55,18 @@ Deno.serve(async (req) => {
   const streetAddress = body.street_address?.trim() || null
   const venueName = body.venue_name?.trim() || null
   let neighborhood = body.neighborhood?.trim() || null
+
+  // Reverse-only path: caller already has coords, just wants the neighborhood.
+  if (typeof body.latitude === 'number' && typeof body.longitude === 'number') {
+    const nb = lookupNeighborhoodByCoords(body.latitude, body.longitude)
+    log({ source: 'reverse', lat: body.latitude, lng: body.longitude, hit: !!nb })
+    return json({
+      latitude: body.latitude,
+      longitude: body.longitude,
+      neighborhood: nb,
+      source: 'reverse' as GeocodeSource,
+    })
+  }
 
   let latitude: number | null = null
   let longitude: number | null = null

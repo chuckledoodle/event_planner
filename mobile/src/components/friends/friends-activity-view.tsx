@@ -35,12 +35,14 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
 type Props = {
   myUserId: string;
   onCreateEvent?: () => void;
+  onMapLongPress?: (coord: { latitude: number; longitude: number }) => void;
 };
 
-export default function FriendsActivityView({ myUserId, onCreateEvent }: Props) {
+export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLongPress }: Props) {
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
-  const bottomChromeOffset = insets.bottom + TAB_BAR_HEIGHT + 12;
+  // Sit slider snug above the tab bar (4pt gap). FAB anchors 60pt above that.
+  const bottomChromeOffset = insets.bottom + TAB_BAR_HEIGHT + 4;
   const { refreshKey } = useEventSheet();
 
   const [feed, setFeed] = useState<FeedResult | null>(null);
@@ -104,6 +106,7 @@ export default function FriendsActivityView({ myUserId, onCreateEvent }: Props) 
         myOwnEvents={weekMyOwn}
         mode={pinMode}
         userInterestsByEventId={feed.userInterestsByEventId}
+        onLongPress={onMapLongPress}
       />
 
       <View
