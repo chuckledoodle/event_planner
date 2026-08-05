@@ -9,8 +9,8 @@ import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
-import { EventSheetProvider } from '@/components/events/event-sheet-context';
-import { FriendSheetProvider } from '@/components/friends/friend-sheet-context';
+import { EventSheetProvider } from '@/components/events/event-sheet-provider';
+import { FriendSheetProvider } from '@/components/friends/friend-sheet-provider';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();

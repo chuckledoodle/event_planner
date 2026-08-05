@@ -3,7 +3,7 @@
 // the Explore screen; this component just displays + emits the delta.
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { useState, type Ref } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods';
@@ -55,6 +55,13 @@ type Props = {
 export default function FiltersSheet({ value, onChange, ref }: Props) {
   const [draft, setDraft] = useState<FilterState>(value);
 
+  // Keep draft in sync with parent's committed value. Previously the initial
+  // useState value froze at first render, so reopening the sheet showed stale
+  // chip selection — and Apply would then clobber the real filters.
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
   function reset() {
     setDraft({ neighborhoods: [], venues: [], sources: [], timeRange: '' });
   }
@@ -91,7 +98,6 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
       backgroundStyle={{ backgroundColor: '#0F1523' }}
       handleIndicatorStyle={{ backgroundColor: '#52525C' }}
       enablePanDownToClose
-      onDismiss={() => setDraft(value)}
       backdropComponent={(props) => (
         <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.55} pressBehavior="close" />
       )}>
@@ -173,7 +179,7 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
           }}
           className="flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80">
           <Text className="text-base font-semibold text-white">
-            Apply {activeCount > 0 ? `(${activeCount})` : ''}
+            Go {activeCount > 0 ? `(${activeCount})` : ''}
           </Text>
         </Pressable>
       </View>
