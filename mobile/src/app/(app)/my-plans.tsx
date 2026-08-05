@@ -92,7 +92,7 @@ export default function MyPlansScreen() {
           </View>
         ) : (
           <View className="mt-6">
-            <MyPlansCalendar events={events} userId={userId} onChange={load} />
+            <MyPlansCalendar events={events} />
           </View>
         )}
       </ScrollView>
