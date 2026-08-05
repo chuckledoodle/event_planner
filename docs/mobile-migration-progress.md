@@ -155,6 +155,10 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
   - **Chart** (new): "punchy identity" view — NYC coordinate header, auto-generated vibe chips (`Bushwick regular`, `music soul`, `Weekend animal`, `Night owl`, `Regular at Elsewhere`, `Wide net`), big attended-count + upcoming-count stat pair, colored category taste chips, bar charts for top neighborhoods / venues / crew
   - **Settings**: avatar, name, bio, FOF toggle, save, sign out, delete
 - ✅ **Filters sheet UX** — Apply button renamed **Go**, docked in a `BottomSheetFooter` (absolute-positioned View didn't render reliably). Draft state now syncs with parent's committed value via `useEffect` so reopening shows current selection instead of stale state.
+- ✅ **Share button on event sheet** (`components/events/share-sheet-*`) — icon-button beside the RSVP toggle opens a global share sheet. Two modes:
+  - **Friend picker**: horizontal row of friend avatars. Tap → local "Sent ✓" marker. Matches web's `SendButton` stub behavior; real push wiring is a follow-up (needs `expo-notifications` + push token registration + delivery Edge Function).
+  - **Native share**: "More sharing options" button fires RN `Share.share()` with the universal-link URL (`event-planner-plum-chi.vercel.app/events/{id}`). Opens iMessage / mail / WhatsApp; recipient tap lands on web or Atlas if installed.
+- ✅ **My Plans direct-to-sheet** — Tapping a day-cell event now opens the global event sheet immediately (previously required opening an intermediate detail card + tapping an arrow). RSVP toggle inside the sheet acts as the remove control.
 
 ### Architectural notes from Phase 3 iteration
 - **Non-tab routes must live outside the `(app)` group.** `(app)/_layout.tsx` only renders `NativeTabs` (no `<Slot />`), so nested files under `(app)/` don't mount. Direct siblings of tab routes work; nested dirs don't. Root layout's `<Slot />` handles top-level routes fine — that's why `app/events/[id].tsx` (before it was folded into the sheet) and `app/invite/[token].tsx` live at root.
@@ -162,8 +166,11 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 - **RSVP button is plain RN `Pressable`, not gorhom `TouchableOpacity`** — Pressable inside `BottomSheetScrollView` fires `onPress` correctly here despite documentation suggesting otherwise. If a tap "doesn't work," add `console.log` at both the caller and the context callee before theorizing.
 - Root layout wraps everything in `GestureHandlerRootView` (required by gorhom) + `SheetsProvider`. The sheets are portals — present over any screen.
 
-## Phases 4–5 ⏳
-Not started.
+## Phase 4 — Cutover ⏳
+Not started. Skipping ahead to Phase 5 first (ship mobile) so the App Store / TestFlight flow can begin battle-testing while the web app keeps working. Web cutover can happen after TestFlight is live and validated.
+
+## Phase 5 — Ship mobile 🟡
+**Started 2026-08-05**
 
 ---
 
