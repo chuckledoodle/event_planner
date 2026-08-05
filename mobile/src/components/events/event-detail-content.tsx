@@ -13,6 +13,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import EventInterestButton from './event-interest-button';
 import { useEventSheet, type EventSheetHint } from './event-sheet-context';
 import FriendRow from '@/components/friends/friend-row';
+import { useFriendSheet } from '@/components/friends/friend-sheet-context';
 import type { PinFriend } from '@/components/friends/event-pin';
 import { useSession } from '@/lib/auth';
 import { eventVenueLabel } from '@/lib/event-location';
@@ -103,10 +104,12 @@ function AttendeeSection({
   label,
   color,
   attendees,
+  onOpenFriend,
 }: {
   label: string;
   color: string;
   attendees: Attendee[];
+  onOpenFriend: (id: string) => void;
 }) {
   if (attendees.length === 0) return null;
   return (
@@ -119,10 +122,12 @@ function AttendeeSection({
       </View>
       <View className="gap-2">
         {attendees.map((a) => (
-          <View
+          <Pressable
             key={a.id}
+            onPress={() => (a.isMe ? undefined : onOpenFriend(a.id))}
+            disabled={a.isMe}
             className={`flex-row items-center rounded-xl border px-3 py-2.5 ${
-              a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16]'
+              a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16] active:bg-white/5'
             }`}>
             <View className="flex-1">
               <FriendRow name={a.isMe ? 'You' : a.name} profilePhotoUrl={a.photoUrl} />
@@ -132,7 +137,7 @@ function AttendeeSection({
                 Me
               </Text>
             ) : null}
-          </View>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -148,6 +153,7 @@ type Props = {
 export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   const { session } = useSession();
   const { bumpRefresh } = useEventSheet();
+  const { openFriend } = useFriendSheet();
   const userId = session?.user.id;
 
   // Seed everything the hint gave us so the sheet paints immediately.
@@ -279,8 +285,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               ) : null
             ) : (
               <View className="gap-5">
-                <AttendeeSection label="Going" color="#22c55e" attendees={going} />
-                <AttendeeSection label="Interested" color="#3b82f6" attendees={interested} />
+                <AttendeeSection label="Going" color="#22c55e" attendees={going} onOpenFriend={openFriend} />
+                <AttendeeSection label="Interested" color="#3b82f6" attendees={interested} onOpenFriend={openFriend} />
               </View>
             )}
 
@@ -329,12 +335,14 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                 <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
                   Hosted by
                 </Text>
-                <View className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5">
+                <Pressable
+                  onPress={() => core.creator && openFriend(core.creator.id)}
+                  className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5 active:bg-white/5">
                   <FriendRow
                     name={core.creator.name}
                     profilePhotoUrl={core.creator.profile_photo_url}
                   />
-                </View>
+                </Pressable>
               </View>
             ) : null}
           </View>

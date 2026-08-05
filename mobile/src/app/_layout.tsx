@@ -10,6 +10,7 @@ import * as Sentry from '@sentry/react-native';
 import '../global.css';
 
 import { EventSheetProvider } from '@/components/events/event-sheet-context';
+import { FriendSheetProvider } from '@/components/friends/friend-sheet-context';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -69,7 +70,9 @@ function RootLayout() {
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AuthProvider>
           <EventSheetProvider>
-            <AuthGate />
+            <FriendSheetProvider>
+              <AuthGate />
+            </FriendSheetProvider>
           </EventSheetProvider>
         </AuthProvider>
       </ThemeProvider>

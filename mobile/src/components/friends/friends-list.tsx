@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import FriendRow from './friend-row';
+import { useFriendSheet } from './friend-sheet-context';
 
 export type Friend = {
   id: string;
@@ -14,6 +15,8 @@ type Props = {
 };
 
 export default function FriendsList({ friends }: Props) {
+  const { openFriend } = useFriendSheet();
+
   if (friends.length === 0) {
     return (
       <Text className="py-6 text-center text-sm text-[#52525C]">
@@ -25,15 +28,16 @@ export default function FriendsList({ friends }: Props) {
   return (
     <View className="gap-2">
       {friends.map((friend) => (
-        <View
+        <Pressable
           key={friend.id}
-          className="rounded-xl border border-white/10 bg-[#0F1523] px-4 py-3">
+          onPress={() => openFriend(friend.id)}
+          className="rounded-xl border border-white/10 bg-[#0F1523] px-4 py-3 active:bg-white/5">
           <FriendRow
             name={friend.name}
             email={friend.email}
             profilePhotoUrl={friend.profile_photo_url}
           />
-        </View>
+        </Pressable>
       ))}
     </View>
   );
