@@ -44,12 +44,16 @@ const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-s
 export default function CreateEventSheet({ userId, hint, ref }: Props) {
   const { openEvent, bumpRefresh } = useEventSheet();
 
-  const [mode, setMode] = useState<Mode>('link');
+  const [mode, setMode] = useState<Mode>('text');
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [parsing, setParsing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Keep the form lightweight: fields stay hidden until the user has done
+  // something that would populate them (parse succeeded, dropped a pin,
+  // switched to manual, or explicitly asked to see them).
+  const [fieldsRevealed, setFieldsRevealed] = useState<boolean>(Boolean(hint));
 
   // Form fields (populated by parse results or filled manually).
   const [title, setTitle] = useState('');
@@ -77,7 +81,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
   }, [hint]);
 
   function reset() {
-    setMode('link');
+    setMode('text');
     setUrl('');
     setText('');
     setError(null);
@@ -90,6 +94,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
     setExternalUrl('');
     setShowNeighborhoodPicker(false);
     setPinnedCoords(null);
+    setFieldsRevealed(false);
   }
 
   function applyParsed(data: ParsedData) {
@@ -100,6 +105,8 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
     if (data.neighborhood) setNeighborhood(data.neighborhood);
     if (data.description) setDescription(data.description);
     if (data.external_url) setExternalUrl(data.external_url);
+    // Something came back — reveal the form so the user can tweak.
+    setFieldsRevealed(true);
   }
 
   async function handleParseUrl() {
@@ -209,12 +216,18 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
 
   const modeMeta: Record<Mode, { label: string; icon: typeof Link }> = useMemo(
     () => ({
-      link: { label: 'Paste link', icon: Link },
       text: { label: 'Describe it', icon: Sparkles },
+      link: { label: 'Paste link', icon: Link },
       manual: { label: 'Manual', icon: Pencil },
     }),
     []
   );
+
+  function selectMode(m: Mode) {
+    setMode(m);
+    // Manual is form-first — reveal fields immediately when picked.
+    if (m === 'manual') setFieldsRevealed(true);
+  }
 
   return (
     <BottomSheetModal
@@ -239,13 +252,13 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
 
       <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 }}>
         <View className="flex-row gap-2">
-          {(['link', 'text', 'manual'] as const).map((m) => {
+          {(['text', 'link', 'manual'] as const).map((m) => {
             const Icon = modeMeta[m].icon;
             const selected = mode === m;
             return (
               <Pressable
                 key={m}
-                onPress={() => setMode(m)}
+                onPress={() => selectMode(m)}
                 className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 ${
                   selected ? 'border border-[#3B7DD8] bg-[#3B7DD8]/15' : 'border border-white/10 bg-white/5'
                 }`}>
@@ -329,8 +342,19 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
           </View>
         ) : null}
 
-        {/* Common form — always visible below the mode picker, populated by
-            parse results in link/text modes or filled manually. */}
+        {/* Form fields — hidden by default to keep the sheet lightweight.
+            Auto-revealed after a successful parse, when the user drops a pin,
+            or when they switch to Manual. Also a soft "fill in manually" link
+            for anyone who wants to override without parsing. */}
+        {!fieldsRevealed ? (
+          <Pressable onPress={() => setFieldsRevealed(true)} className="mt-4 py-3">
+            <Text className="text-center text-xs text-[#8E8E98]">
+              Prefer to fill in details yourself? <Text className="text-[#3B7DD8]">Show fields</Text>
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {fieldsRevealed ? (
         <View className="mt-6 gap-3 border-t border-white/10 pt-6">
           <FormField label="Title" required>
             <TextInput
@@ -433,10 +457,11 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
             </FormField>
           ) : null}
         </View>
+        ) : null}
 
         <Pressable
           onPress={handleSubmit}
-          disabled={submitting || !title.trim() || !date.trim()}
+          disabled={submitting || !fieldsRevealed || !title.trim() || !date.trim()}
           className="mt-6 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-40">
           {submitting ? (
             <ActivityIndicator color="#fff" />

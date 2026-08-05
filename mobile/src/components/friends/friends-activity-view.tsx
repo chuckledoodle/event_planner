@@ -14,9 +14,10 @@ import TimeSlider from './time-slider';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
 
-// UIKit UITabBar content is ~49pt; add the device's safe-area bottom (home
-// indicator) to keep the slider clear of the native tab bar.
-const TAB_BAR_HEIGHT = 49;
+// Empirical UITabBar content height for expo-router NativeTabs on modern iOS
+// — the 49pt "classic" default overshoots. Combined with insets.bottom (home
+// indicator) this pins the slider flush against the top edge of the tab bar.
+const TAB_BAR_HEIGHT = 32;
 
 const TOTAL_WEEKS = 9;
 
