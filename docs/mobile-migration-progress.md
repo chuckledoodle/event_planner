@@ -98,8 +98,8 @@ Commit: `9618f80`
 
 Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 
-## Phase 3 — Screens rebuild 🟡
-**Started 2026-08-04**
+## Phase 3 — Screens rebuild ✅
+**Started 2026-08-04 · Completed 2026-08-05**
 
 ### Done — Auth foundation
 - Route restructure into Expo Router groups: `src/app/(auth)/` for public routes, `src/app/(app)/` for protected routes with bottom tabs. Existing `index.tsx` + `explore.tsx` moved into `(app)/`.
@@ -142,9 +142,25 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
   - **Mobile support lib ports** (`mobile/src/lib/`): `time-ranges.ts` (NYC-tz bucketing), `neighborhoods.ts` (APPROVED_NEIGHBORHOODS list only), `venues.ts` (POPULAR_VENUES list only), `sources.ts` (source enum + MY/FRIENDS sentinels), `explore-feed.ts` (feed loader + For You scorer).
   - **Deferred (v2):** desktop-style horizontal-scroll carousel for For You / sections (mobile uses stacked list which is more idiomatic anyway), custom date range picker (currently ISO-string TextInput), series creation UI in create-event (series field port deferred), native datetime picker (would need EAS rebuild for `@react-native-community/datetimepicker`; TextInput with `YYYY-MM-DDTHH:MM` hint works for MVP).
 
+### Done 2026-08-05 (polish + missing web features)
+- ✅ **Create-event FAB on Friends map** — parity with web's `<CreateEventForm variant="fab" />`. Bottom-right floating "+" opens the same `CreateEventSheet`. `CreateEventSheet` broadcasts via `bumpRefresh()` after insert so map pins + My Plans refresh automatically.
+- ✅ **Long-press on map → create event with location** — long-press drops a pin; reverse-geocode via extended `geocode` Edge Function short-circuit path (polygon lookup only, no Mapbox) auto-fills the neighborhood; exact tap coords stashed so the event lands precisely where the user pressed (no fallback chain on submit).
+- ✅ **Mapbox reverse-geocode fallback** — when NYC polygon lookup misses (Hoboken, Rockaway, LI, etc.), the `geocode` function's reverse path now calls Mapbox's `search/geocode/v6/reverse` with `types=neighborhood,locality,place` and returns the best label. Verified: Hoboken coords → "Hoboken".
+- ✅ **Create-event UX polish** — Describe-it tab first + default; form fields hidden by default (revealed after successful parse, on Manual tab, on long-press hint, or via a "Show fields" link). Keeps the form lightweight and non-intimidating.
+- ✅ **Explore card slimmed** — cover 80→72, padding p-3→p-2.5, gap-1→gap-0.5. RSVP button gained a `variant="icons"` (stacked circular icon-only buttons) so the tight card slot doesn't produce long-and-thin labeled buttons.
+- ✅ **Invite deep-link handler** `app/invite/[token].tsx` — calls existing `redeem_invite_link` RPC and shows success / already-friends / error states. Success bounces home after 800ms.
+- ✅ **Friend detail as global bottom sheet** (`useFriendSheet().openFriend(id)`) — direct-friend view (bio + their Going/Interested event rows) or non-friend view (bio + Send-request/Accept + Mutual friends from `get_mutual_friends` RPC + top-neighborhoods/venues bar charts). Attendee rows in event sheet, host card, and Profile friends list all tap-through to this sheet. Nested taps work: mutual friend inside the sheet swaps to their profile.
+- ✅ **Profile screen restructured into 3 tabs** — segmented control at top switches between:
+  - **Friends**: existing management block (add-by-email, invite link, pending, list, block list placeholder)
+  - **Chart** (new): "punchy identity" view — NYC coordinate header, auto-generated vibe chips (`Bushwick regular`, `music soul`, `Weekend animal`, `Night owl`, `Regular at Elsewhere`, `Wide net`), big attended-count + upcoming-count stat pair, colored category taste chips, bar charts for top neighborhoods / venues / crew
+  - **Settings**: avatar, name, bio, FOF toggle, save, sign out, delete
+- ✅ **Filters sheet UX** — Apply button renamed **Go**, docked in a `BottomSheetFooter` (absolute-positioned View didn't render reliably). Draft state now syncs with parent's committed value via `useEffect` so reopening shows current selection instead of stale state.
+
 ### Architectural notes from Phase 3 iteration
-- Non-tab routes must live outside the `(app)` group. `(app)/_layout.tsx` only renders `NativeTabs` (no `<Slot />`), so nested files under `(app)/` don't mount. Direct siblings of tab routes work; nested dirs don't. Root layout's `<Slot />` handles top-level routes fine — that's why the Event Detail screen (before it was folded into the sheet) had to move to `app/events/[id].tsx`, and why `/friends-list` had to move out of `(app)` before finally being merged into Profile.
-- Root layout wraps everything in `GestureHandlerRootView` + `BottomSheetModalProvider` + `EventSheetProvider`. The sheet is a portal — presents over any screen.
+- **Non-tab routes must live outside the `(app)` group.** `(app)/_layout.tsx` only renders `NativeTabs` (no `<Slot />`), so nested files under `(app)/` don't mount. Direct siblings of tab routes work; nested dirs don't. Root layout's `<Slot />` handles top-level routes fine — that's why `app/events/[id].tsx` (before it was folded into the sheet) and `app/invite/[token].tsx` live at root.
+- **Bottom sheet portals + context**: `@gorhom/bottom-sheet`'s `BottomSheetModal` **teleports its children up to wherever `BottomSheetModalProvider` is mounted**. So any React context the modal's children need to consume must have its `Provider` mounted **above** `BottomSheetModalProvider`, not below. The unified `SheetsProvider` (`components/sheets-provider.tsx`) wraps `EventSheetContext.Provider` + `FriendSheetContext.Provider` around `BottomSheetModalProvider` so both modals can consume both contexts (needed for tapping a friend from inside the event sheet). Learned the hard way — cost multiple rounds of misdiagnosis; documented here to save future me.
+- **RSVP button is plain RN `Pressable`, not gorhom `TouchableOpacity`** — Pressable inside `BottomSheetScrollView` fires `onPress` correctly here despite documentation suggesting otherwise. If a tap "doesn't work," add `console.log` at both the caller and the context callee before theorizing.
+- Root layout wraps everything in `GestureHandlerRootView` (required by gorhom) + `SheetsProvider`. The sheets are portals — present over any screen.
 
 ## Phases 4–5 ⏳
 Not started.
