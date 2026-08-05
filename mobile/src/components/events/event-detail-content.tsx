@@ -128,10 +128,7 @@ function AttendeeSection({
         {attendees.map((a) => (
           <Pressable
             key={a.id}
-            onPress={() => {
-              console.log('[attendee] tap', { id: a.id, isMe: a.isMe });
-              onOpenFriend(a.id);
-            }}
+            onPress={() => onOpenFriend(a.id)}
             className={`flex-row items-center rounded-xl border px-3 py-2.5 ${
               a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16] active:bg-white/5'
             }`}>
@@ -342,10 +339,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   Hosted by
                 </Text>
                 <Pressable
-                  onPress={() => {
-                    console.log('[host] tap', { creatorId: core.creator?.id });
-                    if (core.creator) openFriend(core.creator.id);
-                  }}
+                  onPress={() => core.creator && openFriend(core.creator.id)}
                   className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5 active:bg-white/5">
                   <FriendRow
                     name={core.creator.name}

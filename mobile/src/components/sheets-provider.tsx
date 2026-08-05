@@ -44,7 +44,6 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   const [friendId, setFriendId] = useState<string | null>(null);
 
   const openFriend = useCallback((id: string) => {
-    console.log('[sheets] openFriend called', { id, refAttached: friendSheetRef.current !== null });
     setFriendId(id);
     friendSheetRef.current?.present();
   }, []);
