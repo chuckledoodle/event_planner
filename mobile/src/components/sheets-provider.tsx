@@ -13,11 +13,14 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import EventDetailContent from '@/components/events/event-detail-content';
 import { EventSheetContext, type EventSheetHint } from '@/components/events/event-sheet-context';
+import ShareSheetContent from '@/components/events/share-sheet-content';
+import { ShareSheetContext, type ShareTarget } from '@/components/events/share-sheet-context';
 import FriendDetailContent from '@/components/friends/friend-detail-content';
 import { FriendSheetContext } from '@/components/friends/friend-sheet-context';
 
 const EVENT_SNAPS = ['45%', '90%'];
 const FRIEND_SNAPS = ['85%'];
+const SHARE_SNAPS = ['55%'];
 
 export function SheetsProvider({ children }: { children: ReactNode }) {
   // ── Event sheet ────────────────────────────────────────────────────────────
@@ -51,9 +54,22 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
 
   const friendValue = useMemo(() => ({ openFriend, closeFriend }), [openFriend, closeFriend]);
 
+  // ── Share sheet ────────────────────────────────────────────────────────────
+  const shareSheetRef = useRef<BottomSheetModal>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
+
+  const openShare = useCallback((target: ShareTarget) => {
+    setShareTarget(target);
+    shareSheetRef.current?.present();
+  }, []);
+  const closeShare = useCallback(() => shareSheetRef.current?.dismiss(), []);
+
+  const shareValue = useMemo(() => ({ openShare, closeShare }), [openShare, closeShare]);
+
   return (
     <EventSheetContext.Provider value={eventValue}>
       <FriendSheetContext.Provider value={friendValue}>
+        <ShareSheetContext.Provider value={shareValue}>
         <BottomSheetModalProvider>
           {children}
 
@@ -91,7 +107,23 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
               />
             ) : null}
           </BottomSheetModal>
+
+          <BottomSheetModal
+            ref={shareSheetRef}
+            snapPoints={SHARE_SNAPS}
+            enablePanDownToClose
+            onDismiss={() => setShareTarget(null)}
+            backgroundStyle={{ backgroundColor: '#0F1523' }}
+            handleIndicatorStyle={{ backgroundColor: '#52525C' }}
+            backdropComponent={(props) => (
+              <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.55} pressBehavior="close" />
+            )}>
+            {shareTarget ? (
+              <ShareSheetContent target={shareTarget} onClose={closeShare} />
+            ) : null}
+          </BottomSheetModal>
         </BottomSheetModalProvider>
+        </ShareSheetContext.Provider>
       </FriendSheetContext.Provider>
     </EventSheetContext.Provider>
   );

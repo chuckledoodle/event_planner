@@ -12,10 +12,12 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
+import { Share2 } from 'lucide-react-native';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import EventInterestButton from './event-interest-button';
 import { useEventSheet, type EventSheetHint } from './event-sheet-context';
+import { useShareSheet } from './share-sheet-context';
 import FriendRow from '@/components/friends/friend-row';
 import { useFriendSheet } from '@/components/friends/friend-sheet-context';
 import type { PinFriend } from '@/components/friends/event-pin';
@@ -157,6 +159,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   const { session } = useSession();
   const { bumpRefresh } = useEventSheet();
   const { openFriend } = useFriendSheet();
+  const { openShare } = useShareSheet();
   const userId = session?.user.id;
 
   // Seed everything the hint gave us so the sheet paints immediately.
@@ -293,15 +296,24 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               </View>
             )}
 
-            <EventInterestButton
-              eventId={core.id}
-              userId={userId}
-              userInterest={myInterest}
-              onChange={async () => {
-                await load();
-                bumpRefresh();
-              }}
-            />
+            <View className="flex-row items-stretch gap-2">
+              <View className="flex-1">
+                <EventInterestButton
+                  eventId={core.id}
+                  userId={userId}
+                  userInterest={myInterest}
+                  onChange={async () => {
+                    await load();
+                    bumpRefresh();
+                  }}
+                />
+              </View>
+              <Pressable
+                onPress={() => openShare({ eventId: core.id, title: core.title })}
+                className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 active:opacity-70">
+                <Share2 size={16} color="#F2F2F5" />
+              </Pressable>
+            </View>
 
             {core.external_url ? (
               <Pressable
