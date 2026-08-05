@@ -9,8 +9,7 @@ import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
-import { EventSheetProvider } from '@/components/events/event-sheet-provider';
-import { FriendSheetProvider } from '@/components/friends/friend-sheet-provider';
+import { SheetsProvider } from '@/components/sheets-provider';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -69,11 +68,9 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AuthProvider>
-          <EventSheetProvider>
-            <FriendSheetProvider>
-              <AuthGate />
-            </FriendSheetProvider>
-          </EventSheetProvider>
+          <SheetsProvider>
+            <AuthGate />
+          </SheetsProvider>
         </AuthProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
