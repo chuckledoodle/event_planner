@@ -1,8 +1,10 @@
 // Orchestrates the friends map: loads activity feed on mount, filters by the
-// selected week, and hosts the map + floating chrome (pin-mode toggle + slider).
+// selected week, and hosts the map + floating chrome (pin-mode toggle,
+// slider, optional create-event FAB).
 
+import { Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EventPinMap from './event-pin-map';
@@ -32,9 +34,10 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
 
 type Props = {
   myUserId: string;
+  onCreateEvent?: () => void;
 };
 
-export default function FriendsActivityView({ myUserId }: Props) {
+export default function FriendsActivityView({ myUserId, onCreateEvent }: Props) {
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
   const bottomChromeOffset = insets.bottom + TAB_BAR_HEIGHT + 12;
@@ -114,6 +117,30 @@ export default function FriendsActivityView({ myUserId }: Props) {
         className="rounded-xl border border-white/10 bg-[#0F1523]/90 px-3 py-2">
         <TimeSlider value={selectedWeek} onChange={setSelectedWeek} totalWeeks={TOTAL_WEEKS} />
       </View>
+
+      {onCreateEvent ? (
+        <Pressable
+          onPress={onCreateEvent}
+          hitSlop={8}
+          style={{
+            position: 'absolute',
+            right: 16,
+            bottom: bottomChromeOffset + 60,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: '#3B7DD8',
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.35,
+            shadowRadius: 6,
+            elevation: 6,
+          }}>
+          <Plus size={26} color="#fff" strokeWidth={2.5} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

@@ -148,7 +148,7 @@ export default function ExploreScreen() {
         value={filters}
         onChange={setFilters}
       />
-      <CreateEventSheet ref={createSheetRef} userId={userId} onCreated={load} />
+      <CreateEventSheet ref={createSheetRef} userId={userId} />
     </SafeAreaView>
   );
 }

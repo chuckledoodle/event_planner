@@ -29,14 +29,13 @@ type ParsedData = {
 
 type Props = {
   userId: string;
-  onCreated: () => void;
   ref?: Ref<BottomSheetModal>;
 };
 
 const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
 
-export default function CreateEventSheet({ userId, onCreated, ref }: Props) {
-  const { openEvent } = useEventSheet();
+export default function CreateEventSheet({ userId, ref }: Props) {
+  const { openEvent, bumpRefresh } = useEventSheet();
 
   const [mode, setMode] = useState<Mode>('link');
   const [url, setUrl] = useState('');
@@ -166,7 +165,8 @@ export default function CreateEventSheet({ userId, onCreated, ref }: Props) {
       .insert({ user_id: userId, event_id: inserted.id, status: 'going' });
 
     setSubmitting(false);
-    onCreated();
+    // Broadcast so any screen showing event lists / map pins reloads.
+    bumpRefresh();
     (ref as { current?: BottomSheetModal | null } | null)?.current?.dismiss();
     // Small delay so sheet dismisses cleanly before the next one opens.
     setTimeout(() => openEvent(inserted.id, { title: title.trim(), date: parsedDate.toISOString(), venueName: venueName || null }), 300);
