@@ -1,8 +1,13 @@
-// Interested/Going toggle. Shared by My Plans, Event Detail, and (later) Explore.
+// Interested/Going toggle. Shared by My Plans, Event Detail, Explore card,
+// and the map's event sheet.
 //
 // Optimistic UI: the button flips visually the instant it's tapped, then the
 // DB write happens in the background and onChange refreshes upstream data
 // once complete. Rolls back the visual state if the write fails.
+//
+// Variants:
+//   - 'default': two full-width labeled buttons (Interested / Going)
+//   - 'icons':   two stacked circular icon-only buttons — for tight card slots
 
 import { Bookmark, Check } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -18,6 +23,7 @@ type Props = {
   userInterest: Status;
   onChange?: () => void | Promise<void>;
   disabled?: boolean;
+  variant?: 'default' | 'icons';
 };
 
 export default function EventInterestButton({
@@ -26,14 +32,13 @@ export default function EventInterestButton({
   userInterest,
   onChange,
   disabled,
+  variant = 'default',
 }: Props) {
   // Local override lets the UI reflect the target state before the DB write
   // resolves. Cleared once upstream data has caught up.
   const [override, setOverride] = useState<Status | undefined>(undefined);
   const displayed = override !== undefined ? override : userInterest;
 
-  // When the parent's userInterest catches up to our optimistic value, clear
-  // the override so we resume tracking the source of truth.
   useEffect(() => {
     if (override !== undefined && userInterest === override) {
       setOverride(undefined);
@@ -59,6 +64,45 @@ export default function EventInterestButton({
       }
       await onChange?.();
     });
+  }
+
+  if (variant === 'icons') {
+    // Two stacked 36px circular buttons — no text. For card slots where a
+    // full labeled button would be squeezed into a "long and thin" strip.
+    return (
+      <View className="gap-1.5">
+        <Pressable
+          onPress={() => toggle('interested')}
+          disabled={disabled}
+          hitSlop={4}
+          className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 ${
+            displayed === 'interested'
+              ? 'border border-[#3B7DD8]/40 bg-[#3B7DD8]/15'
+              : 'border border-white/10 bg-white/5'
+          }`}>
+          <Bookmark
+            size={16}
+            color={displayed === 'interested' ? '#3B7DD8' : '#8E8E98'}
+            fill={displayed === 'interested' ? '#3B7DD8' : 'transparent'}
+          />
+        </Pressable>
+        <Pressable
+          onPress={() => toggle('going')}
+          disabled={disabled}
+          hitSlop={4}
+          className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 ${
+            displayed === 'going'
+              ? 'border border-emerald-500 bg-emerald-600'
+              : 'border border-white/10 bg-white/5'
+          }`}>
+          <Check
+            size={16}
+            color={displayed === 'going' ? '#fff' : '#8E8E98'}
+            strokeWidth={2.5}
+          />
+        </Pressable>
+      </View>
+    );
   }
 
   return (

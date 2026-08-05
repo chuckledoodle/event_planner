@@ -18,6 +18,31 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+// Mapbox reverse-geocode → best-effort human place name for anywhere on
+// Earth. Prefers neighborhood > locality > place from the returned context.
+// Only called when our NYC polygon lookup misses.
+async function mapboxReversePlaceName(lat: number, lng: number): Promise<string | null> {
+  const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
+  if (!token) return null
+  const params = new URLSearchParams({
+    longitude: String(lng),
+    latitude: String(lat),
+    access_token: token,
+    limit: '1',
+    types: 'neighborhood,locality,place',
+  })
+  try {
+    const res = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params}`)
+    if (!res.ok) return null
+    const data = await res.json()
+    const first = data?.features?.[0]
+    const name = first?.properties?.name
+    return typeof name === 'string' && name.length > 0 ? name : null
+  } catch {
+    return null
+  }
+}
+
 type GeocodeSource = 'address' | 'venue-curated' | 'venue-live' | 'neighborhood' | 'reverse'
 
 type Body = {
@@ -56,10 +81,21 @@ Deno.serve(async (req) => {
   const venueName = body.venue_name?.trim() || null
   let neighborhood = body.neighborhood?.trim() || null
 
-  // Reverse-only path: caller already has coords, just wants the neighborhood.
+  // Reverse-only path: caller already has coords, just wants a place label.
+  // Prefer the NYC neighborhood polygon match. If none (out of NYC or in a
+  // gap), fall back to Mapbox reverse-geocode for a general place name — so
+  // taps in Hoboken / Rockaway / LI etc. still get *some* label.
   if (typeof body.latitude === 'number' && typeof body.longitude === 'number') {
-    const nb = lookupNeighborhoodByCoords(body.latitude, body.longitude)
-    log({ source: 'reverse', lat: body.latitude, lng: body.longitude, hit: !!nb })
+    let nb = lookupNeighborhoodByCoords(body.latitude, body.longitude)
+    let fallback: 'polygon' | 'mapbox' | 'none' = nb ? 'polygon' : 'none'
+    if (!nb) {
+      const mb = await mapboxReversePlaceName(body.latitude, body.longitude)
+      if (mb) {
+        nb = mb
+        fallback = 'mapbox'
+      }
+    }
+    log({ source: 'reverse', lat: body.latitude, lng: body.longitude, via: fallback })
     return json({
       latitude: body.latitude,
       longitude: body.longitude,

@@ -108,9 +108,9 @@ export default function EventCard({
   return (
     <Pressable
       onPress={() => openEvent(event.id, hint)}
-      className="flex-row gap-3 rounded-2xl border border-white/8 bg-[#0F1523] p-3 active:bg-white/[0.03]">
+      className="flex-row items-center gap-3 rounded-2xl border border-white/8 bg-[#0F1523] p-2.5 active:bg-white/[0.03]">
       {event.cover_image_url ? (
-        <View className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white/5">
+        <View className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-white/5">
           <Image
             source={{ uri: event.cover_image_url }}
             style={{ width: '100%', height: '100%' }}
@@ -119,15 +119,13 @@ export default function EventCard({
         </View>
       ) : (
         <View
-          style={{
-            backgroundColor: categoryMeta.color,
-          }}
-          className="h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-          <CategoryIcon size={28} strokeWidth={1.5} color="rgba(255,255,255,0.85)" />
+          style={{ backgroundColor: categoryMeta.color }}
+          className="h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl">
+          <CategoryIcon size={26} strokeWidth={1.5} color="rgba(255,255,255,0.9)" />
         </View>
       )}
 
-      <View className="flex-1 gap-1">
+      <View className="min-w-0 flex-1 gap-0.5">
         <Text className="text-[10px] font-medium uppercase tracking-wide text-[#52525C]">
           {formatDate(event.date)}
         </Text>
@@ -140,12 +138,12 @@ export default function EventCard({
             : eventVenueLabel(event)}
         </Text>
         {series ? (
-          <Text numberOfLines={1} className="w-fit text-[10px] font-semibold leading-none text-[#3B7DD8]">
+          <Text numberOfLines={1} className="text-[10px] font-semibold leading-none text-[#3B7DD8]">
             {series.name} · {series.cadence ?? 'ad-hoc'}
           </Text>
         ) : null}
         {friendActivity.length > 0 ? (
-          <View className="flex-row items-center gap-1.5">
+          <View className="mt-0.5 flex-row items-center gap-1.5">
             <View className="flex-row">
               {friendActivity.slice(0, 3).map((f, i) => (
                 <View key={f.id} style={{ marginLeft: i === 0 ? 0 : -6 }}>
@@ -165,11 +163,12 @@ export default function EventCard({
         ) : null}
       </View>
 
-      <View className="w-16 shrink-0 justify-center">
+      <View className="shrink-0 items-center justify-center">
         <EventInterestButton
           eventId={event.id}
           userId={userId}
           userInterest={userInterest}
+          variant="icons"
         />
       </View>
     </Pressable>
