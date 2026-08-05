@@ -41,8 +41,8 @@ type Props = {
 export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLongPress }: Props) {
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
-  // Sit slider snug above the tab bar (4pt gap). FAB anchors 60pt above that.
-  const bottomChromeOffset = insets.bottom + TAB_BAR_HEIGHT + 4;
+  // Slider hugs the tab bar (no gap); FAB anchors 60pt above that.
+  const bottomChromeOffset = insets.bottom + TAB_BAR_HEIGHT;
   const { refreshKey } = useEventSheet();
 
   const [feed, setFeed] = useState<FeedResult | null>(null);
