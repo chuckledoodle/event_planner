@@ -4,11 +4,11 @@
 // Data is fetched on mount (event_interests + friendships + get_mutual_friends
 // RPC for the non-friend case).
 
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView, TouchableOpacity } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import InterestBarChart from '@/components/friends/interest-bar-chart';
@@ -61,7 +61,7 @@ function EventList({ events, onEventPress }: { events: EventRow[]; onEventPress:
   return (
     <View className="gap-2">
       {events.map((event) => (
-        <Pressable
+        <TouchableOpacity
           key={event.id}
           onPress={() => onEventPress(event.id, event)}
           className="rounded-xl border border-white/8 bg-[#080D16] px-4 py-3 active:bg-white/5">
@@ -74,7 +74,7 @@ function EventList({ events, onEventPress }: { events: EventRow[]; onEventPress:
           <Text className="text-xs text-[#52525C]">
             {event.venue_name || event.borough || 'Location TBA'}
           </Text>
-        </Pressable>
+        </TouchableOpacity>
       ))}
     </View>
   );
@@ -210,13 +210,13 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
 
   return (
     <>
-      <Pressable
+      <TouchableOpacity
         onPress={onClose}
         hitSlop={12}
         style={{ position: 'absolute', top: 8, right: 12, zIndex: 10 }}
         className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
         <X size={16} color="#F2F2F5" />
-      </Pressable>
+      </TouchableOpacity>
 
       <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {loading ? (
@@ -281,7 +281,7 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
             ) : (
               <>
                 {requestStatus === 'none' ? (
-                  <Pressable
+                  <TouchableOpacity
                     onPress={sendRequest}
                     disabled={sending}
                     className="rounded-xl bg-[#3B7DD8] px-4 py-2.5 active:opacity-80 disabled:opacity-40">
@@ -290,16 +290,16 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                     ) : (
                       <Text className="text-center text-sm font-semibold text-white">Send friend request</Text>
                     )}
-                  </Pressable>
+                  </TouchableOpacity>
                 ) : requestStatus === 'sent' ? (
                   <Text className="text-center text-sm text-[#52525C]">Request sent</Text>
                 ) : (
-                  <Pressable
+                  <TouchableOpacity
                     onPress={() => acceptRequest(requestStatus.received)}
                     disabled={sending}
                     className="rounded-xl bg-[#3B7DD8] px-4 py-2.5 active:opacity-80 disabled:opacity-40">
                     <Text className="text-center text-sm font-semibold text-white">Accept request</Text>
-                  </Pressable>
+                  </TouchableOpacity>
                 )}
 
                 <View className="rounded-xl border border-white/8 bg-[#080D16] px-4 py-3">
@@ -311,13 +311,13 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                   ) : (
                     <View className="mt-3 gap-2">
                       {mutuals.map((m) => (
-                        <Pressable
+                        <TouchableOpacity
                           key={m.id}
                           onPress={() => onOpenFriend(m.id)}
                           className="flex-row items-center gap-3">
                           <Avatar name={m.name} photoUrl={m.profile_photo_url} size={32} />
                           <Text className="text-sm font-medium text-[#F2F2F5]">{m.name}</Text>
-                        </Pressable>
+                        </TouchableOpacity>
                       ))}
                     </View>
                   )}

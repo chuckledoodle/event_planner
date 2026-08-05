@@ -4,11 +4,11 @@
 // in as they arrive (Google Maps pattern). Fields not in the hint (description,
 // host, cover, full attendee lists) only appear once the fetch resolves.
 
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView, TouchableOpacity } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import EventInterestButton from './event-interest-button';
 import { useEventSheet, type EventSheetHint } from './event-sheet-context';
@@ -122,7 +122,7 @@ function AttendeeSection({
       </View>
       <View className="gap-2">
         {attendees.map((a) => (
-          <Pressable
+          <TouchableOpacity
             key={a.id}
             onPress={() => (a.isMe ? undefined : onOpenFriend(a.id))}
             disabled={a.isMe}
@@ -137,7 +137,7 @@ function AttendeeSection({
                 Me
               </Text>
             ) : null}
-          </Pressable>
+          </TouchableOpacity>
         ))}
       </View>
     </View>
@@ -245,13 +245,13 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
 
   return (
     <>
-      <Pressable
+      <TouchableOpacity
         onPress={onClose}
         hitSlop={12}
         style={{ position: 'absolute', top: 8, right: 12, zIndex: 10 }}
         className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
         <X size={16} color="#F2F2F5" />
-      </Pressable>
+      </TouchableOpacity>
 
       <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {core ? (
@@ -301,13 +301,13 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
             />
 
             {core.external_url ? (
-              <Pressable
+              <TouchableOpacity
                 onPress={() => Linking.openURL(core.external_url!)}
                 className="rounded-xl border border-white/10 py-2.5 active:opacity-70">
                 <Text className="text-center text-sm font-semibold text-[#8E8E98]">
                   View on source site ↗
                 </Text>
-              </Pressable>
+              </TouchableOpacity>
             ) : null}
 
             {core.cover_image_url ? (
@@ -335,14 +335,14 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                 <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
                   Hosted by
                 </Text>
-                <Pressable
+                <TouchableOpacity
                   onPress={() => core.creator && openFriend(core.creator.id)}
                   className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5 active:bg-white/5">
                   <FriendRow
                     name={core.creator.name}
                     profilePhotoUrl={core.creator.profile_photo_url}
                   />
-                </Pressable>
+                </TouchableOpacity>
               </View>
             ) : null}
           </View>
