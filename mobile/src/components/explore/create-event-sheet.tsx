@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import DateTimeField from '@/components/ui/date-time-field';
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods';
 import { supabase } from '@/lib/supabase';
 
@@ -367,14 +368,13 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
             />
           </FormField>
 
-          <FormField label="Date & time" required hint="YYYY-MM-DDTHH:MM (e.g. 2026-08-15T20:00)">
-            <TextInput
+          <FormField label="Date & time" required>
+            <DateTimeField
+              mode="datetime"
               value={date}
-              onChangeText={setDate}
-              placeholder="2026-08-15T20:00"
-              placeholderTextColor="#52525C"
-              autoCapitalize="none"
-              className={inputBase}
+              onChange={setDate}
+              placeholder="Pick date & time"
+              minimumDate={new Date()}
             />
           </FormField>
 

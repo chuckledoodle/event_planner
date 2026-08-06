@@ -15,8 +15,9 @@ import {
   TouchableOpacity,
 } from '@gorhom/bottom-sheet';
 import { useCallback, useEffect, useState, type Ref } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import DateTimeField from '@/components/ui/date-time-field';
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods';
 import { EVENT_SOURCES, FRIENDS_VALUE, MY_EVENTS_VALUE } from '@/lib/sources';
 import { TIME_RANGE_OPTIONS } from '@/lib/time-ranges';
@@ -189,32 +190,27 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
               <View className="flex-row gap-2">
                 <View className="flex-1">
                   <Text className="mb-1 text-[10px] uppercase tracking-wider text-[#52525C]">From</Text>
-                  <TextInput
-                    value={draft.dateFrom ?? ''}
-                    onChangeText={(v) => setDraft((d) => ({ ...d, dateFrom: v }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#52525C"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-[#F2F2F5]"
+                  <DateTimeField
+                    mode="date"
+                    value={draft.dateFrom}
+                    onChange={(v) => setDraft((d) => ({ ...d, dateFrom: v }))}
+                    placeholder="Start date"
                   />
                 </View>
                 <View className="flex-1">
                   <Text className="mb-1 text-[10px] uppercase tracking-wider text-[#52525C]">To</Text>
-                  <TextInput
-                    value={draft.dateTo ?? ''}
-                    onChangeText={(v) => setDraft((d) => ({ ...d, dateTo: v }))}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#52525C"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-[#F2F2F5]"
+                  <DateTimeField
+                    mode="date"
+                    value={draft.dateTo}
+                    onChange={(v) => setDraft((d) => ({ ...d, dateTo: v }))}
+                    placeholder="End date"
+                    minimumDate={draft.dateFrom ? new Date(draft.dateFrom + 'T00:00:00') : undefined}
                   />
                 </View>
               </View>
               {!customValid ? (
                 <Text className="text-[11px] text-red-400">
-                  Enter valid YYYY-MM-DD dates (From must be ≤ To).
+                  End date must be on or after the start date.
                 </Text>
               ) : null}
             </View>
