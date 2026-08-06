@@ -1,10 +1,10 @@
-// Body of the friend-detail bottom sheet. Two views depending on relation:
-//   - Direct friend: bio + their Going / Interested event lists
-//   - Not yet friend: bio + mutuals + top-neighborhoods/venues + send-request
+// Body of the friend-detail bottom sheet. Two shapes depending on relation:
+//   - Direct friend: two tabs — Events (their Going/Interested) and Chart
+//     (their event fingerprint).
+//   - Not yet friend (FoF, stranger, pending): single Chart view, plus a
+//     Send/Accept-request button and a mutuals card at the top.
 // Data is fetched on mount (event_interests + friendships + get_mutual_friends
 // RPC for the non-friend case).
-//
-// Uses plain RN Pressable throughout — gorhom TouchableOpacity swallowed taps.
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
@@ -13,9 +13,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
-import InterestBarChart from '@/components/friends/interest-bar-chart';
+import ChartContent, { loadChart, type ChartData } from '@/components/profile/chart-view';
 import { useSession } from '@/lib/auth';
-import { aggregatePastGoingInterests, type InterestEventRow } from '@/lib/interest-stats';
 import { supabase } from '@/lib/supabase';
 
 type Profile = {
@@ -42,6 +41,8 @@ type MutualFriend = {
 };
 
 type RequestStatus = 'none' | 'sent' | { received: string };
+
+type Tab = 'events' | 'chart';
 
 function Avatar({ name, photoUrl, size }: { name: string; photoUrl: string | null; size: number }) {
   return (
@@ -99,14 +100,15 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
   const [going, setGoing] = useState<EventRow[]>([]);
   const [interested, setInterested] = useState<EventRow[]>([]);
   const [mutuals, setMutuals] = useState<MutualFriend[]>([]);
-  const [byNeighborhood, setByNeighborhood] = useState<{ name: string; count: number }[]>([]);
-  const [byVenue, setByVenue] = useState<{ name: string; count: number }[]>([]);
+  const [chart, setChart] = useState<ChartData | null>(null);
   const [requestStatus, setRequestStatus] = useState<RequestStatus>('none');
   const [sending, setSending] = useState(false);
+  const [tab, setTab] = useState<Tab>('events');
 
   const load = useCallback(async () => {
     if (!myId) return;
     setLoading(true);
+    setTab('events');
 
     const [{ data: profileRow }, { data: friendship }] = await Promise.all([
       supabase.from('users').select('id, name, bio, profile_photo_url').eq('id', friendId).maybeSingle(),
@@ -127,8 +129,11 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
     const direct = friendship?.status === 'accepted';
     setIsDirectFriend(direct);
 
+    // Chart loads for everyone (direct friend, FoF, stranger). Top-crew is
+    // skipped since RLS on friendships hides other users' friend lists.
+    const chartPromise = loadChart(friendId);
+
     if (direct) {
-      // Direct friend view: fetch their going + interested events.
       const { data: interestsData } = await supabase
         .from('event_interests')
         .select('status, event:events(id,title,date,venue_name,borough,external_url)')
@@ -142,19 +147,10 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
 
       setGoing(events.filter((e) => e.status === 'going'));
       setInterested(events.filter((e) => e.status === 'interested'));
+      setMutuals([]);
     } else {
-      // Non-friend view: mutuals + stats + request status.
-      // Mutuals via existing SECURITY DEFINER RPC (RLS hides target's
-      // friendships from us, RPC bypasses).
-      const [{ data: mutualsRes }, { data: statsRes }] = await Promise.all([
-        supabase.rpc('get_mutual_friends', { target_user_id: friendId }),
-        supabase
-          .from('event_interests')
-          .select('event:events(date,neighborhood,borough,venue_name)')
-          .eq('user_id', friendId)
-          .eq('status', 'going'),
-      ]);
-
+      // Non-friend: also load mutuals + request status alongside chart.
+      const { data: mutualsRes } = await supabase.rpc('get_mutual_friends', { target_user_id: friendId });
       const mutualIds = ((mutualsRes ?? []) as { user_id: string }[]).map((r) => r.user_id);
       if (mutualIds.length > 0) {
         const { data: mutualProfiles } = await supabase
@@ -165,12 +161,8 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
       } else {
         setMutuals([]);
       }
-
-      const { byNeighborhood: nb, byVenue: vn } = aggregatePastGoingInterests(
-        (statsRes ?? []) as unknown as InterestEventRow[]
-      );
-      setByNeighborhood(nb.slice(0, 8));
-      setByVenue(vn.slice(0, 8));
+      setGoing([]);
+      setInterested([]);
 
       if (friendship?.status === 'pending') {
         setRequestStatus(friendship.requester_id === myId ? 'sent' : { received: friendship.id });
@@ -179,6 +171,7 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
       }
     }
 
+    setChart(await chartPromise);
     setLoading(false);
   }, [friendId, myId]);
 
@@ -209,6 +202,7 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
   }
 
   const isMe = myId === friendId;
+  const firstName = profile?.name?.split(' ')[0] ?? 'They';
 
   return (
     <>
@@ -245,42 +239,68 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
               <Text className="py-4 text-center text-sm text-[#52525C]">This is you.</Text>
             ) : isDirectFriend ? (
               <>
-                {going.length === 0 && interested.length === 0 ? (
-                  <Text className="py-8 text-center text-sm text-[#52525C]">
-                    {profile.name} hasn&apos;t marked any events yet.
-                  </Text>
+                {/* Tabs — Events + Chart */}
+                <View className="flex-row gap-1 border-b border-white/10 pb-2">
+                  {(['events', 'chart'] as const).map((t) => {
+                    const selected = tab === t;
+                    return (
+                      <Pressable
+                        key={t}
+                        onPress={() => setTab(t)}
+                        className={`flex-1 items-center rounded-lg px-3 py-2 ${selected ? 'bg-white/8' : ''}`}>
+                        <Text className={`text-sm font-semibold ${selected ? 'text-[#F2F2F5]' : 'text-[#52525C]'}`}>
+                          {t === 'events' ? 'Events' : 'Chart'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {tab === 'events' ? (
+                  going.length === 0 && interested.length === 0 ? (
+                    <Text className="py-8 text-center text-sm text-[#52525C]">
+                      {profile.name} hasn&apos;t marked any events yet.
+                    </Text>
+                  ) : (
+                    <View className="gap-6">
+                      {going.length > 0 ? (
+                        <View className="gap-3">
+                          <View className="flex-row items-center gap-2">
+                            <View style={{ backgroundColor: '#22c55e', width: 8, height: 8, borderRadius: 4 }} />
+                            <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+                              Going ({going.length})
+                            </Text>
+                          </View>
+                          <EventList events={going} onEventPress={(id, ev) => openEvent(id, {
+                            title: ev.title, date: ev.date, venueName: ev.venue_name, externalUrl: ev.external_url,
+                          })} />
+                        </View>
+                      ) : null}
+                      {interested.length > 0 ? (
+                        <View className="gap-3">
+                          <View className="flex-row items-center gap-2">
+                            <View style={{ backgroundColor: '#3B7DD8', width: 8, height: 8, borderRadius: 4 }} />
+                            <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+                              Interested ({interested.length})
+                            </Text>
+                          </View>
+                          <EventList events={interested} onEventPress={(id, ev) => openEvent(id, {
+                            title: ev.title, date: ev.date, venueName: ev.venue_name, externalUrl: ev.external_url,
+                          })} />
+                        </View>
+                      ) : null}
+                    </View>
+                  )
+                ) : chart ? (
+                  <ChartContent data={chart} displayName={firstName} header="compact" />
                 ) : (
-                  <>
-                    {going.length > 0 ? (
-                      <View className="gap-3">
-                        <View className="flex-row items-center gap-2">
-                          <View style={{ backgroundColor: '#22c55e', width: 8, height: 8, borderRadius: 4 }} />
-                          <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-                            Going ({going.length})
-                          </Text>
-                        </View>
-                        <EventList events={going} onEventPress={(id, ev) => openEvent(id, {
-                          title: ev.title, date: ev.date, venueName: ev.venue_name, externalUrl: ev.external_url,
-                        })} />
-                      </View>
-                    ) : null}
-                    {interested.length > 0 ? (
-                      <View className="gap-3">
-                        <View className="flex-row items-center gap-2">
-                          <View style={{ backgroundColor: '#3B7DD8', width: 8, height: 8, borderRadius: 4 }} />
-                          <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-                            Interested ({interested.length})
-                          </Text>
-                        </View>
-                        <EventList events={interested} onEventPress={(id, ev) => openEvent(id, {
-                          title: ev.title, date: ev.date, venueName: ev.venue_name, externalUrl: ev.external_url,
-                        })} />
-                      </View>
-                    ) : null}
-                  </>
+                  <View className="items-center py-8">
+                    <ActivityIndicator color="#8E8E98" />
+                  </View>
                 )}
               </>
             ) : (
+              // Non-friend view: request button + mutuals + Chart (no tabs).
               <>
                 {requestStatus === 'none' ? (
                   <Pressable
@@ -325,16 +345,13 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                   )}
                 </View>
 
-                <InterestBarChart
-                  title="Top neighborhoods"
-                  groups={byNeighborhood}
-                  emptyText={`${profile.name} hasn't attended any events yet.`}
-                />
-                <InterestBarChart
-                  title="Top venues"
-                  groups={byVenue}
-                  emptyText={`${profile.name} hasn't attended any events yet.`}
-                />
+                {chart ? (
+                  <ChartContent data={chart} displayName={firstName} header="compact" />
+                ) : (
+                  <View className="items-center py-8">
+                    <ActivityIndicator color="#8E8E98" />
+                  </View>
+                )}
               </>
             )}
           </View>

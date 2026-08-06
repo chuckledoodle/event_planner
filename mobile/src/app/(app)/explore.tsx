@@ -45,6 +45,8 @@ export default function ExploreScreen() {
       venues: filters.venues,
       sources: filters.sources,
       timeRange: filters.timeRange as 'this_week' | 'this_weekend' | 'next_week' | 'custom' | '',
+      dateFrom: filters.dateFrom,
+      dateTo: filters.dateTo,
     });
     setFeed(result);
   }, [userId, filters]);

@@ -1,12 +1,11 @@
 // Filter bottom sheet for Explore. Same dimensions as web filters-drawer:
-// time range, source, neighborhood (multi), venue (multi). State is owned by
-// the Explore screen; this component just displays + emits the delta.
+// time range (including custom date range), source, neighborhood (multi),
+// venue (multi). State is owned by the Explore screen; this component just
+// displays + emits the delta.
 //
-// Interactive elements use TouchableOpacity from @gorhom/bottom-sheet
-// (gesture-handler-aware) so chip presses aren't swallowed by
-// BottomSheetScrollView's scroll gesture. Docked Go button uses
-// BottomSheetFooter, which the library reliably renders above the
-// scrollable content.
+// Custom date range uses plain YYYY-MM-DD text inputs — no native date
+// picker (would need EAS rebuild for @react-native-community/datetimepicker).
+// Not the fanciest but fine for MVP; can swap to a native picker later.
 
 import {
   BottomSheetBackdrop,
@@ -16,7 +15,7 @@ import {
   TouchableOpacity,
 } from '@gorhom/bottom-sheet';
 import { useCallback, useEffect, useState, type Ref } from 'react';
-import { Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { APPROVED_NEIGHBORHOODS } from '@/lib/neighborhoods';
 import { EVENT_SOURCES, FRIENDS_VALUE, MY_EVENTS_VALUE } from '@/lib/sources';
@@ -28,6 +27,8 @@ export type FilterState = {
   venues: string[];
   sources: string[];
   timeRange: string;
+  dateFrom?: string;
+  dateTo?: string;
 };
 
 const SOURCE_OPTIONS = [
@@ -35,6 +36,19 @@ const SOURCE_OPTIONS = [
   { value: FRIENDS_VALUE, label: "Friends' events" },
   ...EVENT_SOURCES.map((s) => ({ value: s.value, label: s.label })),
 ];
+
+const TIME_OPTIONS_WITH_CUSTOM = [
+  ...TIME_RANGE_OPTIONS,
+  { value: 'custom', label: 'Custom range' },
+];
+
+// Very loose YYYY-MM-DD validator — checks shape, not calendar validity.
+function isValidDate(s: string | undefined): boolean {
+  if (!s) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00');
+  return !isNaN(d.getTime());
+}
 
 function Chip({
   label,
@@ -67,9 +81,6 @@ type Props = {
 export default function FiltersSheet({ value, onChange, ref }: Props) {
   const [draft, setDraft] = useState<FilterState>(value);
 
-  // Keep draft in sync with parent's committed value. Previously the initial
-  // useState value froze at first render, so reopening the sheet showed stale
-  // chip selection — and applying would then clobber the real filters.
   useEffect(() => {
     setDraft(value);
   }, [value]);
@@ -93,11 +104,22 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
   }
 
   function selectTimeRange(range: string) {
-    setDraft((d) => ({
-      ...d,
-      timeRange: d.timeRange === range ? '' : range,
-    }));
+    setDraft((d) => {
+      const nextRange = d.timeRange === range ? '' : range;
+      // Clear date fields whenever the time-range chip changes to something
+      // other than 'custom' — otherwise a stale from/to could apply.
+      if (nextRange !== 'custom') {
+        return { ...d, timeRange: nextRange, dateFrom: undefined, dateTo: undefined };
+      }
+      return { ...d, timeRange: nextRange };
+    });
   }
+
+  const customValid =
+    draft.timeRange !== 'custom' ||
+    (isValidDate(draft.dateFrom) &&
+      isValidDate(draft.dateTo) &&
+      (draft.dateFrom as string) <= (draft.dateTo as string));
 
   const activeCount =
     draft.neighborhoods.length + draft.venues.length + draft.sources.length + (draft.timeRange ? 1 : 0);
@@ -108,10 +130,14 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
         <View className="px-5">
           <TouchableOpacity
             onPress={() => {
+              if (!customValid) return;
               onChange(draft);
               (ref as { current?: BottomSheetModal | null } | null)?.current?.dismiss();
             }}
-            className="flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3">
+            disabled={!customValid}
+            className={`flex-row items-center justify-center rounded-xl px-4 py-3 ${
+              customValid ? 'bg-[#3B7DD8]' : 'bg-[#3B7DD8]/40'
+            }`}>
             <Text className="text-base font-semibold text-white">
               Go{activeCount > 0 ? ` (${activeCount})` : ''}
             </Text>
@@ -119,7 +145,7 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
         </View>
       </BottomSheetFooter>
     ),
-    [activeCount, draft, onChange, ref]
+    [activeCount, customValid, draft, onChange, ref]
   );
 
   return (
@@ -148,7 +174,7 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
         <View className="mb-5">
           <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#52525C]">When</Text>
           <View className="flex-row flex-wrap">
-            {TIME_RANGE_OPTIONS.map((opt) => (
+            {TIME_OPTIONS_WITH_CUSTOM.map((opt) => (
               <Chip
                 key={opt.value}
                 label={opt.label}
@@ -157,6 +183,42 @@ export default function FiltersSheet({ value, onChange, ref }: Props) {
               />
             ))}
           </View>
+
+          {draft.timeRange === 'custom' ? (
+            <View className="mt-3 gap-2">
+              <View className="flex-row gap-2">
+                <View className="flex-1">
+                  <Text className="mb-1 text-[10px] uppercase tracking-wider text-[#52525C]">From</Text>
+                  <TextInput
+                    value={draft.dateFrom ?? ''}
+                    onChangeText={(v) => setDraft((d) => ({ ...d, dateFrom: v }))}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor="#52525C"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-[#F2F2F5]"
+                  />
+                </View>
+                <View className="flex-1">
+                  <Text className="mb-1 text-[10px] uppercase tracking-wider text-[#52525C]">To</Text>
+                  <TextInput
+                    value={draft.dateTo ?? ''}
+                    onChangeText={(v) => setDraft((d) => ({ ...d, dateTo: v }))}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor="#52525C"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-[#F2F2F5]"
+                  />
+                </View>
+              </View>
+              {!customValid ? (
+                <Text className="text-[11px] text-red-400">
+                  Enter valid YYYY-MM-DD dates (From must be ≤ To).
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         <View className="mb-5">
