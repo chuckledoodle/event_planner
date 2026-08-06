@@ -7,11 +7,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import CategoryFilterStrip from './category-filter-strip';
 import EventPinMap from './event-pin-map';
 import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import type { EventCategory } from '@/lib/event-categories';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
 
 // Empirical UITabBar content height for expo-router NativeTabs on modern iOS
@@ -49,6 +51,7 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   const [feed, setFeed] = useState<FeedResult | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(0);
   const [pinMode, setPinMode] = useState<PinMode>('category');
+  const [categoryFilter, setCategoryFilter] = useState<EventCategory | null>(null);
 
   const load = useCallback(async () => {
     const result = await loadFriendActivityFeed(myUserId);
@@ -107,6 +110,7 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
         myOwnEvents={weekMyOwn}
         mode={pinMode}
         userInterestsByEventId={feed.userInterestsByEventId}
+        categoryFilter={categoryFilter}
         onLongPress={onMapLongPress}
       />
 
@@ -114,6 +118,12 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
         style={{ position: 'absolute', left: 12, right: 12, top: topChromeOffset }}
         className="flex-row items-center justify-end">
         <PinModeToggle value={pinMode} onChange={setPinMode} />
+      </View>
+
+      {/* Category quick filter — sits below the pin-mode toggle. Horizontal
+          scroll so all 15 categories are reachable without a modal. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: topChromeOffset + 40 }}>
+        <CategoryFilterStrip value={categoryFilter} onChange={setCategoryFilter} />
       </View>
 
       <View

@@ -21,6 +21,8 @@ type Props = {
   myOwnEvents: OwnEvent[];
   mode: PinMode;
   userInterestsByEventId: Record<string, 'going' | 'interested'>;
+  /** When set, hide any pin whose classified category doesn't match. */
+  categoryFilter?: EventCategory | null;
   onLongPress?: (coord: { latitude: number; longitude: number }) => void;
 };
 
@@ -115,9 +117,14 @@ export default function EventPinMap({
   myOwnEvents,
   mode,
   userInterestsByEventId,
+  categoryFilter,
   onLongPress,
 }: Props) {
-  const grouped = useMemo(() => groupByEvent(events, myOwnEvents), [events, myOwnEvents]);
+  const grouped = useMemo(() => {
+    const all = groupByEvent(events, myOwnEvents);
+    if (!categoryFilter) return all;
+    return all.filter((g) => g.category === categoryFilter);
+  }, [events, myOwnEvents, categoryFilter]);
   const { openEvent } = useEventSheet();
   const { session, profile } = useSession();
   const mapRef = useRef<MapView>(null);
