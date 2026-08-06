@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const LAST_UPDATED = 'August 5, 2026';
-const SUPPORT_EMAIL = 'hello@atlas.nyc';
+const SUPPORT_EMAIL = 'cngerard1@gmail.com';
 
 export default function PrivacyPage() {
   return (

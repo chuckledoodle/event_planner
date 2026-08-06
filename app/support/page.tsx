@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: 'Support — Atlas',
 };
 
-const SUPPORT_EMAIL = 'hello@atlas.nyc';
+const SUPPORT_EMAIL = 'cngerard1@gmail.com';
 
 export default function SupportPage() {
   return (

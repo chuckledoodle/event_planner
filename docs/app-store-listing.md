@@ -48,7 +48,7 @@ NYC ONLY (FOR NOW)
 
 Atlas is optimized for New York City neighborhoods. Manhattan, Brooklyn, Queens, the Bronx, and Staten Island are fully supported with named-neighborhood tagging. Other cities work but with lower-resolution place names.
 
-Made in NYC. Feedback welcome at hello@atlas.nyc.
+Made in NYC. Feedback welcome at cngerard1@gmail.com.
 ```
 
 ## Keywords (100 chars total, comma-separated, no spaces after commas — Apple counts them)
@@ -160,14 +160,10 @@ Welcome to Atlas. This is v1.0.
 • Bottomless discovery: pull in events from Ticketmaster, NYC Parks, and more
 • Personal Chart: a running "vibe" summary of who you are as a New Yorker
 
-Made in NYC. hello@atlas.nyc
+Made in NYC. cngerard1@gmail.com
 ```
 
 ## Placeholder to fix before submission
 
-- Replace `hello@atlas.nyc` with a real inbox you can monitor. Options:
-  - Register the domain and set up a forwarding rule to your personal email
-  - Substitute your personal email (`cngerard1@gmail.com`) — App Store will accept it, though less professional
-  - Set up `support@` on a domain you already own
-- The Privacy Policy, Terms, and Support pages currently reference `hello@atlas.nyc` — grep and swap once decided.
+- Support email is currently `cngerard1@gmail.com` (personal). Fine for launch; consider setting up a dedicated support inbox later.
 - Fill in the Demo Account section — create a fresh account, populate it with 2-3 friend connections and 5+ past RSVPs so reviewers can see the Chart tab and social features working.
