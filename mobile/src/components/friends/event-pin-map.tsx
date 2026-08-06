@@ -12,6 +12,7 @@ import { CategoryPin, FriendPin, PinFriend } from './event-pin';
 import { PinMode } from './pin-mode-toggle';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import { useSession } from '@/lib/auth';
 import { classifyEvent, EventCategory } from '@/lib/event-categories';
 import type { FriendActivityEvent, OwnEvent } from '@/lib/friend-graph';
 
@@ -118,6 +119,7 @@ export default function EventPinMap({
 }: Props) {
   const grouped = useMemo(() => groupByEvent(events, myOwnEvents), [events, myOwnEvents]);
   const { openEvent } = useEventSheet();
+  const { session, profile } = useSession();
   const mapRef = useRef<MapView>(null);
   // Tracked via ref so pans/pinches don't rerender the marker list.
   const regionRef = useRef<Region>(NYC_REGION);
@@ -137,7 +139,22 @@ export default function EventPinMap({
 
         {grouped.map((g) => {
           const myInterest = userInterestsByEventId[g.eventId] ?? null;
-          const useCategory = mode === 'category' || g.friends.length === 0;
+          // Friend mode + I'm the only person on this pin (no friends attending):
+          // show my own avatar as the single-friend pin instead of falling back
+          // to the category icon. Otherwise Friend mode looks half-Type/half-
+          // Friend which is confusing.
+          const meAsFriend: PinFriend | null =
+            mode === 'friend' && g.friends.length === 0 && myInterest && session
+              ? {
+                  id: session.user.id,
+                  name: profile?.name ?? 'You',
+                  photoUrl: profile?.profile_photo_url ?? null,
+                  status: myInterest,
+                  closeness: 0,
+                }
+              : null;
+          const pinFriends = meAsFriend ? [meAsFriend] : g.friends;
+          const useCategory = mode === 'category' || pinFriends.length === 0;
           return (
             <Marker
               key={g.eventId}
@@ -172,7 +189,7 @@ export default function EventPinMap({
               {useCategory ? (
                 <CategoryPin category={g.category} userInterest={myInterest} />
               ) : (
-                <FriendPin friends={g.friends} userInterest={myInterest} />
+                <FriendPin friends={pinFriends} userInterest={myInterest} />
               )}
             </Marker>
           );
