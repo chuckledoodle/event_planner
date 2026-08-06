@@ -308,7 +308,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="e.g. Yoga at Prospect Park next Sunday morning"
+              placeholder="Pilates at Prospect Park this Sunday at 10am"
               placeholderTextColor="#52525C"
               multiline
               numberOfLines={4}
