@@ -1,12 +1,18 @@
-# App Store Connect Listing — Atlas
+# App Store Connect Listing — Our Atlas
 
 Paste-ready copy for each field. All lengths respect Apple's caps.
+
+**Note on names**:
+- **App Store name** (public, in search results): `Our Atlas — Friends & Events`
+- **On-device icon caption** (from `app.json` `name` field): `Atlas` — kept short to fit under the icon
+- **Bundle ID** (permanent): `com.chuckgerard.atlas`
+- Throughout the description body we say "Atlas" as the shorthand; the full name only appears once at the top.
 
 ## App identity
 
 | Field | Value |
 |---|---|
-| App name | `Atlas` |
+| App name | `Our Atlas — Friends & Events` |
 | Subtitle (30 chars) | `See where friends are going` |
 | Bundle ID | `com.chuckgerard.atlas` |
 | SKU (any string) | `atlas-ios-1` |
@@ -24,7 +30,7 @@ Plan nights out with your crew. Drop a pin, share the event, see who's in — al
 ## Description (max 4000 chars — the main pitch)
 
 ```
-Atlas is a shared event map for New York City.
+Our Atlas is a shared event map for New York City.
 
 Instead of scattered group chats and disappearing Instagram stories, Atlas gives your friend group one place to see what's happening, who's going, and where to meet up.
 
