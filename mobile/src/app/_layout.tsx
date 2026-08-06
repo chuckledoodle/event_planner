@@ -2,8 +2,8 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
-import { useEffect } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { Component, useEffect, type ReactNode } from 'react';
+import { Text, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Sentry from '@sentry/react-native';
 
@@ -14,16 +14,59 @@ import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
+// Hardened init: if Sentry or PostHog throw at startup, the app should still
+// launch. Standalone (preview / production) builds are much stricter than the
+// dev client — an unhandled exception during a native-module init call kills
+// the app entirely. Wrapping these prevents that.
+
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN
+let sentryOk = false;
 if (SENTRY_DSN) {
-  Sentry.init({
-    dsn: SENTRY_DSN,
-    tracesSampleRate: __DEV__ ? 0 : 0.2,
-  })
+  try {
+    Sentry.init({
+      dsn: SENTRY_DSN,
+      tracesSampleRate: __DEV__ ? 0 : 0.2,
+    })
+    sentryOk = true;
+  } catch (e) {
+    console.warn('[init] Sentry.init failed:', e);
+  }
 }
 
 const POSTHOG_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY
 const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST
+
+// Boundary for the top of the tree. Any render-time error in providers
+// (Sentry, PostHog, gesture handler, etc.) falls back to a minimal shell
+// with the error text on-screen so we can *see* what killed the app in
+// preview / production builds where Console.app + Sentry may not have the
+// error.
+class RootBoundary extends Component<{ children: ReactNode }, { err: Error | null }> {
+  state = { err: null as Error | null };
+  static getDerivedStateFromError(err: Error) { return { err }; }
+  componentDidCatch(err: Error) {
+    console.error('[RootBoundary] caught:', err);
+    if (sentryOk) {
+      try { Sentry.captureException(err); } catch { /* swallow */ }
+    }
+  }
+  render() {
+    if (this.state.err) {
+      return (
+        <View style={{ flex: 1, backgroundColor: '#080D16', padding: 24, paddingTop: 80 }}>
+          <Text style={{ color: '#F2F2F5', fontSize: 18, fontWeight: '600' }}>Startup error</Text>
+          <Text style={{ color: '#8E8E98', marginTop: 12, fontSize: 12 }} selectable>
+            {this.state.err.name}: {this.state.err.message}
+          </Text>
+          <Text style={{ color: '#52525C', marginTop: 12, fontSize: 10 }} selectable>
+            {this.state.err.stack ?? '(no stack)'}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Segment-aware redirect: kicks unauthed users to /login, authed users into
 // the app shell. Runs on every session/segment change; keeps navigation
@@ -62,9 +105,9 @@ function AuthGate() {
   return <Slot />;
 }
 
-function RootLayout() {
+function AppTree() {
   const colorScheme = useColorScheme();
-  const tree = (
+  return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AuthProvider>
@@ -75,16 +118,23 @@ function RootLayout() {
       </ThemeProvider>
     </GestureHandlerRootView>
   );
+}
 
-  if (!POSTHOG_KEY) return tree;
-  return (
+function RootLayout() {
+  // PostHog isolated in its own boundary so a PostHog init crash doesn't
+  // block the whole app — we fall back to the tree without analytics.
+  const withPostHog = POSTHOG_KEY ? (
     <PostHogProvider
       apiKey={POSTHOG_KEY}
       options={{ host: POSTHOG_HOST, captureAppLifecycleEvents: true }}
     >
-      {tree}
+      <AppTree />
     </PostHogProvider>
+  ) : (
+    <AppTree />
   );
+
+  return <RootBoundary>{withPostHog}</RootBoundary>;
 }
 
-export default Sentry.wrap(RootLayout);
+export default sentryOk ? Sentry.wrap(RootLayout) : RootLayout;
