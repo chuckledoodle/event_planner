@@ -172,6 +172,44 @@ Not started. Skipping ahead to Phase 5 first (ship mobile) so the App Store / Te
 ## Phase 5 — Ship mobile 🟡
 **Started 2026-08-05**
 
+### Done 2026-08-05 (Phase 5 prep — code)
+- ✅ **Env audit** — all `EXPO_PUBLIC_*` client-bundle vars are public-by-design (Supabase anon, Sentry DSN, PostHog key). Server-only secrets (Mapbox, AI Gateway, Supabase service role) remain in Edge Functions.
+- ✅ **iOS Privacy Manifest** (`app.json` `ios.privacyManifests`) — declares collected data types + required-reason APIs (UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1, DiskSpace E174.1). Required by Apple since 2024.
+- ✅ **Version bump** → 1.0.0.
+- ✅ **Legal pages** — `/privacy`, `/terms`, `/support` on the Next.js web app (Vercel-hosted). Auth exempted in `proxy.ts` so App Store reviewers can reach them without an account. Support email: `cngerard1@gmail.com` (personal for launch; swap to dedicated inbox later).
+- ✅ **App Store listing docs** — `docs/app-store-listing.md` (paste-ready copy for every ASC field), `docs/app-store-screenshots.md` (6-shot storyboard + capture instructions), `docs/testflight-guide.md` (end-to-end runbook).
+- ✅ **App Store name chosen**: `Our Atlas — Friends & Events` (`Atlas` alone was taken). On-device icon caption stays `Atlas` via `app.json` `name`.
+- ✅ **App record created in App Store Connect** (2026-08-06). Bundle ID `com.chuckgerard.atlas` registered.
+
+### Done 2026-08-06 (rebuild activation + polish)
+- ✅ **`expo-updates` set up** for OTA JS pushes. `runtimeVersion.policy = 'appVersion'`, `updates.url` pointing at `u.expo.dev/{projectId}`, and `channel` added to each `eas.json` profile. After the first rebuild carries the native update code, future JS/TSX changes ship via `eas update --branch preview` in ~30 seconds instead of 15-min rebuilds. Rule of thumb documented: any native module / plugin / permission / version bump still needs a full rebuild.
+- ✅ **`eas.json` env `$VAR` mapping removed** — root cause of a preview-build startup crash. The `env` block's `$EXPO_PUBLIC_SUPABASE_URL_DEV` reference wasn't being expanded at build time; Supabase got the literal string, threw `Invalid supabaseUrl` at module init, crashed the app before render. Fix: strip the mapping layer; set `EXPO_PUBLIC_SUPABASE_URL` / `_ANON_KEY` directly per environment via `eas env:set`. The `_DEV`/`_PROD` suffixed EAS vars are dead now (harmless, can delete via dashboard).
+- ✅ **Root layout hardening** — Sentry.init in try/catch, `RootBoundary` React error boundary at the top of the tree. Startup errors now render on-screen (name + message + stack) instead of silently aborting. Preview/production builds are much stricter than dev-client; this catches issues before they become invisible crashes.
+- ✅ **Native datetime picker** (`@react-native-community/datetimepicker`, native module — needs rebuild). Reusable `DateTimeField` component in `components/ui/`: tappable pill shows formatted date, opens a Modal with the native picker + Cancel/Done. Wired into: Explore filters custom date range (date mode), create-event `Date & time` field (datetime mode, minimumDate = now).
+- ✅ **Explore feed dedup** (`lib/dedup-recurring.ts`) — collapses recurring event rows (same title + venue) into a single primary card. `↻ Repeats · +N more dates` subline appears when siblings exist. Fixes the "27 identical Astoria Pool Lap Swim entries" problem from NYC.gov sync creating one row per date.
+- ✅ **Map dedup** — same title+venue collapse pass runs after `groupByEvent` in `event-pin-map.tsx`. Friends attending non-primary instances get merged onto the primary pin (dedup by friend id, re-sorted by closeness). Category filter still layers on top.
+- ✅ **Event sheet 'Also on' date chips** — after loading a primary event, fetches other instances with same title + venue in the background. Renders a horizontal chip strip below the header (current date highlighted brand blue). Tapping a sibling calls `openEvent(sibling.id)` which swaps the sheet's content in place. Handles null venue_name via `.is('venue_name', null)`.
+- ✅ **Category quick-filter chip strip on Friends map** (`components/friends/category-filter-strip.tsx`) — horizontal scroll below the pin-mode toggle. `All` + 15 category chips using the pin-palette colors. Selected chip: filled with color. Unselected: dark bg + colored border + colored dot + colored text.
+- ✅ **My avatar on solo pins in Friend mode** — when pin mode is 'friend' and I'm the only person RSVP'd (no other friends), render `FriendPin` with my own avatar instead of falling back to `CategoryPin`. Every pin in Friend mode is now a face.
+- ✅ **Friend detail sheet: Events + Chart tabs (direct) / Chart-only (FoF)** — refactored `chart-panel.tsx` to extract `<ChartContent>` + `loadChart(userId, {withTopCrew})` into a reusable `components/profile/chart-view.tsx`. Direct-friend sheet now has Events / Chart tabs; non-friend (FoF, stranger) shows request button + mutuals + full Chart. Top-crew only for self (RLS on friendships hides others').
+- ✅ **Explore filters: custom date range** — `Custom range` chip in the When section reveals two `DateTimeField` inputs (From / To). Go button disabled while invalid.
+- ✅ **Explore card RSVP fix** — button now wires `onChange={bumpRefresh}` so RSVPing from Explore triggers map + My Plans to re-fetch. Was previously stale-until-manual-refresh.
+- ✅ **Share button on event sheet** (Share2 icon beside RSVP toggle) — opens a new global share sheet: friend picker row (tap → local "Sent ✓" stub, matching web) + `More sharing options` → native RN `Share.share()` with universal-link URL. Real push notification wiring is a separate task.
+- ✅ **Tab order + rename** — bottom nav is now `Atlas` (was `Friends`), `Explore`, `My Plans`, `Profile`. "Atlas" better reflects that the map surfaces my own events too, not just friends.
+- ✅ **Create-event polish** — Describe-it tab first + default; form fields hidden by default (revealed after successful parse, on Manual tab, on long-press hint, or via "Show fields"). Placeholder text updated to "Pilates at Prospect Park this Sunday at 10am".
+
+### Architectural notes from Phase 5 iteration
+- **eas.json `env` block does not do `$VAR` substitution.** Values are literal strings. Use `eas env:set --environment {env}` to set variables that get injected at build time; do not use `$VAR` references in the `env` block. Long debug loop paid the tuition here.
+- **Preview/production builds are stricter than dev-client.** A JS error that dev-client tolerates (or shows in Metro logs) will silently `abort()` a standalone build. The `RootBoundary` in `_layout.tsx` catches render-time errors; module-init errors need Console.app or Xcode Devices to see. If you have a mysterious crash-on-launch, always: (1) full uninstall/reinstall to clear stale state, (2) Console.app with the phone connected to see the actual JS error text.
+
+### To do (Chuck's side — nothing more to code before submission)
+- Rebuild `preview` profile to activate `expo-updates` + include `datetimepicker` native module + carry all the JS changes queued up. This is the last full rebuild for a while unless another native change lands.
+- Smoke test the preview build. Verify: RSVP round-trip from Explore card + map, filter with custom date range, create event via datetime picker, category chip filter, friend detail with Chart tab, share sheet, deep-link invite.
+- Capture 6 screenshots per `docs/app-store-screenshots.md`.
+- Fill in App Store Connect metadata using `docs/app-store-listing.md`.
+- `eas build --profile production --platform ios`, then `eas submit`.
+- TestFlight → invite testers per `docs/testflight-guide.md`.
+
 ---
 
 ## Housekeeping done 2026-08-03
