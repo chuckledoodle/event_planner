@@ -43,31 +43,61 @@ export function getCategoryMeta(cat: EventCategory): CategoryMeta {
 // Keyword rules — first match wins; ordered by specificity so distinct signals
 // (e.g. "yoga" → wellness) win over broader terms (e.g. "class" → community).
 const RULES: readonly { category: EventCategory; keywords: readonly string[] }[] = [
-  { category: 'wellness',  keywords: ['yoga', 'meditation', 'wellness', 'spa', 'mindfulness', 'breathwork', 'reiki', 'sound bath'] },
+  { category: 'wellness',  keywords: ['yoga', 'meditation', 'wellness', 'spa', 'mindfulness', 'breathwork', 'reiki', 'sound bath', 'fitness', 'zumba', 'pilates', 'spin class', 'hiit', 'tai chi', 'cardio', 'barre', 'bootcamp', 'boot camp', 'crossfit', 'swim', 'swimming', 'lap swim', 'dance class', 'dance lesson', 'dance lessons'] },
   { category: 'kids',      keywords: ['kids', 'family', 'child', 'children', 'toddler', 'storytime', 'story time', 'playground'] },
-  { category: 'nightlife', keywords: ['nightlife', 'club', 'dj set', 'dj night', 'party', 'rave', 'warehouse', 'late night', 'bar takeover', 'karaoke', 'cocktail'] },
+  { category: 'nightlife', keywords: ['nightlife', 'nightclub', 'night club', 'dj set', 'dj night', 'party', 'rave', 'warehouse', 'late night', 'bar takeover', 'karaoke', 'cocktail'] },
   { category: 'comedy',    keywords: ['comedy', 'stand-up', 'stand up', 'improv', 'sketch', 'open mic'] },
-  { category: 'theater',   keywords: ['theater', 'theatre', 'play', 'musical', 'ballet', 'opera', 'dance performance', 'broadway'] },
+  { category: 'theater',   keywords: ['theater', 'theatre', 'theaters', 'theatres', 'play', 'musical', 'ballet', 'opera', 'dance performance', 'broadway', 'off-broadway', 'off broadway', 'lincoln center', 'new york city center', 'new world stages'] },
   { category: 'film',      keywords: ['film', 'screening', 'cinema', 'movie', 'documentary'] },
   { category: 'art',       keywords: ['art', 'gallery', 'exhibit', 'exhibition', 'museum', 'painting', 'sculpture', 'open studios'] },
-  { category: 'food',      keywords: ['food', 'dinner', 'brunch', 'tasting', 'pop-up', 'supper', 'chef', 'restaurant', 'eat', 'menu', 'cook'] },
-  { category: 'sports',    keywords: ['sports', 'game', 'match', 'race', 'marathon', 'basketball', 'soccer', 'football', 'baseball', 'tennis', 'run', 'racing'] },
+  { category: 'food',      keywords: ['food', 'dinner', 'brunch', 'tasting', 'pop-up', 'supper', 'chef', 'restaurant', 'eat', 'menu', 'cook', 'cooking', 'bake', 'baker', 'bakers', 'bakery', 'baking'] },
+  // Sits above sports so board / trivia game nights don't get classified as sports.
+  { category: 'community', keywords: ['board game', 'board games', 'game night', 'game nights'] },
+  { category: 'sports',    keywords: ['sports', 'game', 'match', 'race', 'marathon', 'basketball', 'soccer', 'football', 'baseball', 'tennis', 'run', 'running', 'runner', 'runners', 'racing'] },
   { category: 'talk',      keywords: ['talk', 'lecture', 'panel', 'reading', 'book launch', 'book club', 'author', 'symposium', 'workshop'] },
-  { category: 'market',    keywords: ['market', 'fair', 'flea', 'bazaar', 'makers', 'zine', 'vintage', 'craft'] },
-  { category: 'outdoors',  keywords: ['outdoor', 'park', 'garden', 'waterfront', 'hike', 'walk', 'nature', 'trail', 'beach', 'plaza'] },
+  { category: 'market',    keywords: ['market', 'greenmarket', 'farmers market', "farmer's market", 'farm market', 'fair', 'flea', 'bazaar', 'makers', 'zine', 'vintage', 'craft'] },
+  { category: 'outdoors',  keywords: ['outdoor', 'park', 'garden', 'waterfront', 'hike', 'hiking', 'hiker', 'hikers', 'walk', 'walking', 'nature', 'trail', 'beach', 'plaza'] },
   { category: 'fashion',   keywords: ['fashion', 'runway', 'designer', 'style', 'trunk show'] },
-  { category: 'music',     keywords: ['music', 'concert', 'jazz', 'band', 'live', 'symphony', 'chamber', 'recital', 'festival', 'session', 'set'] },
+  { category: 'music',     keywords: ['music', 'concert', 'jazz', 'band', 'live', 'symphony', 'chamber', 'recital', 'festival', 'session', 'set', 'music hall', 'jazz club', 'mercury lounge', 'bowery ballroom', 'bowery electric', 'bowery palace', 'sony hall', 'terminal 5', 'brooklyn steel', 'rockwood music hall', 'le poisson rouge', "baby's all right", 'iridium', 'rough trade'] },
 ]
 
+// Word-boundary matching so short keywords like "run" don't match inside
+// "trunk show" or "brunch". Regexes precompiled once at module load.
+const KEYWORD_RE = new Map<string, RegExp>(
+  RULES.flatMap(r =>
+    r.keywords.map(kw => [kw, new RegExp(`\\b${escapeRegex(kw)}\\b`)] as const),
+  ),
+)
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function wordIncludes(hay: string, kw: string): boolean {
+  return KEYWORD_RE.get(kw)!.test(hay)
+}
+
+// Title wins over venue: an event titled "Jazz Night" at a park is music, not
+// outdoors. We check every rule against the title first, then fall back to
+// venue-only matching, then to community.
 export function classifyEvent(input: {
   title: string
   venueName?: string | null
   source?: string | null
 }): EventCategory {
-  const hay = `${input.title} ${input.venueName ?? ''}`.toLowerCase()
+  const title = input.title.toLowerCase()
+  const venue = (input.venueName ?? '').toLowerCase()
+
   for (const rule of RULES) {
     for (const kw of rule.keywords) {
-      if (hay.includes(kw)) return rule.category
+      if (wordIncludes(title, kw)) return rule.category
+    }
+  }
+  if (venue) {
+    for (const rule of RULES) {
+      for (const kw of rule.keywords) {
+        if (wordIncludes(venue, kw)) return rule.category
+      }
     }
   }
   return 'community'
