@@ -88,7 +88,7 @@ async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promise<Even
       if (!borough) continue
 
       const addressStr = item.location || item.address || ''
-      const geo = addressStr ? await forwardGeocode(addressStr) : null
+      const geo = addressStr ? await forwardGeocode(addressStr, borough) : null
       // Non-user events must be pinnable — skip anything the geocoder
       // couldn't place. Users can still add manual events without an address.
       if (!geo) continue
