@@ -8,6 +8,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import EventInterestButton from '@/components/events/event-interest-button';
 import { useEventSheet } from '@/components/events/event-sheet-context';
+
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories';
 import { eventVenueLabel } from '@/lib/event-location';
 
@@ -77,7 +78,7 @@ export default function EventCard({
   friendActivity = [],
   series,
 }: Props) {
-  const { openEvent } = useEventSheet();
+  const { openEvent, bumpRefresh } = useEventSheet();
 
   const goingCount = friendActivity.filter((f) => f.status === 'going').length;
   const friendLabel = friendActivity.length === 1
@@ -168,6 +169,7 @@ export default function EventCard({
           eventId={event.id}
           userId={userId}
           userInterest={userInterest}
+          onChange={bumpRefresh}
           variant="icons"
         />
       </View>
