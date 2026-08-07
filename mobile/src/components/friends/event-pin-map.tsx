@@ -112,6 +112,47 @@ function groupByEvent(events: FriendActivityEvent[], myOwnEvents: OwnEvent[]): G
   return [...map.values()];
 }
 
+// Collapse recurring events (same title + venue) into a single pin at the
+// primary date's coords. Friends attending non-primary instances get merged
+// onto the primary's pin so their activity isn't lost. Primary = earliest
+// upcoming instance in the group.
+function dedupRecurringPins(items: Grouped[]): Grouped[] {
+  const nowIso = new Date().toISOString();
+  const groups = new Map<string, Grouped[]>();
+  for (const g of items) {
+    const key = `${g.title}||${g.venueName ?? ''}`;
+    const list = groups.get(key);
+    if (list) list.push(g);
+    else groups.set(key, [g]);
+  }
+
+  const result: Grouped[] = [];
+  for (const list of groups.values()) {
+    if (list.length === 1) {
+      result.push(list[0]);
+      continue;
+    }
+    list.sort((a, b) => a.date.localeCompare(b.date));
+    const upcomingIdx = list.findIndex((g) => g.date >= nowIso);
+    const primary = upcomingIdx >= 0 ? list[upcomingIdx] : list[0];
+
+    const mergedFriends: PinFriend[] = [...primary.friends];
+    const seenFriendIds = new Set(mergedFriends.map((f) => f.id));
+    for (const g of list) {
+      if (g.eventId === primary.eventId) continue;
+      for (const f of g.friends) {
+        if (!seenFriendIds.has(f.id)) {
+          mergedFriends.push(f);
+          seenFriendIds.add(f.id);
+        }
+      }
+    }
+    mergedFriends.sort(sortFriends);
+    result.push({ ...primary, friends: mergedFriends });
+  }
+  return result;
+}
+
 export default function EventPinMap({
   events,
   myOwnEvents,
@@ -121,9 +162,12 @@ export default function EventPinMap({
   onLongPress,
 }: Props) {
   const grouped = useMemo(() => {
-    const all = groupByEvent(events, myOwnEvents);
-    if (!categoryFilter) return all;
-    return all.filter((g) => g.category === categoryFilter);
+    const byId = groupByEvent(events, myOwnEvents);
+    // Collapse recurring events (same title + venue) into one pin so a
+    // 27-day pool schedule doesn't render 27 markers piled at the same coord.
+    const deduped = dedupRecurringPins(byId);
+    if (!categoryFilter) return deduped;
+    return deduped.filter((g) => g.category === categoryFilter);
   }, [events, myOwnEvents, categoryFilter]);
   const { openEvent } = useEventSheet();
   const { session, profile } = useSession();

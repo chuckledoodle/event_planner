@@ -13,7 +13,7 @@ import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react-native';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import EventInterestButton from './event-interest-button';
 import { useEventSheet, type EventSheetHint } from './event-sheet-context';
@@ -106,6 +106,31 @@ function friendsToAttendees(friends: PinFriend[], myId: string): Attendee[] {
   }));
 }
 
+function DateChip({
+  dateIso,
+  selected,
+  onPress,
+}: {
+  dateIso: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const d = new Date(dateIso);
+  const label = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={selected}
+      className={`rounded-full border px-3 py-1.5 ${
+        selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/15 bg-white/5 active:bg-white/10'
+      }`}>
+      <Text className={`text-[11px] font-semibold ${selected ? 'text-white' : 'text-[#F2F2F5]'}`}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function AttendeeSection({
   label,
   color,
@@ -157,7 +182,7 @@ type Props = {
 
 export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   const { session } = useSession();
-  const { bumpRefresh } = useEventSheet();
+  const { bumpRefresh, openEvent } = useEventSheet();
   const { openFriend } = useFriendSheet();
   const { openShare } = useShareSheet();
   const userId = session?.user.id;
@@ -192,6 +217,9 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   );
   const [myInterest, setMyInterest] = useState<'going' | 'interested' | null>(hint?.myInterest ?? null);
   const [attendeesLoaded, setAttendeesLoaded] = useState(false);
+  // Other instances of this same recurring event (same title + venue),
+  // fetched after the primary loads so the user can hop to a different date.
+  const [siblings, setSiblings] = useState<{ id: string; date: string }[]>([]);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -214,6 +242,23 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     ]);
 
     if (eventRaw) setCore(eventRaw as unknown as EventCore);
+
+    // Fetch other instances of this same recurring event (same title + venue).
+    // Runs in the background so the primary shows fast; siblings just make the
+    // 'Also on' chip strip appear when they land.
+    if (eventRaw) {
+      const evt = eventRaw as unknown as EventCore;
+      let q = supabase
+        .from('events')
+        .select('id, date')
+        .eq('title', evt.title)
+        .neq('id', evt.id)
+        .order('date', { ascending: true });
+      q = evt.venue_name ? q.eq('venue_name', evt.venue_name) : q.is('venue_name', null);
+      void q.then(({ data }) => {
+        setSiblings((data ?? []) as { id: string; date: string }[]);
+      });
+    }
 
     const rows = ((attendeesRaw ?? []) as unknown as AttendeeRow[]).filter((r) => r.user !== null);
     const closenessMap = await getClosenessMap(userId, rows.map((r) => r.user_id));
@@ -240,6 +285,9 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   }, [eventId, userId]);
 
   useEffect(() => {
+    // Reset siblings so switching to a new event doesn't flash the prior
+    // event's date chips while the new siblings fetch races behind load().
+    setSiblings([]);
     load();
   }, [load]);
 
@@ -282,6 +330,35 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                 </View>
               ) : null}
             </View>
+
+            {/* Recurring event date chips. Only appears when other instances
+                of this (title + venue) exist. Tapping a chip swaps the sheet
+                to that specific date. Current date's chip is highlighted. */}
+            {siblings.length > 0 ? (
+              <View className="gap-2">
+                <Text className="text-[11px] font-semibold uppercase tracking-wider text-[#52525C]">
+                  Also on
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
+                  <DateChip
+                    dateIso={core.date}
+                    selected
+                    onPress={() => {}}
+                  />
+                  {siblings.map((s) => (
+                    <DateChip
+                      key={s.id}
+                      dateIso={s.date}
+                      selected={false}
+                      onPress={() => openEvent(s.id)}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
 
             {/* Social first: WHO is going / interested. Above the fold at the
                 45% snap so the primary answer is always "who's here?". */}
