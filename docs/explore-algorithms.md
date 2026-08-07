@@ -1,9 +1,9 @@
-# Atlas Explore mode — ranking algorithm
+# Our Atlas Explore mode — ranking algorithm
 
 **Where it lives.** `mobile/src/lib/explore-mode.ts` (candidate fetch + scoring)
 and `mobile/src/components/friends/friends-activity-view.tsx` (viewport pass).
 
-**Where it renders.** The `Atlas` tab's map, when the top-left toggle is set to
+**Where it renders.** The `Our Atlas` tab's map, when the top-left toggle is set to
 `Explore`. Friends mode is unchanged and out of scope for this doc.
 
 ## Candidate set

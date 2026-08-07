@@ -12,9 +12,9 @@ export default function AppTabs() {
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
       labelStyle={{ selected: { color: colors.text } }}>
-      {/* Atlas (map) is the home tab. TODO: real atlas / map icon. */}
+      {/* Our Atlas (map) is the home tab. TODO: real atlas / map icon. */}
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Atlas</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Our Atlas</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/home.png')}
           renderingMode="template"

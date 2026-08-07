@@ -96,7 +96,7 @@ export default function SettingsPanel() {
   function confirmDelete() {
     Alert.alert(
       'Delete account?',
-      'This permanently deletes your Atlas account, RSVPs, friendships, and any events you created. This cannot be undone.',
+      'This permanently deletes your Our Atlas account, RSVPs, friendships, and any events you created. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: handleDelete },

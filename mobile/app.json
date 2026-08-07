@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Atlas",
+    "name": "Our Atlas",
     "slug": "atlas",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -150,7 +150,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Atlas needs access to your photos so you can pick a profile picture."
+          "photosPermission": "Our Atlas needs access to your photos so you can pick a profile picture."
         }
       ],
       "@react-native-community/datetimepicker"

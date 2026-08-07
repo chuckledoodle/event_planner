@@ -5,7 +5,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — Atlas',
+  title: 'Privacy Policy — Our Atlas',
 };
 
 const LAST_UPDATED = 'August 5, 2026';
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
 
       <section className="mt-8 space-y-4 text-sm leading-relaxed text-[#8E8E98]">
         <p>
-          Atlas is an event-planning app for New York City. This policy explains
+          Our Atlas is an event-planning app for New York City. This policy explains
           what personal data we collect, why we collect it, and who we share it
           with.
         </p>
@@ -34,7 +34,7 @@ export default function PrivacyPage() {
 
         <h2 className="mt-8 text-base font-semibold text-[#F2F2F5]">What we do not collect</h2>
         <ul className="ml-4 list-disc space-y-2">
-          <li>Device location. Atlas never asks for or records your GPS position.</li>
+          <li>Device location. Our Atlas never asks for or records your GPS position.</li>
           <li>Contacts. We don&apos;t read your address book.</li>
           <li>Advertising identifiers. We don&apos;t track you across other apps or websites.</li>
         </ul>
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         </p>
 
         <h2 className="mt-8 text-base font-semibold text-[#F2F2F5]">Children</h2>
-        <p>Atlas is not directed at children under 13 and we do not knowingly collect data from them.</p>
+        <p>Our Atlas is not directed at children under 13 and we do not knowingly collect data from them.</p>
 
         <h2 className="mt-8 text-base font-semibold text-[#F2F2F5]">Changes</h2>
         <p>

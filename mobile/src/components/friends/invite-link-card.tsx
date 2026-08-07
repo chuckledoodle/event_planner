@@ -50,7 +50,7 @@ export default function InviteLinkCard({ myUserId }: Props) {
     setLoading(false);
     if (!url) return;
     try {
-      await Share.share({ message: `Add me on Atlas: ${url}`, url });
+      await Share.share({ message: `Add me on Our Atlas: ${url}`, url });
     } catch (e: unknown) {
       const err = e as { message?: string };
       setError(err.message ?? 'Share failed');

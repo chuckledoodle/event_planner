@@ -19,7 +19,7 @@ const cinzel = Cinzel({
 });
 
 export const metadata: Metadata = {
-  title: "Atlas",
+  title: "Our Atlas",
   description: "Chart the city. Go with your people.",
 };
 

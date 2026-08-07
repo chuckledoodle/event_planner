@@ -150,7 +150,7 @@ Non-negotiable requirements that shape design:
 Reserve early to avoid getting blocked:
 
 - **Bundle ID**: e.g. `com.chuckgerard.atlas`. Reserve on both stores as soon as accounts are set up.
-- **App name**: "Atlas" — reserve on App Store Connect before submission (holds the name).
+- **App name**: "Our Atlas" (subtitle: "Together in the City") — reserve on App Store Connect before submission (holds the name).
 - **Repo rename**: consider renaming `event_planner` → `atlas` for consistency. Not urgent but reduces confusion.
 
 ## Env var strategy

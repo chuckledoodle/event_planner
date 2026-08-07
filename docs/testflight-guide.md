@@ -1,13 +1,13 @@
-# Atlas → TestFlight Submission Guide
+# Our Atlas → TestFlight Submission Guide
 
-Everything you (Chuck) need to do to get Atlas onto TestFlight and eventually the App Store. Assumes you're enrolled in Apple Developer Program with Team ID `9XERV27879`.
+Everything you (Chuck) need to do to get Our Atlas onto TestFlight and eventually the App Store. Assumes you're enrolled in Apple Developer Program with Team ID `9XERV27879`.
 
 ## 1. Create the app record in App Store Connect (one-time)
 
 1. Go to [https://appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Apps** → **+** → **New App**
 2. Fill in:
    - **Platforms**: iOS
-   - **Name**: `Atlas`
+   - **Name**: `Our Atlas`
    - **Primary Language**: English (U.S.)
    - **Bundle ID**: `com.chuckgerard.atlas` (dropdown will show it if Apple has registered your dev cert)
    - **SKU**: `atlas-ios-1`
@@ -48,7 +48,7 @@ eas submit --profile production --platform ios --latest
 - Apple ID (your developer account email)
 - App-specific password (create one at [appleid.apple.com](https://appleid.apple.com) → Sign-In and Security → App-Specific Passwords → generate one for "eas submit")
 - Apple Team ID: `9XERV27879`
-- App Store Connect app selection: pick Atlas
+- App Store Connect app selection: pick Our Atlas
 
 After upload, the build takes ~15-30 minutes to process on Apple's side before it's visible in TestFlight.
 
@@ -56,8 +56,8 @@ After upload, the build takes ~15-30 minutes to process on Apple's side before i
 
 Once processed:
 
-1. App Store Connect → **Atlas** → **TestFlight** tab → **iOS** section
-2. Your build will be listed. Click it, fill in the missing **Export Compliance** answer (usually: "No, this app does not use encryption beyond what's exempt" — Atlas doesn't).
+1. App Store Connect → **Our Atlas** → **TestFlight** tab → **iOS** section
+2. Your build will be listed. Click it, fill in the missing **Export Compliance** answer (usually: "No, this app does not use encryption beyond what's exempt" — Our Atlas doesn't).
 3. In **Test Information**, fill in:
    - **What to Test**: `First internal build. Try creating an event and RSVPing.`
    - **Email**: your support email

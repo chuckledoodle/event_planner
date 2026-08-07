@@ -3,7 +3,7 @@
 //      wiring is a separate task — this matches web's stub behavior for now.
 //   2) 'More sharing options' → iOS native Share sheet with the universal
 //      link URL (opens iMessage, WhatsApp, mail, etc.). Recipient tapping
-//      the link lands on the web event detail page or opens Atlas if
+//      the link lands on the web event detail page or opens Our Atlas if
 //      installed (universal-link setup from Phase 2).
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -89,7 +89,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
     setBusy(true);
     const url = `${EVENT_URL_BASE}/${target.eventId}`;
     try {
-      await Share.share({ message: `Check out ${target.title} on Atlas: ${url}`, url });
+      await Share.share({ message: `Check out ${target.title} on Our Atlas: ${url}`, url });
     } catch {
       // Sharing cancelled by user — swallow.
     }

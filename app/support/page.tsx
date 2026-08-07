@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Support — Atlas',
+  title: 'Support — Our Atlas',
 };
 
 const SUPPORT_EMAIL = 'cngerard1@gmail.com';
@@ -16,7 +16,7 @@ export default function SupportPage() {
 
       <section className="mt-8 space-y-4 text-sm leading-relaxed text-[#8E8E98]">
         <p>
-          Need help with Atlas? Email{' '}
+          Need help with Our Atlas? Email{' '}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="text-brand hover:underline">
             {SUPPORT_EMAIL}
           </a>{' '}
@@ -30,7 +30,7 @@ export default function SupportPage() {
             <p className="font-semibold text-[#F2F2F5]">How do I add a friend?</p>
             <p className="mt-1">
               Go to Profile → Friends. You can search by email or share your invite link.
-              Both people need Atlas accounts.
+              Both people need Our Atlas accounts.
             </p>
           </div>
 
@@ -62,7 +62,7 @@ export default function SupportPage() {
           <div>
             <p className="font-semibold text-[#F2F2F5]">The map is showing my area as no-name.</p>
             <p className="mt-1">
-              Atlas is optimized for New York City neighborhoods. Areas outside NYC still work
+              Our Atlas is optimized for New York City neighborhoods. Areas outside NYC still work
               (you can drop a pin anywhere) but only get a general place name from Mapbox rather
               than a specific neighborhood tag.
             </p>

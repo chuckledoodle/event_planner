@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — Atlas',
+  title: 'Terms of Service — Our Atlas',
 };
 
 const LAST_UPDATED = 'August 5, 2026';
@@ -18,7 +18,7 @@ export default function TermsPage() {
 
       <section className="mt-8 space-y-4 text-sm leading-relaxed text-[#8E8E98]">
         <p>
-          By using Atlas you agree to these terms. If you don&apos;t agree, please don&apos;t
+          By using Our Atlas you agree to these terms. If you don&apos;t agree, please don&apos;t
           use the app.
         </p>
 
@@ -41,14 +41,14 @@ export default function TermsPage() {
         <h2 className="mt-8 text-base font-semibold text-[#F2F2F5]">Your content</h2>
         <p>
           You keep ownership of anything you post (event descriptions, comments, etc.).
-          You grant us a limited license to display it inside Atlas as needed to
+          You grant us a limited license to display it inside Our Atlas as needed to
           operate the service. You&apos;re responsible for having the right to post
           what you post.
         </p>
 
         <h2 className="mt-8 text-base font-semibold text-[#F2F2F5]">Third-party content</h2>
         <p>
-          Some events surfaced in Atlas come from public sources such as NYC.gov and
+          Some events surfaced in Our Atlas come from public sources such as NYC.gov and
           Ticketmaster. We don&apos;t control that content and don&apos;t guarantee accuracy;
           verify important details (date, price, cancellation) with the event source
           before showing up.
@@ -62,7 +62,7 @@ export default function TermsPage() {
 
         <h2 className="mt-8 text-base font-semibold text-[#F2F2F5]">No warranty</h2>
         <p>
-          Atlas is provided as-is. We make no warranties about availability, accuracy,
+          Our Atlas is provided as-is. We make no warranties about availability, accuracy,
           or fitness for a particular purpose. To the fullest extent permitted by law,
           we&apos;re not liable for indirect, incidental, or consequential damages.
         </p>

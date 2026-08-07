@@ -198,13 +198,24 @@ Not started. Skipping ahead to Phase 5 first (ship mobile) so the App Store / Te
 - ✅ **Tab order + rename** — bottom nav is now `Atlas` (was `Friends`), `Explore`, `My Plans`, `Profile`. "Atlas" better reflects that the map surfaces my own events too, not just friends.
 - ✅ **Create-event polish** — Describe-it tab first + default; form fields hidden by default (revealed after successful parse, on Manual tab, on long-press hint, or via "Show fields"). Placeholder text updated to "Pilates at Prospect Park this Sunday at 10am".
 
+### Done 2026-08-07 (Explore→Atlas collapse + rebrand)
+- ✅ **Explore tab collapsed into the map** (commit `7ac867c` on main). Bottom nav is now 3 tabs (Our Atlas / My Plans / Profile). The map screen has a Friends/Explore toggle at top-left.
+  - Friends mode: unchanged; Type/People pin-mode toggle at top-right (renamed from "Friends" to "People").
+  - Explore mode: category-colored pins, excludes any event the viewer/friends/FOF are going or interested in (they show in Friends mode). Google-Maps-style viewport density — top-30 by affinity+recency score within the current bounding box, debounced 300ms on pan/zoom.
+  - Category chip strip: now multi-select in both modes.
+  - Search bar (magnifying-glass icon → expanding text input, Explore only). Title `ILIKE` at Postgres. Overrides network-exclusion + viewport + week slider (scans today + 6 months). Date-asc sort. Slider dims + "Searching next 6 months" caption while active.
+  - Deletes `explore.tsx`, `explore-feed.ts`, and their explore-only libs (sources, time-ranges, dedup-recurring). Net −1078 LOC.
+  - Docs: `docs/explore-algorithms.md` rewritten for the new algorithm.
+- 🟡 **Explore exclusion chunking fix** (branch `fix/explore-exclusion-chunking`, pending validation). The initial redesign's `.in('event_id', ...)` exclusion query blew past PostgREST's ~8KB URL length limit for busy weeks (500+ event ids), silently returning partial results → network-RSVP'd events leaked into Explore. Fix chunks the query into 100-id batches and logs any errors.
+- ✅ **App renamed `Atlas` → `Our Atlas`** across all user-visible surfaces (mobile app.json `name`, tab labels, alerts, share messages, web layout + legal pages, docs). App Store subtitle finalized as `Together in the City`. Internal identifiers unchanged: `slug: "atlas"`, `scheme: "atlas"`, `bundleIdentifier: "com.chuckgerard.atlas"`, and internal file/type/import names (`atlas-mode-toggle`, `AtlasMode`).
+
 ### Architectural notes from Phase 5 iteration
 - **eas.json `env` block does not do `$VAR` substitution.** Values are literal strings. Use `eas env:set --environment {env}` to set variables that get injected at build time; do not use `$VAR` references in the `env` block. Long debug loop paid the tuition here.
 - **Preview/production builds are stricter than dev-client.** A JS error that dev-client tolerates (or shows in Metro logs) will silently `abort()` a standalone build. The `RootBoundary` in `_layout.tsx` catches render-time errors; module-init errors need Console.app or Xcode Devices to see. If you have a mysterious crash-on-launch, always: (1) full uninstall/reinstall to clear stale state, (2) Console.app with the phone connected to see the actual JS error text.
 
 ### To do (Chuck's side — nothing more to code before submission)
 - Rebuild `preview` profile to activate `expo-updates` + include `datetimepicker` native module + carry all the JS changes queued up. This is the last full rebuild for a while unless another native change lands.
-- Smoke test the preview build. Verify: RSVP round-trip from Explore card + map, filter with custom date range, create event via datetime picker, category chip filter, friend detail with Chart tab, share sheet, deep-link invite.
+- Smoke test the preview build. Verify: RSVP round-trip from the event sheet (opened via a map pin), create event via datetime picker, category chip multi-select, Explore mode + Explore search, friend detail with Chart tab, share sheet, deep-link invite. (Note: standalone Explore card + custom date range are gone — collapsed into the map in the 2026-08-07 pass above.)
 - Capture 6 screenshots per `docs/app-store-screenshots.md`.
 - Fill in App Store Connect metadata using `docs/app-store-listing.md`.
 - `eas build --profile production --platform ios`, then `eas submit`.

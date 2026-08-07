@@ -3,17 +3,16 @@
 Paste-ready copy for each field. All lengths respect Apple's caps.
 
 **Note on names**:
-- **App Store name** (public, in search results): `Our Atlas — Friends & Events`
-- **On-device icon caption** (from `app.json` `name` field): `Atlas` — kept short to fit under the icon
-- **Bundle ID** (permanent): `com.chuckgerard.atlas`
-- Throughout the description body we say "Atlas" as the shorthand; the full name only appears once at the top.
+- **App Store name** (public, in search results): `Our Atlas` (Name field) + `Together in the City` (Subtitle field). Apple renders these on two lines; the em-dash convention used in docs is shorthand.
+- **On-device icon caption** (from `app.json` `name` field): `Our Atlas`
+- **Bundle ID** (permanent): `com.chuckgerard.atlas` — the lowercase `atlas` in the bundle ID is immutable post-submission and stays as-is.
 
 ## App identity
 
 | Field | Value |
 |---|---|
-| App name | `Our Atlas — Friends & Events` |
-| Subtitle (30 chars) | `See where friends are going` |
+| App name | `Our Atlas` |
+| Subtitle (30 chars) | `Together in the City` |
 | Bundle ID | `com.chuckgerard.atlas` |
 | SKU (any string) | `atlas-ios-1` |
 | Primary language | English (U.S.) |
@@ -32,7 +31,7 @@ Plan nights out with your crew. Drop a pin, share the event, see who's in — al
 ```
 Our Atlas is a shared event map for New York City.
 
-Instead of scattered group chats and disappearing Instagram stories, Atlas gives your friend group one place to see what's happening, who's going, and where to meet up.
+Instead of scattered group chats and disappearing Instagram stories, Our Atlas gives your friend group one place to see what's happening, who's going, and where to meet up.
 
 WHAT YOU CAN DO
 
@@ -52,7 +51,7 @@ BUILT FOR PRIVACY
 
 NYC ONLY (FOR NOW)
 
-Atlas is optimized for New York City neighborhoods. Manhattan, Brooklyn, Queens, the Bronx, and Staten Island are fully supported with named-neighborhood tagging. Other cities work but with lower-resolution place names.
+Our Atlas is optimized for New York City neighborhoods. Manhattan, Brooklyn, Queens, the Bronx, and Staten Island are fully supported with named-neighborhood tagging. Other cities work but with lower-resolution place names.
 
 Made in NYC. Feedback welcome at cngerard1@gmail.com.
 ```
@@ -140,7 +139,7 @@ Follow this order — each item below is the Apple category → what to declare.
 - Purposes: **Analytics**
 - (PostHog product usage.)
 
-**Do NOT declare**: Location, Contacts, Health, Financial Info, Sensitive Info, Purchases, Search History, Browsing History. Atlas doesn't collect any of those.
+**Do NOT declare**: Location, Contacts, Health, Financial Info, Sensitive Info, Purchases, Search History, Browsing History. Our Atlas doesn't collect any of those.
 
 ## App Review Information (for Apple reviewers, private)
 
@@ -152,14 +151,14 @@ Follow this order — each item below is the Apple category → what to declare.
 | Contact email | cngerard1@gmail.com |
 | Demo account username | *(create a test account, put email here)* |
 | Demo account password | *(the password)* |
-| Notes | Atlas is a shared event-planning app for NYC. Use the demo account to sign in via email/password. Try: (1) tap the Explore tab to see events, (2) tap the "+" on the Friends map to create an event, (3) tap any pin on the map to see event details + RSVP. The pre-populated demo account has some friend connections and past RSVPs so Chart and social features are visible. |
+| Notes | Our Atlas is a shared event-planning app for NYC. Use the demo account to sign in via email/password. Try: (1) tap the "+" on the map to create an event, (2) tap any pin on the map to see event details + RSVP, (3) tap the Friends/Explore toggle in the top-left of the map to browse suggested events beyond your network. The pre-populated demo account has some friend connections and past RSVPs so Chart and social features are visible. |
 
 ## What's New (release notes — 4000 chars)
 
 For the very first release:
 
 ```
-Welcome to Atlas. This is v1.0.
+Welcome to Our Atlas. This is v1.0.
 
 • Shared event map: see where your friends and their friends are going, in real time
 • Create events in seconds: paste a link, describe it, or fill it in
