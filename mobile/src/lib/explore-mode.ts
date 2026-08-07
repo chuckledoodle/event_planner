@@ -143,13 +143,26 @@ async function fetchNetworkUserIds(viewerId: string): Promise<string[]> {
 
 async function fetchExcludedEventIds(userIds: string[], eventIds: string[]): Promise<Set<string>> {
   if (userIds.length === 0 || eventIds.length === 0) return new Set();
-  const { data } = await supabase
-    .from('event_interests')
-    .select('event_id')
-    .in('user_id', userIds)
-    .in('event_id', eventIds);
   const set = new Set<string>();
-  for (const r of (data as { event_id: string }[] | null) ?? []) set.add(r.event_id);
+  // Chunk by 100 event_ids so the .in()-generated URL stays well under the
+  // PostgREST URL length limit (~8KB). Sending a week's worth in one shot
+  // (often 500+ ids) silently truncated / errored → exclusion Set came back
+  // partial → network-RSVP'd events leaked into Explore.
+  const CHUNK = 100;
+  for (let i = 0; i < eventIds.length; i += CHUNK) {
+    const chunk = eventIds.slice(i, i + CHUNK);
+    const { data, error } = await supabase
+      .from('event_interests')
+      .select('event_id')
+      .in('user_id', userIds)
+      .in('event_id', chunk);
+    if (error) {
+      // eslint-disable-next-line no-console
+      console.error('[explore-mode] exclusion query failed', error);
+      continue;
+    }
+    for (const r of (data as { event_id: string }[] | null) ?? []) set.add(r.event_id);
+  }
   return set;
 }
 
