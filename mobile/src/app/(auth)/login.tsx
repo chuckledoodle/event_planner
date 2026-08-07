@@ -126,7 +126,7 @@ export default function LoginScreen() {
       >
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-5xl font-bold tracking-widest text-[#F2F2F5]">ATLAS</Text>
-          <Text className="mt-3 text-sm text-[#8E8E98]">The city, with your people.</Text>
+          <Text className="mt-3 text-sm text-[#8E8E98]">Together in the City.</Text>
 
           <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
             {appleAvailable ? (
@@ -209,9 +209,6 @@ export default function LoginScreen() {
             </Pressable>
           </View>
 
-          <Text className="mt-6 text-center text-xs text-[#52525C]">
-            Chart the city. Go with your people.
-          </Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -225,14 +225,16 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
           </View>
         ) : (
           <View className="gap-6">
-            <View className="flex-row items-center gap-4 pr-10">
-              <Avatar name={profile.name} photoUrl={profile.profile_photo_url} size={64} />
-              <View className="min-w-0 flex-1">
-                <Text className="text-xl font-bold text-[#F2F2F5]">{profile.name}</Text>
-                {profile.bio ? (
-                  <Text className="mt-1 text-sm text-[#8E8E98]">{profile.bio}</Text>
-                ) : null}
+            <View className="gap-3">
+              <View className="flex-row items-center gap-4 pr-10">
+                <Avatar name={profile.name} photoUrl={profile.profile_photo_url} size={64} />
+                <View className="min-w-0 flex-1">
+                  <Text className="text-xl font-bold text-[#F2F2F5]">{profile.name}</Text>
+                </View>
               </View>
+              {profile.bio ? (
+                <Text className="text-sm text-[#8E8E98]">{profile.bio}</Text>
+              ) : null}
             </View>
 
             {isMe ? (

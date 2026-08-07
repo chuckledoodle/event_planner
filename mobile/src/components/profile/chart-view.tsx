@@ -222,7 +222,7 @@ export default function ChartContent({
           <Text className="text-4xl">🗺️</Text>
           <Text className="text-sm font-medium text-[#F2F2F5]">No past events yet</Text>
           <Text className="text-center text-xs text-[#52525C]">
-            {subjectLabel} hasn&apos;t marked events as Going yet.
+            {subjectLabel} hasn&apos;t gone to any events yet.
           </Text>
         </View>
       ) : (

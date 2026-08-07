@@ -72,13 +72,6 @@ export default async function FriendsListPage() {
           <FriendsList friends={friends} />
         </section>
 
-        <section className="border-t border-white/8 pt-6">
-          <h2 className="text-xs font-semibold text-[#52525C] uppercase tracking-wider mb-1">Block list</h2>
-          <p className="text-xs text-[#52525C] mb-4">Blocked users cannot find you or see your activity.</p>
-          <p className="text-sm text-[#52525C] text-center py-6 rounded-xl border border-white/6 bg-white/[0.02]">
-            No blocked users.
-          </p>
-        </section>
       </div>
     </main>
   )

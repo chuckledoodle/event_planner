@@ -112,17 +112,6 @@ export default function FriendsPanel() {
             <FriendsList friends={friends} />
           </View>
 
-          <View className="mt-8">
-            <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-              Block list
-            </Text>
-            <Text className="mb-4 text-xs text-[#52525C]">
-              Blocked users cannot find you or see your activity.
-            </Text>
-            <View className="items-center rounded-xl border border-white/6 bg-white/[0.02] py-6">
-              <Text className="text-sm text-[#52525C]">No blocked users.</Text>
-            </View>
-          </View>
         </>
       )}
     </ScrollView>

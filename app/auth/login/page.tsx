@@ -75,7 +75,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-3xl font-bold text-[#F2F2F5] tracking-[0.1em]" style={{ fontFamily: 'var(--font-cinzel)' }}>ATLAS</h1>
           <p className="mt-2 text-sm text-[#8E8E98]">
-            The city, with your people.
+            Together in the City.
           </p>
         </div>
 
@@ -143,9 +143,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <p className="mt-6 text-center text-xs text-[#52525C]">
-          Chart the city. Go with your people.
-        </p>
       </div>
     </div>
   )
