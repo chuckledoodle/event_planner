@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
-export type PinMode = 'category' | 'friend';
+export type PinMode = 'category' | 'people';
 
 type Props = {
   value: PinMode;
@@ -10,7 +10,7 @@ type Props = {
 export default function PinModeToggle({ value, onChange }: Props) {
   return (
     <View className="flex-row rounded-full border border-white/10 bg-[#0F1523]/85 p-0.5">
-      {(['category', 'friend'] as const).map((m) => {
+      {(['category', 'people'] as const).map((m) => {
         const selected = value === m;
         return (
           <Pressable
@@ -19,7 +19,7 @@ export default function PinModeToggle({ value, onChange }: Props) {
             className={`rounded-full px-2.5 py-1 ${selected ? 'bg-white/10' : ''}`}>
             <Text
               className={`text-[10px] font-semibold uppercase tracking-wider ${selected ? 'text-[#F2F2F5]' : 'text-[#52525C]'}`}>
-              {m === 'category' ? 'Type' : 'Friends'}
+              {m === 'category' ? 'Type' : 'People'}
             </Text>
           </Pressable>
         );

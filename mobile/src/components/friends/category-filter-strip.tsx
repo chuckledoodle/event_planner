@@ -1,37 +1,45 @@
-// Horizontal chip strip for filtering the Friends map by event category.
-// Chips use the category palette from lib/event-categories.ts so they visually
-// match the pin colors. Selected chip is filled; unselected is outlined.
-// 'All' resets to no filter.
+// Horizontal chip strip for filtering the map by event categories.
+// Multi-select: tapping a chip toggles it in/out of the active set. "All"
+// clears the set (equivalent to no filter). Chips use the category palette
+// from lib/event-categories.ts so they visually match the pin colors.
 
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { CATEGORIES, type EventCategory } from '@/lib/event-categories';
 
 type Props = {
-  value: EventCategory | null;
-  onChange: (value: EventCategory | null) => void;
+  value: Set<EventCategory>;
+  onChange: (value: Set<EventCategory>) => void;
 };
 
 export default function CategoryFilterStrip({ value, onChange }: Props) {
+  const toggle = (c: EventCategory) => {
+    const next = new Set(value);
+    if (next.has(c)) next.delete(c);
+    else next.add(c);
+    onChange(next);
+  };
+
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 6 }}>
-      {/* "All" chip — neutral color, always leftmost */}
+      {/* "All" chip — neutral color, always leftmost. Selected when nothing
+          else is; tapping clears the set. */}
       <Chip
         label="All"
         color="#52525C"
-        selected={value === null}
-        onPress={() => onChange(null)}
+        selected={value.size === 0}
+        onPress={() => onChange(new Set())}
       />
       {CATEGORIES.map((c) => (
         <Chip
           key={c.value}
           label={c.label}
           color={c.color}
-          selected={value === c.value}
-          onPress={() => onChange(value === c.value ? null : c.value)}
+          selected={value.has(c.value)}
+          onPress={() => toggle(c.value)}
         />
       ))}
     </ScrollView>

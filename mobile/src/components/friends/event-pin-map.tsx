@@ -4,7 +4,7 @@
 // Grouping / ranking / RSVP-badging logic mirrors the web version so the UX
 // matches; pins are RN views embedded in Markers instead of Leaflet divIcons.
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import MapView, { Marker, Region } from 'react-native-maps';
 
@@ -21,9 +21,15 @@ type Props = {
   myOwnEvents: OwnEvent[];
   mode: PinMode;
   userInterestsByEventId: Record<string, 'going' | 'interested'>;
-  /** When set, hide any pin whose classified category doesn't match. */
-  categoryFilter?: EventCategory | null;
+  /** When non-empty, hide any pin whose classified category isn't in the set. */
+  categoryFilter?: Set<EventCategory>;
   onLongPress?: (coord: { latitude: number; longitude: number }) => void;
+  /** Bubbles the map region up so parents can do viewport-aware filtering
+   *  (Explore mode's Google-Maps-style density behavior). */
+  onRegionChangeComplete?: (region: Region) => void;
+  /** When set (or changed), animate the map to this region. Used by Explore
+   *  search to zoom-to-fit match results. */
+  focusRegion?: Region | null;
 };
 
 type Grouped = {
@@ -160,20 +166,28 @@ export default function EventPinMap({
   userInterestsByEventId,
   categoryFilter,
   onLongPress,
+  onRegionChangeComplete,
+  focusRegion,
 }: Props) {
   const grouped = useMemo(() => {
     const byId = groupByEvent(events, myOwnEvents);
     // Collapse recurring events (same title + venue) into one pin so a
     // 27-day pool schedule doesn't render 27 markers piled at the same coord.
     const deduped = dedupRecurringPins(byId);
-    if (!categoryFilter) return deduped;
-    return deduped.filter((g) => g.category === categoryFilter);
+    if (!categoryFilter || categoryFilter.size === 0) return deduped;
+    return deduped.filter((g) => categoryFilter.has(g.category));
   }, [events, myOwnEvents, categoryFilter]);
   const { openEvent } = useEventSheet();
   const { session, profile } = useSession();
   const mapRef = useRef<MapView>(null);
   // Tracked via ref so pans/pinches don't rerender the marker list.
   const regionRef = useRef<Region>(NYC_REGION);
+
+  useEffect(() => {
+    if (focusRegion) {
+      mapRef.current?.animateToRegion(focusRegion, FOCUS_ANIMATE_MS);
+    }
+  }, [focusRegion]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -183,6 +197,7 @@ export default function EventPinMap({
         initialRegion={NYC_REGION}
         onRegionChangeComplete={(r) => {
           regionRef.current = r;
+          onRegionChangeComplete?.(r);
         }}
         onLongPress={(e) => {
           onLongPress?.(e.nativeEvent.coordinate);
@@ -190,12 +205,12 @@ export default function EventPinMap({
 
         {grouped.map((g) => {
           const myInterest = userInterestsByEventId[g.eventId] ?? null;
-          // Friend mode + I'm the only person on this pin (no friends attending):
+          // People mode + I'm the only person on this pin (no friends attending):
           // show my own avatar as the single-friend pin instead of falling back
-          // to the category icon. Otherwise Friend mode looks half-Type/half-
-          // Friend which is confusing.
+          // to the category icon. Otherwise People mode looks half-Type/half-
+          // People which is confusing.
           const meAsFriend: PinFriend | null =
-            mode === 'friend' && g.friends.length === 0 && myInterest && session
+            mode === 'people' && g.friends.length === 0 && myInterest && session
               ? {
                   id: session.user.id,
                   name: profile?.name ?? 'You',
