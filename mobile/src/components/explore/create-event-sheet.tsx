@@ -6,10 +6,10 @@
 // On submit: geocode Edge Function resolves lat/lng, event row inserted, and
 // creator auto-RSVP'd as "going". Opens the event sheet on success.
 
-import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { ChevronDown, Link, MapPin, Pencil, Sparkles, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type Ref } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import DateTimeField from '@/components/ui/date-time-field';
@@ -43,7 +43,7 @@ type Props = {
 const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
 
 export default function CreateEventSheet({ userId, hint, ref }: Props) {
-  const { openEvent, bumpRefresh } = useEventSheet();
+  const { openEvent, bumpRefresh, setFocusCreated } = useEventSheet();
 
   const [mode, setMode] = useState<Mode>('text');
   const [url, setUrl] = useState('');
@@ -210,6 +210,14 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
     setSubmitting(false);
     // Broadcast so any screen showing event lists / map pins reloads.
     bumpRefresh();
+    // Signal the map to jump to the new pin (Friends mode, correct week,
+    // centered coords). No-op if the event is outside the slider's range.
+    setFocusCreated({
+      eventId: inserted.id,
+      date: parsedDate.toISOString(),
+      latitude: geo.latitude,
+      longitude: geo.longitude,
+    });
     (ref as { current?: BottomSheetModal | null } | null)?.current?.dismiss();
     // Small delay so sheet dismisses cleanly before the next one opens.
     setTimeout(() => openEvent(inserted.id, { title: title.trim(), date: parsedDate.toISOString(), venueName: venueName || null }), 300);
@@ -238,6 +246,9 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
       handleIndicatorStyle={{ backgroundColor: '#52525C' }}
       enablePanDownToClose
       onDismiss={reset}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize"
       backdropComponent={(props) => (
         <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.55} pressBehavior="close" />
       )}>
@@ -278,7 +289,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
               Event URL
             </Text>
             <View className="flex-row gap-2">
-              <TextInput
+              <BottomSheetTextInput
                 value={url}
                 onChangeText={setUrl}
                 placeholder="https://…"
@@ -306,7 +317,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
             <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
               Describe the event
             </Text>
-            <TextInput
+            <BottomSheetTextInput
               value={text}
               onChangeText={setText}
               placeholder="Pilates at Prospect Park this Sunday at 10am"
@@ -358,7 +369,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
         {fieldsRevealed ? (
         <View className="mt-6 gap-3 border-t border-white/10 pt-6">
           <FormField label="Title" required>
-            <TextInput
+            <BottomSheetTextInput
               value={title}
               onChangeText={setTitle}
               placeholder="What's it called?"
@@ -379,7 +390,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
           </FormField>
 
           <FormField label="Venue">
-            <TextInput
+            <BottomSheetTextInput
               value={venueName}
               onChangeText={setVenueName}
               placeholder="Madison Square Garden"
@@ -390,7 +401,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
           </FormField>
 
           <FormField label="Address">
-            <TextInput
+            <BottomSheetTextInput
               value={streetAddress}
               onChangeText={setStreetAddress}
               placeholder="123 Main St, Brooklyn"
@@ -433,7 +444,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
           </FormField>
 
           <FormField label="Description">
-            <TextInput
+            <BottomSheetTextInput
               value={description}
               onChangeText={setDescription}
               placeholder="What's the vibe?"
@@ -447,7 +458,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
 
           {externalUrl ? (
             <FormField label="Source URL">
-              <TextInput
+              <BottomSheetTextInput
                 value={externalUrl}
                 onChangeText={setExternalUrl}
                 autoCapitalize="none"

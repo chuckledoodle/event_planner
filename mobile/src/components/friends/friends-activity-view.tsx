@@ -53,7 +53,7 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   const topChromeOffset = insets.top + 8;
   // Slider hugs the tab bar (no gap); FAB anchors 60pt above that.
   const bottomChromeOffset = insets.bottom + TAB_BAR_HEIGHT;
-  const { refreshKey } = useEventSheet();
+  const { refreshKey, focusCreated, setFocusCreated } = useEventSheet();
 
   const [feed, setFeed] = useState<FeedResult | null>(null);
   const [exploreCandidates, setExploreCandidates] = useState<ExploreCandidate[] | null>(null);
@@ -84,6 +84,30 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  // After user creates an event, jump the map to it: Friends mode, correct
+  // week, centered on the pin. Only acts if the event falls within the
+  // slider's visible range; otherwise the create still succeeds and the
+  // event detail sheet still opens, we just don't move the map.
+  useEffect(() => {
+    if (!focusCreated) return;
+    const { start: firstWeekStart } = getWeekBounds(0);
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const weekIndex = Math.floor(
+      (new Date(focusCreated.date).getTime() - firstWeekStart.getTime()) / msPerWeek,
+    );
+    if (weekIndex >= 0 && weekIndex < TOTAL_WEEKS) {
+      setAtlasMode('friends');
+      setSelectedWeek(weekIndex);
+      setFocusRegion({
+        latitude: focusCreated.latitude,
+        longitude: focusCreated.longitude,
+        latitudeDelta: 0.02,
+        longitudeDelta: 0.02,
+      });
+    }
+    setFocusCreated(null);
+  }, [focusCreated, setFocusCreated]);
 
   const { start, end } = useMemo(() => getWeekBounds(selectedWeek), [selectedWeek]);
 

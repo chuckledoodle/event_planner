@@ -18,6 +18,15 @@ export type EventSheetHint = {
   friends?: PinFriend[];
 };
 
+// Signal sent by the create-event flow so the map screen can jump to the new
+// pin (right mode, right week, centered coords). Consumer clears back to null.
+export type FocusCreatedSignal = {
+  eventId: string;
+  date: string; // ISO
+  latitude: number;
+  longitude: number;
+};
+
 export type EventSheetCtx = {
   openEvent: (id: string, hint?: EventSheetHint) => void;
   closeEvent: () => void;
@@ -26,6 +35,8 @@ export type EventSheetCtx = {
   // to re-fetch without polling.
   refreshKey: number;
   bumpRefresh: () => void;
+  focusCreated: FocusCreatedSignal | null;
+  setFocusCreated: (f: FocusCreatedSignal | null) => void;
 };
 
 export const EventSheetContext = createContext<EventSheetCtx>({
@@ -33,6 +44,8 @@ export const EventSheetContext = createContext<EventSheetCtx>({
   closeEvent: () => {},
   refreshKey: 0,
   bumpRefresh: () => {},
+  focusCreated: null,
+  setFocusCreated: () => {},
 });
 
 export function useEventSheet(): EventSheetCtx {

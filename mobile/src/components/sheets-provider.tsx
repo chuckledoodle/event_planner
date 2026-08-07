@@ -12,7 +12,7 @@ import { BottomSheetBackdrop, BottomSheetModal, BottomSheetModalProvider } from 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import EventDetailContent from '@/components/events/event-detail-content';
-import { EventSheetContext, type EventSheetHint } from '@/components/events/event-sheet-context';
+import { EventSheetContext, type EventSheetHint, type FocusCreatedSignal } from '@/components/events/event-sheet-context';
 import ShareSheetContent from '@/components/events/share-sheet-content';
 import { ShareSheetContext, type ShareTarget } from '@/components/events/share-sheet-context';
 import FriendDetailContent from '@/components/friends/friend-detail-content';
@@ -37,9 +37,11 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   const closeEvent = useCallback(() => eventSheetRef.current?.dismiss(), []);
   const bumpRefresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
+  const [focusCreated, setFocusCreated] = useState<FocusCreatedSignal | null>(null);
+
   const eventValue = useMemo(
-    () => ({ openEvent, closeEvent, refreshKey, bumpRefresh }),
-    [openEvent, closeEvent, refreshKey, bumpRefresh]
+    () => ({ openEvent, closeEvent, refreshKey, bumpRefresh, focusCreated, setFocusCreated }),
+    [openEvent, closeEvent, refreshKey, bumpRefresh, focusCreated]
   );
 
   // ── Friend sheet ───────────────────────────────────────────────────────────
