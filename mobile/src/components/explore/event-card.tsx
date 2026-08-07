@@ -40,6 +40,9 @@ type Props = {
   creator?: { id: string; name: string; photoUrl: string | null } | null;
   friendActivity?: FriendAttendee[];
   series?: SeriesSummary | null;
+  /** Number of other date instances of this same (title + venue) hidden by
+   *  dedup. If > 0, card shows a small "+ N more dates" line. */
+  moreDatesCount?: number;
 };
 
 function formatDate(dateStr: string): string {
@@ -77,6 +80,7 @@ export default function EventCard({
   creator,
   friendActivity = [],
   series,
+  moreDatesCount = 0,
 }: Props) {
   const { openEvent, bumpRefresh } = useEventSheet();
 
@@ -141,6 +145,11 @@ export default function EventCard({
         {series ? (
           <Text numberOfLines={1} className="text-[10px] font-semibold leading-none text-[#3B7DD8]">
             {series.name} · {series.cadence ?? 'ad-hoc'}
+          </Text>
+        ) : null}
+        {moreDatesCount > 0 ? (
+          <Text numberOfLines={1} className="text-[10px] font-medium text-[#8E8E98]">
+            ↻ Repeats · +{moreDatesCount} more date{moreDatesCount === 1 ? '' : 's'}
           </Text>
         ) : null}
         {friendActivity.length > 0 ? (

@@ -14,6 +14,7 @@ import CreateEventSheet from '@/components/explore/create-event-sheet';
 import EventCard from '@/components/explore/event-card';
 import FiltersSheet, { FilterState } from '@/components/explore/filters-sheet';
 import { useSession } from '@/lib/auth';
+import { dedupByTitleVenue } from '@/lib/dedup-recurring';
 import { loadExploreFeed, type ExploreEvent, type ExploreFeed } from '@/lib/explore-feed';
 import { FRIENDS_VALUE, MY_EVENTS_VALUE } from '@/lib/sources';
 import { groupEventsBySection, type SectionKey } from '@/lib/time-ranges';
@@ -64,16 +65,28 @@ export default function ExploreScreen() {
   const isMyEvents = filters.sources.includes(MY_EVENTS_VALUE);
   const isFriendsCreated = filters.sources.includes(FRIENDS_VALUE);
 
-  const sections = useMemo(() => {
-    if (!feed) return [];
-    return groupEventsBySection(feed.events);
+  // Collapse recurring event rows (same title + venue) into one primary + a
+  // count of other dates. Sync scripts create one row per date for recurring
+  // NYC.gov events; without this the feed drowns in a single lap-swim
+  // repeating 27 times.
+  const { deduped, moreDatesByEventId } = useMemo(() => {
+    if (!feed) return { deduped: [] as ExploreEvent[], moreDatesByEventId: {} as Record<string, number> };
+    const groups = dedupByTitleVenue(feed.events);
+    const primaries = groups.map((g) => g.primary);
+    const counts: Record<string, number> = {};
+    for (const g of groups) counts[g.primary.id] = g.siblings.length;
+    return { deduped: primaries, moreDatesByEventId: counts };
   }, [feed]);
+
+  const sections = useMemo(() => groupEventsBySection(deduped), [deduped]);
 
   const forYouEvents: ExploreEvent[] = useMemo(() => {
     if (!feed) return [];
-    const byId = new Map(feed.events.map((e) => [e.id, e]));
-    return feed.forYouEventIds.map((id) => byId.get(id)).filter((e): e is ExploreEvent => Boolean(e));
-  }, [feed]);
+    // For You IDs may reference a sibling that got dropped in dedup; surface
+    // only ones that are still primaries. Rare edge case, no fallback needed.
+    const primaryById = new Map(deduped.map((e) => [e.id, e]));
+    return feed.forYouEventIds.map((id) => primaryById.get(id)).filter((e): e is ExploreEvent => Boolean(e));
+  }, [feed, deduped]);
 
   const activeFilterCount =
     filters.neighborhoods.length + filters.venues.length + filters.sources.length + (filters.timeRange ? 1 : 0);
@@ -126,6 +139,7 @@ export default function ExploreScreen() {
               events={forYouEvents}
               userId={userId}
               feed={feed}
+              moreDatesByEventId={moreDatesByEventId}
             />
           ) : null}
 
@@ -140,6 +154,7 @@ export default function ExploreScreen() {
                 onSeeAll={() => setFilters((f) => ({ ...f, timeRange: key === 'later' ? '' : key }))}
                 userId={userId}
                 feed={feed}
+                moreDatesByEventId={moreDatesByEventId}
               />
             ))}
         </ScrollView>
@@ -163,6 +178,7 @@ function Section({
   onSeeAll,
   userId,
   feed,
+  moreDatesByEventId,
 }: {
   label: string;
   subLabel?: string;
@@ -171,6 +187,7 @@ function Section({
   onSeeAll?: () => void;
   userId: string;
   feed: ExploreFeed;
+  moreDatesByEventId: Record<string, number>;
 }) {
   return (
     <View className="mt-6">
@@ -196,6 +213,7 @@ function Section({
             }
             friendActivity={feed.friendActivityByEventId[event.id] ?? []}
             series={event.series ? { id: event.series.id, name: event.series.name, cadence: event.series.cadence } : null}
+            moreDatesCount={moreDatesByEventId[event.id] ?? 0}
           />
         ))}
         {overflowCount && onSeeAll ? (
