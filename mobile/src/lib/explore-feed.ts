@@ -1,0 +1,293 @@
+// Discover feed loader.
+//
+// Discover surfaces events the user's social graph is NOT attending —
+// anything friends/FOFs are going or interested in shows up on the Atlas
+// map instead. This keeps Discover focused on genuinely new events for the
+// user to explore.
+//
+// Returns a single "recommended" section. Scoring blends personal signals
+// (category/neighborhood match with past interests) with popularity signals
+// (RSVP count, cover image, recency) so the section is populated even for
+// brand-new users with no history — "Recommended" degrades gracefully into
+// "Popular" without a UX seam.
+// Category filter (from the chip strip) is applied client-side via
+// classifyEvent since we don't store a category column.
+
+import { supabase } from './supabase';
+import { classifyEvent, type EventCategory } from './event-categories';
+import { getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
+import { FRIENDS_VALUE, MY_EVENTS_VALUE } from './sources';
+
+export type ExploreEvent = {
+  id: string;
+  title: string;
+  date: string;
+  venue_name: string | null;
+  street_address: string | null;
+  neighborhood: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  external_url: string | null;
+  cover_image_url: string | null;
+  source: string;
+  created_by: string | null;
+  creator: { id: string; name: string; profile_photo_url: string | null } | null;
+  series: { id: string; name: string; cadence: string | null } | null;
+};
+
+export type ExploreFilters = {
+  neighborhoods: string[];
+  venues: string[];
+  sources: string[];
+  timeRange: TimeRangeKey | 'custom' | '';
+  dateFrom?: string;
+  dateTo?: string;
+  categories?: Set<EventCategory>;
+  // Free-text search across title + venue. When non-empty, expands the time
+  // horizon to next 6 months regardless of the timeRange setting — searching
+  // signals intentional discovery, so we cast a wider net.
+  search?: string;
+};
+
+export type ExploreFeed = {
+  recommended: ExploreEvent[];
+  interestByEventId: Record<string, 'going' | 'interested'>;
+};
+
+// Session-cached data that DOESN'T change when the user tweaks filters —
+// friend-graph event exclusions + the user's past-interest signals used
+// for recommendation scoring. Fetching these separately (and only when
+// the underlying data actually changes, via refreshKey) shaves the bulk
+// of the latency off chip / search interactions.
+export type FeedCache = {
+  networkEventIds: string[];
+  myCategories: Set<EventCategory>;
+  myNeighborhoods: Set<string>;
+};
+
+export async function loadFeedCache(userId: string): Promise<FeedCache> {
+  const [networkEventIds, past] = await Promise.all([
+    getNetworkAttendedEventIds(),
+    loadPastInterests(userId),
+  ]);
+  return { networkEventIds, myCategories: past.categories, myNeighborhoods: past.neighborhoods };
+}
+
+async function loadPastInterests(userId: string) {
+  const { data } = await supabase
+    .from('event_interests')
+    .select('event:events(title, venue_name, source, neighborhood)')
+    .eq('user_id', userId);
+  type Row = { event: { title: string; venue_name: string | null; source: string | null; neighborhood: string | null } | null };
+  const categories = new Set<EventCategory>();
+  const neighborhoods = new Set<string>();
+  for (const r of ((data ?? []) as unknown as Row[])) {
+    if (!r.event) continue;
+    categories.add(classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }));
+    if (r.event.neighborhood) neighborhoods.add(r.event.neighborhood);
+  }
+  return { categories, neighborhoods };
+}
+
+const SELECT = '*, creator:users!created_by(id,name,profile_photo_url), series(id,name,cadence)';
+
+// PostgREST caps URL length ~8KB; chunk large IN() lists to stay safe.
+const CHUNK = 100;
+
+const SEARCH_HORIZON_MS = 6 * 30 * 24 * 60 * 60 * 1000; // ~6 months
+
+export async function loadExploreFeed(userId: string, filters: ExploreFilters, cache?: FeedCache): Promise<ExploreFeed> {
+  const { neighborhoods, venues, sources, timeRange, dateFrom, dateTo, categories, search } = filters;
+  const isMyEvents = sources.includes(MY_EVENTS_VALUE);
+  const isFriendsCreated = sources.includes(FRIENDS_VALUE);
+  const searchTrimmed = search?.trim() ?? '';
+  const isSearching = searchTrimmed.length > 0;
+
+  const dateBounds = isSearching
+    ? { start: new Date().toISOString(), end: new Date(Date.now() + SEARCH_HORIZON_MS).toISOString() as string | null }
+    : timeRange === 'this_week' || timeRange === 'this_weekend' || timeRange === 'next_week'
+      ? getTimeRangeBounds(timeRange)
+      : timeRange === 'custom' && dateFrom && dateTo && dateFrom <= dateTo
+        ? { start: new Date(dateFrom).toISOString(), end: new Date(dateTo + 'T23:59:59').toISOString() as string | null }
+        : { start: new Date().toISOString(), end: null as string | null };
+
+  // Events any friend/FOF is attending — we exclude these from Discover
+  // (they surface on Atlas). Uses the session cache if provided so we
+  // don't re-run this expensive chunked query on every filter change.
+  const networkEventIds = cache?.networkEventIds ?? await getNetworkAttendedEventIds();
+
+  let events: ExploreEvent[] = [];
+
+  if (isMyEvents) {
+    let query = supabase
+      .from('events')
+      .select(SELECT)
+      .eq('created_by', userId)
+      .gte('date', dateBounds.start)
+      .order('date', { ascending: true })
+      .limit(75);
+    if (dateBounds.end) query = query.lte('date', dateBounds.end);
+    if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
+    if (venues.length > 0) query = query.in('venue_name', venues);
+    const { data } = await query;
+    events = (data ?? []) as unknown as ExploreEvent[];
+  } else if (isFriendsCreated) {
+    const creatorIds = await getFriendAndFofIds();
+    if (creatorIds.length > 0) {
+      let query = supabase
+        .from('events')
+        .select(SELECT)
+        .in('created_by', creatorIds)
+        .gte('date', dateBounds.start)
+        .order('date', { ascending: true })
+        .limit(75);
+      if (dateBounds.end) query = query.lte('date', dateBounds.end);
+      if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
+      if (venues.length > 0) query = query.in('venue_name', venues);
+      const { data } = await query;
+      events = (data ?? []) as unknown as ExploreEvent[];
+    }
+  } else {
+    let query = supabase
+      .from('events')
+      .select(SELECT)
+      .gte('date', dateBounds.start)
+      .order('date', { ascending: true })
+      .limit(300);
+    if (dateBounds.end) query = query.lte('date', dateBounds.end);
+    if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
+    if (venues.length > 0) query = query.in('venue_name', venues);
+    if (sources.length > 0) query = query.in('source', sources);
+    if (isSearching) {
+      // ILIKE on title OR venue. `.or()` here uses PostgREST's or-filter
+      // syntax; both sides escape percent-signs so users can't inject.
+      const q = searchTrimmed.replace(/[%_]/g, '');
+      query = query.or(`title.ilike.%${q}%,venue_name.ilike.%${q}%`);
+    }
+    // Exclude nyc_gov events with no neighborhood (unmappable).
+    query = query.or('source.neq.nyc_gov,neighborhood.not.is.null');
+    const { data } = await query;
+    events = (data ?? []) as unknown as ExploreEvent[];
+  }
+
+  // Client-side filters: network exclusion + category filter.
+  const networkSet = new Set(networkEventIds);
+  events = events.filter((e) => !networkSet.has(e.id));
+
+  if (categories && categories.size > 0) {
+    events = events.filter((e) => categories.has(classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source })));
+  }
+
+  const eventIds = events.map((e) => e.id);
+  if (eventIds.length === 0) {
+    return { recommended: [], interestByEventId: {} };
+  }
+
+  const interestByEventId = await loadInterestMap(userId, eventIds);
+  const recommended = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods);
+
+  return { recommended, interestByEventId };
+}
+
+// All event IDs any friend or FOF is Going / Interested to. Chunks are
+// dispatched in parallel (was sequential; big win for large networks).
+async function getNetworkAttendedEventIds(): Promise<string[]> {
+  const { data: relations } = await supabase.rpc('get_friend_and_fof_user_ids');
+  const userIds = ((relations as { user_id: string }[] | null) ?? []).map((r) => r.user_id);
+  if (userIds.length === 0) return [];
+  const chunks: PromiseLike<{ event_id: string }[]>[] = [];
+  for (let i = 0; i < userIds.length; i += CHUNK) {
+    const chunk = userIds.slice(i, i + CHUNK);
+    chunks.push(
+      supabase
+        .from('event_interests')
+        .select('event_id')
+        .in('user_id', chunk)
+        .then(({ data }) => (data ?? []) as { event_id: string }[]),
+    );
+  }
+  const results = await Promise.all(chunks);
+  const collected: string[] = [];
+  for (const rows of results) for (const row of rows) collected.push(row.event_id);
+  return collected;
+}
+
+async function getFriendAndFofIds(): Promise<string[]> {
+  const { data } = await supabase.rpc('get_friend_and_fof_user_ids');
+  return ((data as { user_id: string }[] | null) ?? []).map((r) => r.user_id);
+}
+
+async function loadInterestMap(userId: string, eventIds: string[]): Promise<Record<string, 'going' | 'interested'>> {
+  const chunks: PromiseLike<{ event_id: string; status: 'going' | 'interested' }[]>[] = [];
+  for (let i = 0; i < eventIds.length; i += CHUNK) {
+    const chunk = eventIds.slice(i, i + CHUNK);
+    chunks.push(
+      supabase
+        .from('event_interests')
+        .select('event_id, status')
+        .eq('user_id', userId)
+        .in('event_id', chunk)
+        .then(({ data }) => (data ?? []) as { event_id: string; status: 'going' | 'interested' }[]),
+    );
+  }
+  const results = await Promise.all(chunks);
+  const map: Record<string, 'going' | 'interested'> = {};
+  for (const rows of results) for (const row of rows) map[row.event_id] = row.status;
+  return map;
+}
+
+// Recommended = combined personal + popularity ranking. Never returns
+// empty (falls back to popularity signals for new users with no history).
+// Returns the full sorted list so the caller can page through it
+// client-side without another round-trip.
+//
+// Signals (each additive):
+//   - categoryBonus (×3): event category is one the user's RSVP'd to before
+//   - neighborhoodBonus (×2): event neighborhood matches a past neighborhood
+//   - recencyBonus (×1): event starts within the next 7 days
+//   - popularityBonus (×0.5): RSVP count from other users (capped at 6)
+async function computeRecommended(
+  events: ExploreEvent[],
+  interestByEventId: Record<string, 'going' | 'interested'>,
+  eventIds: string[],
+  myCategories: Set<EventCategory> = new Set(),
+  myNeighborhoods: Set<string> = new Set(),
+): Promise<ExploreEvent[]> {
+  if (events.length === 0) return [];
+
+  const rsvpCounts = await loadRsvpCounts(eventIds);
+  const now = Date.now();
+  const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+
+  return events
+    .filter((e) => !interestByEventId[e.id]) // don't recommend events I've already RSVP'd to
+    .map((e) => {
+      const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
+      const categoryBonus = myCategories.has(cat) ? 3 : 0;
+      const neighborhoodBonus = e.neighborhood && myNeighborhoods.has(e.neighborhood) ? 2 : 0;
+      const recencyBonus = new Date(e.date).getTime() - now < SEVEN_DAYS ? 1 : 0;
+      const popularityBonus = Math.min(rsvpCounts.get(e.id) ?? 0, 6) * 0.5;
+      const score = categoryBonus + neighborhoodBonus + recencyBonus + popularityBonus;
+      return { event: e, score };
+    })
+    .sort((a, b) => b.score - a.score || a.event.date.localeCompare(b.event.date))
+    .map((s) => s.event);
+}
+
+async function loadRsvpCounts(eventIds: string[]): Promise<Map<string, number>> {
+  const chunks: PromiseLike<{ event_id: string }[]>[] = [];
+  for (let i = 0; i < eventIds.length; i += CHUNK) {
+    const chunk = eventIds.slice(i, i + CHUNK);
+    chunks.push(
+      supabase
+        .from('event_interests')
+        .select('event_id')
+        .in('event_id', chunk)
+        .then(({ data }) => (data ?? []) as { event_id: string }[]),
+    );
+  }
+  const results = await Promise.all(chunks);
+  const counts = new Map<string, number>();
+  for (const rows of results) for (const row of rows) counts.set(row.event_id, (counts.get(row.event_id) ?? 0) + 1);
+  return counts;
+}

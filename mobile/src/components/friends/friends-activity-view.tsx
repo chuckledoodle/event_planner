@@ -2,26 +2,21 @@
 // selected week, and hosts the map + floating chrome (pin-mode toggle,
 // slider, optional create-event FAB).
 
-import { Plus } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, Text, View } from 'react-native';
 import type { Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import AtlasModeToggle, { AtlasMode } from './atlas-mode-toggle';
 import CategoryFilterStrip from './category-filter-strip';
 import EventPinMap from './event-pin-map';
-import ExploreSearchBar from './explore-search-bar';
 import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import type { EventCategory } from '@/lib/event-categories';
-import { loadExploreCandidates, type ExploreCandidate } from '@/lib/explore-mode';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
-
-const EXPLORE_TOP_N = 30;
-const REGION_DEBOUNCE_MS = 300;
+import { supabase } from '@/lib/supabase';
 
 // Empirical UITabBar content height for expo-router NativeTabs on modern iOS
 // — the 49pt "classic" default overshoots. Combined with insets.bottom (home
@@ -44,11 +39,10 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
 
 type Props = {
   myUserId: string;
-  onCreateEvent?: () => void;
   onMapLongPress?: (coord: { latitude: number; longitude: number }) => void;
 };
 
-export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLongPress }: Props) {
+export default function FriendsActivityView({ myUserId, onMapLongPress }: Props) {
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
   // Slider hugs the tab bar (no gap); FAB anchors 60pt above that.
@@ -56,24 +50,27 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   const { refreshKey, focusCreated, setFocusCreated } = useEventSheet();
 
   const [feed, setFeed] = useState<FeedResult | null>(null);
-  const [exploreCandidates, setExploreCandidates] = useState<ExploreCandidate[] | null>(null);
-  const [visibleRegion, setVisibleRegion] = useState<Region | null>(null);
   const [focusRegion, setFocusRegion] = useState<Region | null>(null);
-  const regionDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(0);
-  const [atlasMode, setAtlasMode] = useState<AtlasMode>('friends');
   const [pinMode, setPinMode] = useState<PinMode>('category');
   const [categoryFilter, setCategoryFilter] = useState<Set<EventCategory>>(() => new Set());
-  const [exploreSearch, setExploreSearch] = useState('');
+  // Welcome modal state — persistent per user via AsyncStorage. Undefined
+  // while the flag is loading (don't flash the modal for a returning user);
+  // true = never shown or explicitly reset; false = already dismissed.
+  const [welcomeVisible, setWelcomeVisible] = useState<boolean | undefined>(undefined);
 
-  useEffect(() => () => {
-    if (regionDebounceRef.current) clearTimeout(regionDebounceRef.current);
-  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(`welcome_seen:${myUserId}`).then((v) => {
+      if (!cancelled) setWelcomeVisible(v !== 'true');
+    });
+    return () => { cancelled = true; };
+  }, [myUserId]);
 
-  const handleRegionChangeComplete = useCallback((r: Region) => {
-    if (regionDebounceRef.current) clearTimeout(regionDebounceRef.current);
-    regionDebounceRef.current = setTimeout(() => setVisibleRegion(r), REGION_DEBOUNCE_MS);
-  }, []);
+  async function dismissWelcome() {
+    setWelcomeVisible(false);
+    await AsyncStorage.setItem(`welcome_seen:${myUserId}`, 'true');
+  }
 
   const load = useCallback(async () => {
     const result = await loadFriendActivityFeed(myUserId);
@@ -84,6 +81,35 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  // Belt-and-suspenders Realtime: any friendship insert/update/delete that
+  // touches me (requester or addressee) → refetch the map. Ensures a newly
+  // accepted friend's RSVPs appear immediately without depending on every
+  // call site to remember bumpRefresh().
+  useEffect(() => {
+    if (!myUserId) return;
+    const channels = [
+      supabase
+        .channel(`friendships-map-req:${myUserId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'friendships', filter: `requester_id=eq.${myUserId}` },
+          () => load(),
+        )
+        .subscribe(),
+      supabase
+        .channel(`friendships-map-add:${myUserId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${myUserId}` },
+          () => load(),
+        )
+        .subscribe(),
+    ];
+    return () => {
+      channels.forEach((c) => supabase.removeChannel(c));
+    };
+  }, [myUserId, load]);
 
   // After user creates an event, jump the map to it: Friends mode, correct
   // week, centered on the pin. Only acts if the event falls within the
@@ -97,7 +123,6 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
       (new Date(focusCreated.date).getTime() - firstWeekStart.getTime()) / msPerWeek,
     );
     if (weekIndex >= 0 && weekIndex < TOTAL_WEEKS) {
-      setAtlasMode('friends');
       setSelectedWeek(weekIndex);
       setFocusRegion({
         latitude: focusCreated.latitude,
@@ -111,88 +136,29 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
 
   const { start, end } = useMemo(() => getWeekBounds(selectedWeek), [selectedWeek]);
 
-  // Explore-mode candidate load: on mode/week/category/search change (and when
-  // the event sheet reports an RSVP change so newly-RSVP'd events drop out).
-  useEffect(() => {
-    if (atlasMode !== 'explore') return;
-    let cancelled = false;
-    setExploreCandidates(null);
-    loadExploreCandidates(myUserId, start, end, categoryFilter, exploreSearch).then((rows) => {
-      if (!cancelled) setExploreCandidates(rows);
-    });
-    return () => { cancelled = true; };
-  }, [atlasMode, myUserId, start, end, categoryFilter, exploreSearch, refreshKey]);
-
-  // Reset search when leaving Explore so re-entering isn't stuck on a stale query.
-  useEffect(() => {
-    if (atlasMode !== 'explore') setExploreSearch('');
-  }, [atlasMode]);
+  // Effective window start: for the current week, hide events that already
+  // started (past-events shouldn't show on the map). For future weeks, the
+  // Sunday-of-week start is already >= now, so max() is a no-op.
+  const effectiveStart = useMemo(() => {
+    const now = new Date();
+    return start > now ? start : now;
+  }, [start]);
 
   const weekEvents = useMemo(
     () => (feed?.activityEvents ?? []).filter((e) => {
       const d = new Date(e.date);
-      return d >= start && d < end;
+      return d >= effectiveStart && d < end;
     }),
-    [feed, start, end]
+    [feed, effectiveStart, end]
   );
 
   const weekMyOwn = useMemo(
     () => (feed?.myOwnEvents ?? []).filter((e) => {
       const d = new Date(e.date);
-      return d >= start && d < end;
+      return d >= effectiveStart && d < end;
     }),
-    [feed, start, end]
+    [feed, effectiveStart, end]
   );
-
-  const isExplore = atlasMode === 'explore';
-  const isSearching = isExplore && exploreSearch.length > 0;
-  // Explore mode: no friend attendance context, always render category-colored
-  // pins. Viewport-aware top-N: filter candidates to the current map bounding
-  // box, then take the top N by score. Zoom in → smaller box → lower-scored
-  // local pins surface (Google-Maps density feel). When searching, viewport
-  // is overridden — search is explicit intent, don't hide off-screen matches.
-  const exploreVisible = useMemo<ExploreCandidate[]>(() => {
-    if (!isExplore) return [];
-    const cs = exploreCandidates ?? [];
-    if (isSearching) return cs.slice(0, EXPLORE_TOP_N);
-    if (!visibleRegion) return cs.slice(0, EXPLORE_TOP_N);
-    const { latitude, longitude, latitudeDelta, longitudeDelta } = visibleRegion;
-    const minLat = latitude - latitudeDelta / 2;
-    const maxLat = latitude + latitudeDelta / 2;
-    const minLng = longitude - longitudeDelta / 2;
-    const maxLng = longitude + longitudeDelta / 2;
-    return cs
-      .filter((c) => c.latitude >= minLat && c.latitude <= maxLat && c.longitude >= minLng && c.longitude <= maxLng)
-      .slice(0, EXPLORE_TOP_N);
-  }, [isExplore, isSearching, exploreCandidates, visibleRegion]);
-
-  // Zoom-to-fit when a search resolves: compute the bounding box from the
-  // candidate list (not exploreVisible — that memo re-fires on viewport
-  // change, which would otherwise loop against animateToRegion). Skip on
-  // empty results so we keep the map put.
-  useEffect(() => {
-    if (!isSearching) return;
-    const list = (exploreCandidates ?? []).slice(0, EXPLORE_TOP_N);
-    if (list.length === 0) return;
-    let minLat = list[0].latitude;
-    let maxLat = list[0].latitude;
-    let minLng = list[0].longitude;
-    let maxLng = list[0].longitude;
-    for (const c of list) {
-      if (c.latitude < minLat) minLat = c.latitude;
-      if (c.latitude > maxLat) maxLat = c.latitude;
-      if (c.longitude < minLng) minLng = c.longitude;
-      if (c.longitude > maxLng) maxLng = c.longitude;
-    }
-    const latSpan = Math.max(maxLat - minLat, 0.01);
-    const lngSpan = Math.max(maxLng - minLng, 0.01);
-    setFocusRegion({
-      latitude: (minLat + maxLat) / 2,
-      longitude: (minLng + maxLng) / 2,
-      latitudeDelta: latSpan * 1.4,
-      longitudeDelta: lngSpan * 1.4,
-    });
-  }, [isSearching, exploreCandidates]);
 
   if (!feed) {
     return (
@@ -202,51 +168,80 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
     );
   }
 
-  const events = isExplore ? [] : weekEvents;
-  const myOwnEvents = isExplore ? exploreVisible : weekMyOwn;
-  const effectivePinMode: PinMode = isExplore ? 'category' : pinMode;
-  const interestsMap = isExplore ? {} : feed.userInterestsByEventId;
-
-  const showEmptyFriendsOverlay = !isExplore && feed.friendCount === 0;
-
   return (
     <View className="flex-1 bg-[#080D16]">
       <EventPinMap
-        events={events}
-        myOwnEvents={myOwnEvents}
-        mode={effectivePinMode}
-        userInterestsByEventId={interestsMap}
+        events={weekEvents}
+        myOwnEvents={weekMyOwn}
+        mode={pinMode}
+        userInterestsByEventId={feed.userInterestsByEventId}
         categoryFilter={categoryFilter}
         onLongPress={onMapLongPress}
-        onRegionChangeComplete={isExplore ? handleRegionChangeComplete : undefined}
         focusRegion={focusRegion}
       />
 
       <View
         style={{ position: 'absolute', left: 12, right: 12, top: topChromeOffset }}
-        className="flex-row items-center justify-between">
-        <AtlasModeToggle value={atlasMode} onChange={setAtlasMode} />
-        {isExplore ? (
-          <ExploreSearchBar onChange={setExploreSearch} />
-        ) : (
-          <PinModeToggle value={pinMode} onChange={setPinMode} />
-        )}
+        className="flex-row items-center justify-end">
+        <PinModeToggle value={pinMode} onChange={setPinMode} />
       </View>
 
-      {showEmptyFriendsOverlay ? (
+      <Modal
+        transparent
+        animationType="fade"
+        visible={welcomeVisible === true}
+        onRequestClose={dismissWelcome}>
         <View
-          pointerEvents="none"
-          style={{ position: 'absolute', left: 0, right: 0, top: '35%' }}
-          className="items-center gap-2 px-8">
-          <Text className="text-2xl">👥</Text>
-          <Text className="text-center text-sm font-medium text-[#F2F2F5]">
-            Add friends to see where your crew is going
-          </Text>
-          <Text className="text-center text-xs text-[#52525C]">
-            Or tap Explore above to browse events nearby.
-          </Text>
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 24,
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+          }}>
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 360,
+              backgroundColor: '#0F1523',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 255, 255, 0.1)',
+              borderRadius: 24,
+              padding: 24,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.4,
+              shadowRadius: 24,
+            }}>
+            <View className="items-center gap-3">
+              <Image
+                source={require('@/assets/images/icon.png')}
+                style={{ width: 72, height: 72, borderRadius: 16 }}
+              />
+              <Text className="text-2xl font-bold text-[#F2F2F5]">Our Atlas</Text>
+              <Text className="text-center text-sm text-[#8E8E98]">
+                Together in the City
+              </Text>
+            </View>
+
+            <Text className="mt-6 text-center text-base leading-relaxed text-[#F2F2F5]">
+              Add friends or discover new events to get started!
+            </Text>
+
+            <View className="mt-5 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5">
+              <Text className="text-[11px] leading-relaxed text-[#8E8E98]">
+                💡 Add friends from <Text className="text-[#F2F2F5]">Profile → Friends</Text> to see their events on the map.
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={dismissWelcome}
+              className="mt-5 rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80">
+              <Text className="text-center text-base font-semibold text-white">Got it</Text>
+            </Pressable>
+          </View>
         </View>
-      ) : null}
+      </Modal>
 
       {/* Category quick filter — sits below the pin-mode toggle. Horizontal
           scroll so all 15 categories are reachable without a modal. */}
@@ -255,46 +250,16 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
       </View>
 
       <View
-        pointerEvents={isSearching ? 'none' : 'auto'}
         style={{
           position: 'absolute',
           left: 12,
           right: 12,
           bottom: bottomChromeOffset,
-          opacity: isSearching ? 0.4 : 1,
         }}
         className="rounded-xl border border-white/10 bg-[#0F1523]/90 px-3 py-2">
         <TimeSlider value={selectedWeek} onChange={setSelectedWeek} totalWeeks={TOTAL_WEEKS} />
-        {isSearching ? (
-          <Text className="mt-1 text-center text-[10px] font-medium uppercase tracking-wider text-[#8E8E98]">
-            Searching next 6 months
-          </Text>
-        ) : null}
       </View>
 
-      {onCreateEvent ? (
-        <Pressable
-          onPress={onCreateEvent}
-          hitSlop={8}
-          style={{
-            position: 'absolute',
-            right: 16,
-            bottom: bottomChromeOffset + 60,
-            width: 56,
-            height: 56,
-            borderRadius: 28,
-            backgroundColor: '#3B7DD8',
-            alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: 0.35,
-            shadowRadius: 6,
-            elevation: 6,
-          }}>
-          <Plus size={26} color="#fff" strokeWidth={2.5} />
-        </Pressable>
-      ) : null}
     </View>
   );
 }

@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import FriendRow from './friend-row';
 
+import { useEventSheet } from '@/components/events/event-sheet-context';
 import { supabase } from '@/lib/supabase';
 
 export type PendingRequest = {
@@ -21,6 +22,8 @@ type Props = {
 };
 
 export default function PendingRequests({ myUserId, requests, onChange }: Props) {
+  const { bumpRefresh } = useEventSheet();
+
   if (requests.length === 0) return null;
 
   async function accept(id: string) {
@@ -30,6 +33,9 @@ export default function PendingRequests({ myUserId, requests, onChange }: Props)
       .eq('id', id)
       .eq('addressee_id', myUserId);
     onChange();
+    // Bump so the Atlas map's friend feed refetches — otherwise the newly
+    // accepted friend's RSVPs don't appear on the map until app relaunch.
+    bumpRefresh();
   }
 
   async function decline(id: string) {
@@ -39,6 +45,7 @@ export default function PendingRequests({ myUserId, requests, onChange }: Props)
       .eq('id', id)
       .eq('addressee_id', myUserId);
     onChange();
+    bumpRefresh();
   }
 
   return (

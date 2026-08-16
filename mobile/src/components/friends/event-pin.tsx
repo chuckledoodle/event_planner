@@ -8,6 +8,7 @@ import { Bookmark, Check } from 'lucide-react-native';
 import { Image, Text, View } from 'react-native';
 
 import { getCategoryMeta, type EventCategory } from '@/lib/event-categories';
+import { STATUS_COLORS } from '@/lib/status-colors';
 
 export type PinFriend = {
   id: string;
@@ -26,7 +27,7 @@ const AVATAR_OVERLAP = 12;
 
 function RsvpBadge({ status }: { status: UserInterest }) {
   if (!status) return null;
-  const bg = status === 'going' ? '#10B981' : '#3B7DD8';
+  const bg = status === 'going' ? STATUS_COLORS.going : STATUS_COLORS.interested;
   return (
     <View
       style={{
@@ -128,7 +129,7 @@ export function FriendPin({
 
   if (friends.length === 1) {
     const f = friends[0];
-    const ring = f.status === 'going' ? '#10B981' : '#3B7DD8';
+    const ring = f.status === 'going' ? STATUS_COLORS.going : STATUS_COLORS.interested;
     return (
       <View style={{ padding: 2 }}>
         <View style={{ borderRadius: SINGLE_SIZE, borderWidth: 2, borderColor: highlightRing, padding: 0 }}>
@@ -146,7 +147,7 @@ export function FriendPin({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: AVATAR_SIZE + 4, width: width + 4, paddingHorizontal: 2 }}>
       {visible.map((f, i) => {
-        const ring = f.status === 'going' ? '#10B981' : '#3B7DD8';
+        const ring = f.status === 'going' ? STATUS_COLORS.going : STATUS_COLORS.interested;
         return (
           <View
             key={f.id}

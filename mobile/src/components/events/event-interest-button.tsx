@@ -24,6 +24,9 @@ type Props = {
   onChange?: () => void | Promise<void>;
   disabled?: boolean;
   variant?: 'default' | 'icons';
+  // Only relevant for variant='icons'. When true, buttons flow horizontally
+  // instead of stacking. Useful for compact card layouts.
+  horizontal?: boolean;
 };
 
 export default function EventInterestButton({
@@ -33,6 +36,7 @@ export default function EventInterestButton({
   onChange,
   disabled,
   variant = 'default',
+  horizontal = false,
 }: Props) {
   // Local override lets the UI reflect the target state before the DB write
   // resolves. Cleared once upstream data has caught up.
@@ -67,10 +71,11 @@ export default function EventInterestButton({
   }
 
   if (variant === 'icons') {
-    // Two stacked 36px circular buttons — no text. For card slots where a
-    // full labeled button would be squeezed into a "long and thin" strip.
+    // Two 36px circular buttons — no text. For card slots where a full
+    // labeled button would be squeezed into a "long and thin" strip.
+    // horizontal=true lays them side-by-side; default is stacked.
     return (
-      <View className="gap-1.5">
+      <View className={horizontal ? 'flex-row gap-1.5' : 'gap-1.5'}>
         <Pressable
           onPress={() => toggle('interested')}
           disabled={disabled}

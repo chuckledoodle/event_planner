@@ -2,7 +2,7 @@
   "expo": {
     "name": "Our Atlas",
     "slug": "atlas",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "atlas",
@@ -11,11 +11,10 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/4447b8b6-d602-47bb-9521-872ff7df5bef",
+      "url": "https://u.expo.dev/72d5699a-0e9e-4f8b-a5b6-f14815ac29ad",
       "fallbackToCacheTimeout": 0
     },
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.chuckgerard.atlas",
       "associatedDomains": [
         "applinks:event-planner-plum-chi.vercel.app"
@@ -73,6 +72,14 @@
             "NSPrivacyCollectedDataTypeTracking": false,
             "NSPrivacyCollectedDataTypePurposes": [
               "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
             ]
           }
         ],
@@ -139,9 +146,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#080D16",
+          "image": "./assets/images/icon.png",
+          "resizeMode": "contain",
+          "imageWidth": 400
         }
       ],
       "expo-localization",
@@ -153,7 +161,14 @@
           "photosPermission": "Our Atlas needs access to your photos so you can pick a profile picture."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#3B7DD8"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -162,9 +177,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "4447b8b6-d602-47bb-9521-872ff7df5bef"
+        "projectId": "72d5699a-0e9e-4f8b-a5b6-f14815ac29ad"
       }
     },
-    "owner": "chuckledoodle"
+    "owner": "chuckledoodles-team"
   }
 }

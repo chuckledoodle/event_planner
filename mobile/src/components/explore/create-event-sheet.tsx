@@ -241,12 +241,15 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
   return (
     <BottomSheetModal
       ref={ref}
-      snapPoints={['92%']}
+      snapPoints={['70%', '92%']}
       backgroundStyle={{ backgroundColor: '#0F1523' }}
       handleIndicatorStyle={{ backgroundColor: '#52525C' }}
       enablePanDownToClose
       onDismiss={reset}
-      keyboardBehavior="interactive"
+      // extend (not interactive): sheet top stays put, internal area grows
+      // upward to meet the keyboard. Leaves the map visible above the sheet
+      // and removes the gap between form content and keyboard top.
+      keyboardBehavior="extend"
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustResize"
       backdropComponent={(props) => (

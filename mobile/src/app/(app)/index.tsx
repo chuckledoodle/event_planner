@@ -1,13 +1,13 @@
 // Home = Friends activity map. Edge-to-edge (extends behind status bar,
 // Google Maps style). Long-pressing the map drops a pin and opens the
 // create-event sheet with the exact coords + auto-resolved neighborhood.
+// The create-event sheet itself is mounted globally in SheetsProvider so
+// the center "+" tab in the bottom nav can open it from any screen.
 // Friends management lives in the Profile tab.
 
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import CreateEventSheet, { LocationHint } from '@/components/explore/create-event-sheet';
+import { useCreateEventSheet } from '@/components/explore/create-event-sheet-context';
 import FriendsActivityView from '@/components/friends/friends-activity-view';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -15,8 +15,7 @@ import { supabase } from '@/lib/supabase';
 export default function FriendsScreen() {
   const { session } = useSession();
   const myUserId = session?.user.id;
-  const createSheetRef = useRef<BottomSheetModal>(null);
-  const [hint, setHint] = useState<LocationHint | null>(null);
+  const { openCreate } = useCreateEventSheet();
 
   async function handleMapLongPress(coord: { latitude: number; longitude: number }) {
     // Reverse-geocode via the geocode Edge Function's short-circuit path:
@@ -27,23 +26,14 @@ export default function FriendsScreen() {
     const nb = !error && data && typeof (data as { neighborhood?: unknown }).neighborhood === 'string'
       ? (data as { neighborhood: string }).neighborhood
       : null;
-    setHint({ latitude: coord.latitude, longitude: coord.longitude, neighborhood: nb });
-    createSheetRef.current?.present();
+    openCreate({ latitude: coord.latitude, longitude: coord.longitude, neighborhood: nb });
   }
 
   if (!myUserId) return null;
 
   return (
     <View className="flex-1 bg-[#080D16]">
-      <FriendsActivityView
-        myUserId={myUserId}
-        onCreateEvent={() => {
-          setHint(null);
-          createSheetRef.current?.present();
-        }}
-        onMapLongPress={handleMapLongPress}
-      />
-      <CreateEventSheet ref={createSheetRef} userId={myUserId} hint={hint} />
+      <FriendsActivityView myUserId={myUserId} onMapLongPress={handleMapLongPress} />
     </View>
   );
 }

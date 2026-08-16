@@ -12,6 +12,7 @@ export type Profile = {
   bio: string | null
   profile_photo_url: string | null
   is_bridge: boolean
+  is_discoverable: boolean
 }
 
 type AuthContextValue = {
@@ -43,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchProfile = useCallback(async (userId: string) => {
     const { data } = await supabase
       .from('users')
-      .select('name, bio, profile_photo_url, is_bridge')
+      .select('name, bio, profile_photo_url, is_bridge, is_discoverable')
       .eq('id', userId)
       .single()
     setProfile((data as Profile | null) ?? null)

@@ -10,7 +10,7 @@
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { X } from 'lucide-react-native';
+import { Flag, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react-native';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -23,6 +23,7 @@ import { useFriendSheet } from '@/components/friends/friend-sheet-context';
 import type { PinFriend } from '@/components/friends/event-pin';
 import { useSession } from '@/lib/auth';
 import { eventVenueLabel } from '@/lib/event-location';
+import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
 
 type EventCore = {
@@ -245,7 +246,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
 
     // Fetch other instances of this same recurring event (same title + venue).
     // Runs in the background so the primary shows fast; siblings just make the
-    // 'Also on' chip strip appear when they land.
+    // 'Also on' chip strip appear when they land. Future dates only — past
+    // instances shouldn't leak into the chip strip.
     if (eventRaw) {
       const evt = eventRaw as unknown as EventCore;
       let q = supabase
@@ -253,6 +255,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
         .select('id, date')
         .eq('title', evt.title)
         .neq('id', evt.id)
+        .gte('date', new Date().toISOString())
         .order('date', { ascending: true });
       q = evt.venue_name ? q.eq('venue_name', evt.venue_name) : q.is('venue_name', null);
       void q.then(({ data }) => {
@@ -368,8 +371,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               ) : null
             ) : (
               <View className="gap-5">
-                <AttendeeSection label="Going" color="#22c55e" attendees={going} onOpenFriend={openFriend} />
-                <AttendeeSection label="Interested" color="#3b82f6" attendees={interested} onOpenFriend={openFriend} />
+                <AttendeeSection label="Going" color={STATUS_COLORS.going} attendees={going} onOpenFriend={openFriend} />
+                <AttendeeSection label="Interested" color={STATUS_COLORS.interested} attendees={interested} onOpenFriend={openFriend} />
               </View>
             )}
 
@@ -437,6 +440,19 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                 </Pressable>
               </View>
             ) : null}
+
+            <Pressable
+              onPress={() => {
+                const subject = `Report event: ${core.title}`;
+                const body = `Event ID: ${core.id}\n\nPlease describe the issue:\n`;
+                Linking.openURL(
+                  `mailto:cngerard1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+                );
+              }}
+              className="mt-2 flex-row items-center justify-center gap-1.5 py-2 active:opacity-60">
+              <Flag size={12} color="#52525C" />
+              <Text className="text-xs text-[#52525C]">Report this event</Text>
+            </Pressable>
           </View>
         ) : null}
       </BottomSheetScrollView>

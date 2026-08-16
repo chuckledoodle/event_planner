@@ -28,6 +28,9 @@ export default function SettingsPanel() {
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [isBridge, setIsBridge] = useState(true);
+  const [isDiscoverable, setIsDiscoverable] = useState(true);
+  // Which toggle's helper text is currently expanded (only one at a time).
+  const [openHelp, setOpenHelp] = useState<'bridge' | 'discoverable' | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
@@ -39,11 +42,15 @@ export default function SettingsPanel() {
     setName(profile.name);
     setBio(profile.bio ?? '');
     setIsBridge(profile.is_bridge);
+    setIsDiscoverable(profile.is_discoverable);
   }, [profile]);
 
   const dirty =
     profile !== null &&
-    (name !== profile.name || bio !== (profile.bio ?? '') || isBridge !== profile.is_bridge);
+    (name !== profile.name ||
+      bio !== (profile.bio ?? '') ||
+      isBridge !== profile.is_bridge ||
+      isDiscoverable !== profile.is_discoverable);
 
   async function handlePickAvatar() {
     setStatus(null);
@@ -125,7 +132,12 @@ export default function SettingsPanel() {
     setSaving(true);
     const { error } = await supabase
       .from('users')
-      .update({ name: trimmedName, bio: trimmedBio || null, is_bridge: isBridge })
+      .update({
+        name: trimmedName,
+        bio: trimmedBio || null,
+        is_bridge: isBridge,
+        is_discoverable: isDiscoverable,
+      })
       .eq('id', session.user.id);
     setSaving(false);
     if (error) return setStatus({ kind: 'error', msg: error.message });
@@ -192,16 +204,23 @@ export default function SettingsPanel() {
             className="mt-2 min-h-[80px] rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
           />
 
-          <View className="mt-5 flex-row items-center justify-between">
-            <View className="flex-1 pr-3">
-              <Text className="text-xs uppercase tracking-wider text-[#52525C]">
-                Show me to friends-of-friends
-              </Text>
-              <Text className="mt-1 text-xs text-[#8E8E98]">
-                When on, friends of your friends can see you and your events.
-              </Text>
-            </View>
-            <Switch value={isBridge} onValueChange={setIsBridge} />
+          <View className="mt-6 gap-4 border-t border-white/10 pt-5">
+            <PrivacyToggle
+              label="Be a bridge"
+              value={isBridge}
+              onValueChange={setIsBridge}
+              helpOpen={openHelp === 'bridge'}
+              onToggleHelp={() => setOpenHelp(openHelp === 'bridge' ? null : 'bridge')}
+              helpText="When on, your friends who don't know each other can discover each other through you (they'll see 'via your name' in their friend-of-friend list). You always appear as the connection — never hidden. Turn off to stop introducing people in your network to each other."
+            />
+            <PrivacyToggle
+              label="Discoverable to friends-of-friends"
+              value={isDiscoverable}
+              onValueChange={setIsDiscoverable}
+              helpOpen={openHelp === 'discoverable'}
+              onToggleHelp={() => setOpenHelp(openHelp === 'discoverable' ? null : 'discoverable')}
+              helpText="When on, people who share a mutual friend with you can see you and your events in their friend-of-friend list. Turn off to be visible only to your direct friends."
+            />
           </View>
         </View>
 
@@ -223,6 +242,10 @@ export default function SettingsPanel() {
             : <Text className="text-base font-semibold text-white">Save</Text>}
         </Pressable>
 
+        <NotificationPreferencesSection />
+
+        <BlockedUsersSection />
+
         <View className="mt-10 border-t border-white/10 pt-6">
           <Pressable
             onPress={() => supabase.auth.signOut()}
@@ -240,5 +263,176 @@ export default function SettingsPanel() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+type NotificationType = 'share' | 'friend_request' | 'rsvp';
+const NOTIFICATION_ROWS: { type: NotificationType; label: string }[] = [
+  { type: 'share', label: 'Someone shares an event with me' },
+  { type: 'friend_request', label: 'New friend request' },
+  { type: 'rsvp', label: 'Someone RSVPs to my event' },
+];
+
+// Per-type push notification toggles. Absence of a row in
+// notification_preferences means enabled (default = on). Save happens
+// on toggle — no Save button, optimistic UI.
+function NotificationPreferencesSection() {
+  const { session } = useSession();
+  const [prefs, setPrefs] = useState<Record<NotificationType, boolean> | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('notification_preferences')
+        .select('notification_type, enabled')
+        .eq('user_id', session.user.id);
+      if (cancelled) return;
+      const map: Record<NotificationType, boolean> = {
+        share: true,
+        friend_request: true,
+        rsvp: true,
+      };
+      type Row = { notification_type: NotificationType; enabled: boolean };
+      for (const row of (data ?? []) as Row[]) map[row.notification_type] = row.enabled;
+      setPrefs(map);
+    })();
+    return () => { cancelled = true; };
+  }, [session]);
+
+  async function toggle(type: NotificationType, next: boolean) {
+    if (!session || !prefs) return;
+    const prev = prefs[type];
+    setPrefs({ ...prefs, [type]: next });
+    const { error } = await supabase
+      .from('notification_preferences')
+      .upsert(
+        { user_id: session.user.id, notification_type: type, enabled: next, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id,notification_type' },
+      );
+    if (error) setPrefs({ ...prefs, [type]: prev });
+  }
+
+  if (!prefs) return null;
+
+  return (
+    <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+      <Text className="text-xs uppercase tracking-wider text-[#52525C]">Notifications</Text>
+      <View className="mt-3 gap-3">
+        {NOTIFICATION_ROWS.map((row) => (
+          <View key={row.type} className="flex-row items-center justify-between">
+            <Text className="flex-1 pr-3 text-sm text-[#F2F2F5]">{row.label}</Text>
+            <Switch value={prefs[row.type]} onValueChange={(v) => toggle(row.type, v)} />
+          </View>
+        ))}
+      </View>
+      <Text className="mt-3 text-[11px] leading-relaxed text-[#52525C]">
+        Turn off notifications system-wide from iOS Settings → Our Atlas.
+      </Text>
+    </View>
+  );
+}
+
+// Renders the list of users I've blocked. Empty state hidden. Unblock is
+// a delete on user_blocks (RLS scopes to blocker only).
+function BlockedUsersSection() {
+  const { session } = useSession();
+  const [blocked, setBlocked] = useState<{ id: string; name: string }[] | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('user_blocks')
+        .select('blocked_id, users!user_blocks_blocked_id_fkey(id, name)')
+        .eq('blocker_id', session.user.id);
+      if (cancelled) return;
+      type Row = { blocked_id: string; users: { id: string; name: string } | null };
+      const rows = ((data ?? []) as unknown as Row[])
+        .filter((r) => r.users !== null)
+        .map((r) => ({ id: r.users!.id, name: r.users!.name }));
+      setBlocked(rows);
+    })();
+    return () => { cancelled = true; };
+  }, [session]);
+
+  async function unblock(userId: string) {
+    if (!session) return;
+    const { error } = await supabase
+      .from('user_blocks')
+      .delete()
+      .eq('blocker_id', session.user.id)
+      .eq('blocked_id', userId);
+    if (error) return;
+    setBlocked((prev) => (prev ?? []).filter((u) => u.id !== userId));
+  }
+
+  if (!blocked || blocked.length === 0) return null;
+
+  return (
+    <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+      <Text className="text-xs uppercase tracking-wider text-[#52525C]">
+        Blocked users ({blocked.length})
+      </Text>
+      <View className="mt-3 gap-2">
+        {blocked.map((u) => (
+          <View
+            key={u.id}
+            className="flex-row items-center justify-between rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5">
+            <Text className="text-sm text-[#F2F2F5]">{u.name}</Text>
+            <Pressable
+              onPress={() =>
+                Alert.alert('Unblock?', `${u.name} will be able to see you and your events again.`, [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Unblock', onPress: () => unblock(u.id) },
+                ])
+              }
+              className="rounded-lg border border-white/10 px-3 py-1.5 active:opacity-70">
+              <Text className="text-xs text-[#F2F2F5]">Unblock</Text>
+            </Pressable>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// Row with a labeled switch + an info button that expands helper text.
+// Only one expands at a time (parent tracks which one via openHelp).
+function PrivacyToggle({
+  label,
+  value,
+  onValueChange,
+  helpOpen,
+  onToggleHelp,
+  helpText,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  helpOpen: boolean;
+  onToggleHelp: () => void;
+  helpText: string;
+}) {
+  return (
+    <View>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-1 flex-row items-center gap-2 pr-3">
+          <Text className="text-sm font-medium text-[#F2F2F5]">{label}</Text>
+          <Pressable
+            onPress={onToggleHelp}
+            hitSlop={8}
+            className="h-4 w-4 items-center justify-center rounded-full border border-white/20">
+            <Text style={{ fontSize: 10, fontWeight: '700', color: '#8E8E98', lineHeight: 12 }}>i</Text>
+          </Pressable>
+        </View>
+        <Switch value={value} onValueChange={onValueChange} />
+      </View>
+      {helpOpen ? (
+        <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
+      ) : null}
+    </View>
   );
 }

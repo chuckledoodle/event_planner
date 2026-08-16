@@ -9,13 +9,21 @@ type Props = {
 };
 
 function weekLabel(weekIndex: number): string {
-  const start = new Date();
-  start.setDate(start.getDate() - start.getDay() + weekIndex * 7);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
+  // Week 0 starts at today (not Sunday) — Aug 9-15 for a Monday would be
+  // misleading since Aug 9 is in the past. Future weeks keep Sun-Sat framing.
+  const sundayOfWeek = new Date();
+  sundayOfWeek.setDate(sundayOfWeek.getDate() - sundayOfWeek.getDay() + weekIndex * 7);
+  sundayOfWeek.setHours(0, 0, 0, 0);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const start = weekIndex === 0 && today > sundayOfWeek ? today : sundayOfWeek;
+  const end = new Date(sundayOfWeek);
   end.setDate(end.getDate() + 6);
+
   const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `${fmt(start)} – ${fmt(end)}`;
+  return start.getTime() === end.getTime() ? fmt(start) : `${fmt(start)} – ${fmt(end)}`;
 }
 
 export default function TimeSlider({ value, onChange, totalWeeks = 9 }: Props) {

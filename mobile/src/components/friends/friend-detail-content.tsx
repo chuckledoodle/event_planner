@@ -8,13 +8,14 @@
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { X } from 'lucide-react-native';
+import { Ban, Flag, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import ChartContent, { loadChart, type ChartData } from '@/components/profile/chart-view';
 import { useSession } from '@/lib/auth';
+import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
 
 type Profile = {
@@ -91,7 +92,7 @@ type Props = {
 
 export default function FriendDetailContent({ friendId, onClose, onOpenFriend }: Props) {
   const { session } = useSession();
-  const { openEvent } = useEventSheet();
+  const { openEvent, bumpRefresh } = useEventSheet();
   const myId = session?.user.id;
 
   const [loading, setLoading] = useState(true);
@@ -189,6 +190,19 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
     if (!error) setRequestStatus('sent');
   }
 
+  async function handleBlock() {
+    if (!myId || !profile) return;
+    const { error } = await supabase
+      .from('user_blocks')
+      .insert({ blocker_id: myId, blocked_id: profile.id });
+    if (error) return;
+    // Any existing friendship stays in the DB but the pair is now excluded
+    // from each other's friend-graph queries (updated RPCs). Bumping refresh
+    // makes map + feeds re-fetch and drop this user from view.
+    bumpRefresh();
+    onClose();
+  }
+
   async function acceptRequest(friendshipId: string) {
     if (!myId) return;
     setSending(true);
@@ -199,6 +213,9 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
       .eq('addressee_id', myId);
     setSending(false);
     await load();
+    // Bump so the Atlas map's friend feed refetches with the new friend's
+    // RSVPs. Without this, the map stays stale until app relaunch.
+    bumpRefresh();
   }
 
   const isMe = myId === friendId;
@@ -268,7 +285,7 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                       {going.length > 0 ? (
                         <View className="gap-3">
                           <View className="flex-row items-center gap-2">
-                            <View style={{ backgroundColor: '#22c55e', width: 8, height: 8, borderRadius: 4 }} />
+                            <View style={{ backgroundColor: STATUS_COLORS.going, width: 8, height: 8, borderRadius: 4 }} />
                             <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
                               Going ({going.length})
                             </Text>
@@ -281,7 +298,7 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                       {interested.length > 0 ? (
                         <View className="gap-3">
                           <View className="flex-row items-center gap-2">
-                            <View style={{ backgroundColor: '#3B7DD8', width: 8, height: 8, borderRadius: 4 }} />
+                            <View style={{ backgroundColor: STATUS_COLORS.interested, width: 8, height: 8, borderRadius: 4 }} />
                             <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
                               Interested ({interested.length})
                             </Text>
@@ -356,6 +373,38 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                 )}
               </>
             )}
+
+            {!isMe ? (
+              <View className="mt-4 flex-row items-center justify-between border-t border-white/8 pt-3">
+                <Pressable
+                  onPress={() => {
+                    const subject = `Report user: ${profile.name}`;
+                    const body = `User ID: ${profile.id}\n\nPlease describe the issue:\n`;
+                    Linking.openURL(
+                      `mailto:cngerard1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+                    );
+                  }}
+                  className="flex-row items-center gap-1.5 py-2 active:opacity-60">
+                  <Flag size={12} color="#52525C" />
+                  <Text className="text-xs text-[#52525C]">Report</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    Alert.alert(
+                      `Block ${profile.name}?`,
+                      "You won't see each other's profiles, events, or activity anymore. You can unblock later from Settings.",
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Block', style: 'destructive', onPress: handleBlock },
+                      ],
+                    )
+                  }
+                  className="flex-row items-center gap-1.5 py-2 active:opacity-60">
+                  <Ban size={12} color="#8E8E98" />
+                  <Text className="text-xs text-[#8E8E98]">Block user</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         )}
       </BottomSheetScrollView>

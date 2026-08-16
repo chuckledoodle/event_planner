@@ -9,8 +9,15 @@ import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
+import { useEventSheet } from '@/components/events/event-sheet-context';
 import { SheetsProvider } from '@/components/sheets-provider';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
+import {
+  addNotificationTapListener,
+  registerPushToken,
+  setBadgeCount,
+} from '@/lib/push-notifications';
+import { useUnreadShareCount } from '@/lib/shared-events';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -97,12 +104,51 @@ function AuthGate() {
     if (!complete && !onOnboarding) {
       router.replace('/(auth)/onboarding');
     } else if (complete && inAuthGroup) {
+      // Always default to Atlas after login regardless of friend count. The
+      // welcome modal on Atlas is what teaches new users about the feature set.
       router.replace('/(app)');
     }
   }, [session, profile, loading, segments, router]);
 
   if (loading) return <View className="flex-1 bg-[#080D16]" />;
-  return <Slot />;
+  return (
+    <>
+      <PushBridge />
+      <Slot />
+    </>
+  );
+}
+
+// Ties push notifications to the app: registers the device's push token
+// on sign-in, listens for taps (deep-linking to the right event / screen),
+// and keeps the iOS app-icon badge synced with the unread share count.
+function PushBridge() {
+  const { session, profile } = useSession();
+  const { openEvent } = useEventSheet();
+  const unread = useUnreadShareCount();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!session || !profile) return;
+    registerPushToken(session.user.id);
+  }, [session, profile]);
+
+  useEffect(() => {
+    return addNotificationTapListener((data) => {
+      const type = data.type as string | undefined;
+      if ((type === 'share' || type === 'rsvp') && typeof data.eventId === 'string') {
+        openEvent(data.eventId);
+      } else if (type === 'friend_request') {
+        router.push('/(app)/profile');
+      }
+    });
+  }, [openEvent, router]);
+
+  useEffect(() => {
+    setBadgeCount(unread);
+  }, [unread]);
+
+  return null;
 }
 
 function AppTree() {

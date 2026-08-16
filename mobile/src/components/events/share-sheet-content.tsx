@@ -1,15 +1,17 @@
 // Share sheet body. Two ways to share:
-//   1) Friends row (tap avatar → mark 'Sent ✓' locally). Real push notification
-//      wiring is a separate task — this matches web's stub behavior for now.
+//   1) Friend picker with search + multi-select + explicit "Share" button.
+//      On submit, batch-inserts rows into event_shares. Recipients don't get
+//      notified yet (follow-up when push infrastructure lands); this stores
+//      the intent so we have data to notify on later.
 //   2) 'More sharing options' → iOS native Share sheet with the universal
 //      link URL (opens iMessage, WhatsApp, mail, etc.). Recipient tapping
 //      the link lands on the web event detail page or opens Our Atlas if
 //      installed (universal-link setup from Phase 2).
 
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { Share2, X } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { Check, Search, Share2, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
 import type { ShareTarget } from './share-sheet-context';
@@ -31,35 +33,17 @@ type FriendshipRow = {
   addressee: Friend | null;
 };
 
-function Avatar({ friend, sent }: { friend: Friend; sent: boolean }) {
-  return (
-    <View className="items-center gap-1.5" style={{ width: 72 }}>
-      <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#080D16]">
-        {friend.profile_photo_url ? (
-          <Image source={{ uri: friend.profile_photo_url }} style={{ width: 56, height: 56 }} contentFit="cover" />
-        ) : (
-          <Text className="text-xl font-semibold text-[#8E8E98]">{friend.name.charAt(0).toUpperCase()}</Text>
-        )}
-        {sent ? (
-          <View className="absolute inset-0 items-center justify-center bg-emerald-600/85">
-            <Text className="text-lg font-bold text-white">✓</Text>
-          </View>
-        ) : null}
-      </View>
-      <Text numberOfLines={1} className="text-[11px] text-[#F2F2F5]" style={{ width: 68 }}>
-        {friend.name.split(' ')[0]}
-      </Text>
-    </View>
-  );
-}
+type SendState = 'idle' | 'sending' | 'sent';
 
 export default function ShareSheetContent({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
   const { session } = useSession();
   const userId = session?.user.id;
 
   const [friends, setFriends] = useState<Friend[] | null>(null);
-  const [sent, setSent] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState('');
+  const [state, setState] = useState<SendState>('idle');
+  const [nativeBusy, setNativeBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -68,32 +52,63 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
       .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
       .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
       .eq('status', 'accepted');
-    setFriends(
-      ((data as unknown as FriendshipRow[]) ?? [])
-        .map((f) => (f.requester_id === userId ? f.addressee : f.requester))
-        .filter((f): f is Friend => f !== null)
-    );
+    const list = ((data as unknown as FriendshipRow[]) ?? [])
+      .map((f) => (f.requester_id === userId ? f.addressee : f.requester))
+      .filter((f): f is Friend => f !== null)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    setFriends(list);
   }, [userId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  function handleFriendTap(friendId: string) {
-    // TODO: real push notification once expo-notifications infra is in place.
-    // For now, matches web's stub behavior: local 'Sent ✓' marker only.
-    setSent((s) => new Set(s).add(friendId));
+  const filtered = useMemo(() => {
+    if (!friends) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return friends;
+    return friends.filter((f) => f.name.toLowerCase().includes(q));
+  }, [friends, query]);
+
+  function toggle(id: string) {
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleShare() {
+    if (!userId || selected.size === 0) return;
+    setState('sending');
+    const rows = Array.from(selected).map((recipientId) => ({
+      sender_id: userId,
+      recipient_id: recipientId,
+      event_id: target.eventId,
+    }));
+    // upsert with ignoreDuplicates so re-sharing the same event with the same
+    // friend is a no-op (unique constraint on sender+recipient+event).
+    const { error } = await supabase
+      .from('event_shares')
+      .upsert(rows, { onConflict: 'sender_id,recipient_id,event_id', ignoreDuplicates: true });
+    if (error) {
+      setState('idle');
+      return;
+    }
+    setState('sent');
+    setTimeout(onClose, 1200);
   }
 
   async function handleNativeShare() {
-    setBusy(true);
+    setNativeBusy(true);
     const url = `${EVENT_URL_BASE}/${target.eventId}`;
     try {
       await Share.share({ message: `Check out ${target.title} on Our Atlas: ${url}`, url });
     } catch {
       // Sharing cancelled by user — swallow.
     }
-    setBusy(false);
+    setNativeBusy(false);
   }
 
   return (
@@ -106,7 +121,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
         <X size={16} color="#F2F2F5" />
       </Pressable>
 
-      <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
+      <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         <View className="pr-10">
           <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Share</Text>
           <Text numberOfLines={2} className="mt-1 text-lg font-semibold text-[#F2F2F5]">
@@ -114,36 +129,81 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
           </Text>
         </View>
 
-        <View className="mt-6">
-          <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-            Send to a friend
-          </Text>
+        <View className="mt-5 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
+          <Search size={14} color="#8E8E98" />
+          <BottomSheetTextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search friends"
+            placeholderTextColor="#52525C"
+            autoCapitalize="none"
+            autoCorrect={false}
+            className="flex-1 py-3 text-sm text-[#F2F2F5]"
+          />
+          {query.length > 0 ? (
+            <Pressable onPress={() => setQuery('')} hitSlop={8}>
+              <X size={14} color="#8E8E98" />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View className="mt-4">
           {friends === null ? (
-            <View className="py-4">
+            <View className="py-6">
               <ActivityIndicator color="#8E8E98" />
             </View>
           ) : friends.length === 0 ? (
-            <Text className="py-2 text-sm text-[#52525C]">No friends yet.</Text>
+            <Text className="py-4 text-center text-sm text-[#52525C]">
+              You don&apos;t have any friends yet. Add some from your Profile.
+            </Text>
+          ) : filtered.length === 0 ? (
+            <Text className="py-4 text-center text-sm text-[#52525C]">
+              No friends match &quot;{query}&quot;.
+            </Text>
           ) : (
-            <BottomSheetScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
-              {friends.map((f) => (
-                <Pressable key={f.id} onPress={() => handleFriendTap(f.id)}>
-                  <Avatar friend={f} sent={sent.has(f.id)} />
-                </Pressable>
+            <View className="gap-1.5">
+              {filtered.map((f) => (
+                <FriendRow
+                  key={f.id}
+                  friend={f}
+                  selected={selected.has(f.id)}
+                  onToggle={() => toggle(f.id)}
+                />
               ))}
-            </BottomSheetScrollView>
+            </View>
           )}
         </View>
+
+        <Pressable
+          onPress={handleShare}
+          disabled={selected.size === 0 || state !== 'idle'}
+          className={`mt-6 flex-row items-center justify-center gap-2 rounded-xl px-4 py-3 active:opacity-80 disabled:opacity-40 ${
+            state === 'sent' ? 'bg-emerald-600' : 'bg-[#3B7DD8]'
+          }`}>
+          {state === 'sending' ? (
+            <ActivityIndicator color="#fff" />
+          ) : state === 'sent' ? (
+            <>
+              <Check size={16} color="#fff" strokeWidth={3} />
+              <Text className="text-base font-semibold text-white">
+                Sent to {selected.size} {selected.size === 1 ? 'friend' : 'friends'}
+              </Text>
+            </>
+          ) : (
+            <Text className="text-base font-semibold text-white">
+              {selected.size === 0
+                ? 'Select friends to share'
+                : `Share with ${selected.size} ${selected.size === 1 ? 'friend' : 'friends'}`}
+            </Text>
+          )}
+        </Pressable>
 
         <View className="mt-8 border-t border-white/10 pt-6">
           <Pressable
             onPress={handleNativeShare}
-            disabled={busy}
+            disabled={nativeBusy}
             className="flex-row items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70 disabled:opacity-40">
-            {busy ? (
+            {nativeBusy ? (
               <ActivityIndicator color="#F2F2F5" />
             ) : (
               <>
@@ -158,5 +218,42 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
         </View>
       </BottomSheetScrollView>
     </>
+  );
+}
+
+function FriendRow({
+  friend,
+  selected,
+  onToggle,
+}: {
+  friend: Friend;
+  selected: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      className={`flex-row items-center gap-3 rounded-xl border px-3 py-2.5 active:opacity-80 ${
+        selected ? 'border-[#3B7DD8]/40 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16]'
+      }`}>
+      <View className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#080D16]">
+        {friend.profile_photo_url ? (
+          <Image source={{ uri: friend.profile_photo_url }} style={{ width: 40, height: 40 }} contentFit="cover" />
+        ) : (
+          <Text className="text-base font-semibold text-[#8E8E98]">
+            {friend.name.charAt(0).toUpperCase()}
+          </Text>
+        )}
+      </View>
+      <Text className="flex-1 text-sm font-medium text-[#F2F2F5]" numberOfLines={1}>
+        {friend.name}
+      </Text>
+      <View
+        className={`h-6 w-6 items-center justify-center rounded-full border ${
+          selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/20 bg-transparent'
+        }`}>
+        {selected ? <Check size={14} color="#fff" strokeWidth={3} /> : null}
+      </View>
+    </Pressable>
   );
 }

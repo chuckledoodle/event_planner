@@ -4,8 +4,9 @@
 // Grouping / ranking / RSVP-badging logic mirrors the web version so the UX
 // matches; pins are RN views embedded in Markers instead of Leaflet divIcons.
 
-import { useEffect, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import { BottomSheetBackdrop, BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, Region } from 'react-native-maps';
 
 import { CategoryPin, FriendPin, PinFriend } from './event-pin';
@@ -13,7 +14,7 @@ import { PinMode } from './pin-mode-toggle';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { useSession } from '@/lib/auth';
-import { classifyEvent, EventCategory } from '@/lib/event-categories';
+import { classifyEvent, EventCategory, getCategoryMeta } from '@/lib/event-categories';
 import type { FriendActivityEvent, OwnEvent } from '@/lib/friend-graph';
 
 type Props = {
@@ -60,6 +61,30 @@ const MAX_FOCUS_DELTA = 0.10;
 // than dead-center under it.
 const FOCUS_LAT_OFFSET_FRAC = 0.2;
 const FOCUS_ANIMATE_MS = 450;
+
+// If another pin's center is within this many screen pixels of the tapped
+// pin, we surface a picker instead of opening the tapped event directly.
+// Zoom-aware by construction: the check happens in screen space, so at high
+// zoom pins have to be genuinely on top of each other to trigger the picker.
+const OVERLAP_PX_THRESHOLD = 40;
+
+function pixelDistanceBetween(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+  region: Region,
+  w: number,
+  h: number,
+): number {
+  const dx = ((a.longitude - b.longitude) / region.longitudeDelta) * w;
+  const dy = ((b.latitude - a.latitude) / region.latitudeDelta) * h;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function formatPickerDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
+}
 
 // closeness desc → photo-having first → name asc. Same as web sortFriends.
 function sortFriends(a: PinFriend, b: PinFriend): number {
@@ -183,6 +208,40 @@ export default function EventPinMap({
   // Tracked via ref so pans/pinches don't rerender the marker list.
   const regionRef = useRef<Region>(NYC_REGION);
 
+  // Overlap picker state — surfaces when a tapped pin visually overlaps
+  // others so the user can disambiguate. Silent (no picker) when the tap
+  // is unambiguous.
+  const pickerRef = useRef<BottomSheetModal>(null);
+  const [overlapEvents, setOverlapEvents] = useState<Grouped[] | null>(null);
+  const windowSize = useMemo(() => Dimensions.get('window'), []);
+
+  const focusMapOnPin = useCallback((g: Grouped) => {
+    const { latitudeDelta, longitudeDelta } = regionRef.current;
+    const nextLatDelta = Math.min(latitudeDelta, MAX_FOCUS_DELTA);
+    const nextLngDelta = Math.min(longitudeDelta, MAX_FOCUS_DELTA);
+    mapRef.current?.animateToRegion(
+      {
+        latitude: g.latitude - nextLatDelta * FOCUS_LAT_OFFSET_FRAC,
+        longitude: g.longitude,
+        latitudeDelta: nextLatDelta,
+        longitudeDelta: nextLngDelta,
+      },
+      FOCUS_ANIMATE_MS,
+    );
+  }, []);
+
+  const openWithFocus = useCallback((g: Grouped) => {
+    focusMapOnPin(g);
+    openEvent(g.eventId, {
+      title: g.title,
+      date: g.date,
+      venueName: g.venueName,
+      externalUrl: g.externalUrl,
+      myInterest: userInterestsByEventId[g.eventId] ?? null,
+      friends: g.friends,
+    });
+  }, [focusMapOnPin, openEvent, userInterestsByEventId]);
+
   useEffect(() => {
     if (focusRegion) {
       mapRef.current?.animateToRegion(focusRegion, FOCUS_ANIMATE_MS);
@@ -226,29 +285,24 @@ export default function EventPinMap({
               key={g.eventId}
               coordinate={{ latitude: g.latitude, longitude: g.longitude }}
               onPress={() => {
-                // Preserve the user's current zoom when already close in; only
-                // apply a gentle zoom-in from wide views. Offset northward so
-                // the pin lands above the sheet, not beneath it.
-                const { latitudeDelta, longitudeDelta } = regionRef.current;
-                const nextLatDelta = Math.min(latitudeDelta, MAX_FOCUS_DELTA);
-                const nextLngDelta = Math.min(longitudeDelta, MAX_FOCUS_DELTA);
-                mapRef.current?.animateToRegion(
-                  {
-                    latitude: g.latitude - nextLatDelta * FOCUS_LAT_OFFSET_FRAC,
-                    longitude: g.longitude,
-                    latitudeDelta: nextLatDelta,
-                    longitudeDelta: nextLngDelta,
-                  },
-                  FOCUS_ANIMATE_MS
+                // Overlap detection in screen space: if any other pin sits
+                // within OVERLAP_PX_THRESHOLD of this one at the current zoom,
+                // show the picker so the user can disambiguate. Otherwise
+                // (the common case) open the event directly.
+                const region = regionRef.current;
+                const overlaps = grouped.filter(
+                  (other) =>
+                    other.eventId !== g.eventId &&
+                    pixelDistanceBetween(other, g, region, windowSize.width, windowSize.height) <
+                      OVERLAP_PX_THRESHOLD,
                 );
-                openEvent(g.eventId, {
-                  title: g.title,
-                  date: g.date,
-                  venueName: g.venueName,
-                  externalUrl: g.externalUrl,
-                  myInterest,
-                  friends: g.friends,
-                });
+                if (overlaps.length === 0) {
+                  openWithFocus(g);
+                  return;
+                }
+                focusMapOnPin(g);
+                setOverlapEvents([g, ...overlaps]);
+                pickerRef.current?.present();
               }}
               anchor={{ x: 0.5, y: 0.5 }}
               tracksViewChanges={false}>
@@ -261,6 +315,62 @@ export default function EventPinMap({
           );
         })}
       </MapView>
+
+      {/* Overlap picker — only surfaces when a tapped pin visually overlaps
+          others. Silent for the common case (no overlap). */}
+      <BottomSheetModal
+        ref={pickerRef}
+        snapPoints={['40%']}
+        enablePanDownToClose
+        onDismiss={() => setOverlapEvents(null)}
+        backgroundStyle={{ backgroundColor: '#0F1523' }}
+        handleIndicatorStyle={{ backgroundColor: '#52525C' }}
+        backdropComponent={(props) => (
+          <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.4} pressBehavior="close" />
+        )}>
+        <BottomSheetView style={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+          <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+            {overlapEvents?.length ?? 0} events here
+          </Text>
+          <View className="gap-2">
+            {overlapEvents?.map((g) => {
+              const meta = getCategoryMeta(g.category);
+              const CategoryIcon = meta.icon;
+              return (
+                <Pressable
+                  key={g.eventId}
+                  onPress={() => {
+                    pickerRef.current?.dismiss();
+                    // Delay so the picker finishes animating out before the
+                    // event sheet animates in — avoids a visual collision.
+                    setTimeout(() => openWithFocus(g), 300);
+                  }}
+                  className="flex-row items-center gap-3 rounded-xl border border-white/8 bg-[#080D16] px-4 py-3 active:bg-white/5">
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 14,
+                      backgroundColor: meta.color,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <CategoryIcon size={14} color="#fff" strokeWidth={2.5} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} className="text-sm font-semibold text-[#F2F2F5]">
+                      {g.title}
+                    </Text>
+                    <Text className="text-xs text-[#8E8E98]">
+                      {formatPickerDate(g.date)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </BottomSheetView>
+      </BottomSheetModal>
     </View>
   );
 }

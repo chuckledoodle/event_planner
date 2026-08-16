@@ -15,14 +15,19 @@ import EventDetailContent from '@/components/events/event-detail-content';
 import { EventSheetContext, type EventSheetHint, type FocusCreatedSignal } from '@/components/events/event-sheet-context';
 import ShareSheetContent from '@/components/events/share-sheet-content';
 import { ShareSheetContext, type ShareTarget } from '@/components/events/share-sheet-context';
+import CreateEventSheet, { type LocationHint } from '@/components/explore/create-event-sheet';
+import { CreateEventSheetContext } from '@/components/explore/create-event-sheet-context';
 import FriendDetailContent from '@/components/friends/friend-detail-content';
 import { FriendSheetContext } from '@/components/friends/friend-sheet-context';
+import { useSession } from '@/lib/auth';
 
 const EVENT_SNAPS = ['45%', '90%'];
 const FRIEND_SNAPS = ['85%'];
 const SHARE_SNAPS = ['55%'];
 
 export function SheetsProvider({ children }: { children: ReactNode }) {
+  const { session } = useSession();
+
   // ── Event sheet ────────────────────────────────────────────────────────────
   const eventSheetRef = useRef<BottomSheetModal>(null);
   const [eventId, setEventId] = useState<string | null>(null);
@@ -68,10 +73,23 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
 
   const shareValue = useMemo(() => ({ openShare, closeShare }), [openShare, closeShare]);
 
+  // ── Create event sheet ────────────────────────────────────────────────────
+  const createSheetRef = useRef<BottomSheetModal>(null);
+  const [createHint, setCreateHint] = useState<LocationHint | null>(null);
+
+  const openCreate = useCallback((h?: LocationHint | null) => {
+    setCreateHint(h ?? null);
+    createSheetRef.current?.present();
+  }, []);
+  const closeCreate = useCallback(() => createSheetRef.current?.dismiss(), []);
+
+  const createValue = useMemo(() => ({ openCreate, closeCreate }), [openCreate, closeCreate]);
+
   return (
     <EventSheetContext.Provider value={eventValue}>
       <FriendSheetContext.Provider value={friendValue}>
         <ShareSheetContext.Provider value={shareValue}>
+        <CreateEventSheetContext.Provider value={createValue}>
         <BottomSheetModalProvider>
           {children}
 
@@ -124,7 +142,12 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
               <ShareSheetContent target={shareTarget} onClose={closeShare} />
             ) : null}
           </BottomSheetModal>
+
+          {session ? (
+            <CreateEventSheet ref={createSheetRef} userId={session.user.id} hint={createHint} />
+          ) : null}
         </BottomSheetModalProvider>
+        </CreateEventSheetContext.Provider>
         </ShareSheetContext.Provider>
       </FriendSheetContext.Provider>
     </EventSheetContext.Provider>

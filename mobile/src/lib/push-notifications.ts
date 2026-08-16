@@ -1,0 +1,104 @@
+// Push notification setup helpers. Registers Expo push token with our
+// notification_tokens table so the send-push Edge Function can find it.
+//
+// Permission strategy: request on sign-in after the profile loads (light
+// enough moment that users mostly accept). If denied, no re-prompting —
+// the user can enable later in iOS Settings.
+
+import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import { supabase } from './supabase';
+
+// Foreground behavior: still show the banner + play sound + set badge
+// when a push arrives while the app is open. Without this, iOS silently
+// swallows the notification (matches OS default but our app isn't a
+// realtime chat where in-app banners would be redundant).
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
+
+/**
+ * Request notification permission and register the resulting Expo push
+ * token with our backend. Idempotent: safe to call on every sign-in;
+ * upserts the (user_id, token) row.
+ *
+ * Returns the token string on success, null on permission-denied or any
+ * other failure (network, unsupported device).
+ */
+export async function registerPushToken(userId: string): Promise<string | null> {
+  // Push doesn't work in the iOS simulator or web.
+  if (!Constants.isDevice && Platform.OS === 'ios') return null;
+  if (Platform.OS === 'web') return null;
+
+  try {
+    const { status: existing } = await Notifications.getPermissionsAsync();
+    let status = existing;
+    if (existing !== 'granted') {
+      const { status: requested } = await Notifications.requestPermissionsAsync();
+      status = requested;
+    }
+    if (status !== 'granted') return null;
+
+    const projectId =
+      Constants.expoConfig?.extra?.eas?.projectId ??
+      Constants.easConfig?.projectId;
+    if (!projectId) {
+      console.warn('[push] no EAS projectId — token registration skipped');
+      return null;
+    }
+
+    const tokenResp = await Notifications.getExpoPushTokenAsync({ projectId });
+    const token = tokenResp.data;
+
+    const { error } = await supabase
+      .from('notification_tokens')
+      .upsert(
+        {
+          user_id: userId,
+          token,
+          platform: Platform.OS === 'ios' ? 'ios' : 'android',
+          last_used_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,token' },
+      );
+    if (error) console.warn('[push] token upsert error:', error);
+    return token;
+  } catch (e) {
+    console.warn('[push] registerPushToken failed:', e);
+    return null;
+  }
+}
+
+/**
+ * Add a listener for taps on notifications (from any state: killed,
+ * background, foreground). Returns an unsubscribe function.
+ *
+ * The `onDeepLink` callback receives the notification payload's data;
+ * caller routes based on `data.type` (e.g. 'share', 'friend_request',
+ * 'rsvp').
+ */
+export function addNotificationTapListener(
+  onDeepLink: (data: Record<string, unknown>) => void,
+): () => void {
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+    const data = response.notification.request.content.data ?? {};
+    onDeepLink(data as Record<string, unknown>);
+  });
+  return () => sub.remove();
+}
+
+/** Sync the iOS app-icon badge count to a given number. */
+export async function setBadgeCount(n: number): Promise<void> {
+  try {
+    await Notifications.setBadgeCountAsync(n);
+  } catch {
+    // ignore — some devices / permissions don't support it
+  }
+}

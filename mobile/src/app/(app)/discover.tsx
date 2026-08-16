@@ -1,0 +1,336 @@
+// Discover — grid of events the user's friends/FOFs aren't already
+// attending (those show on Atlas). Two views: list (default, 3-row deep
+// grid with horizontal scroll) and map (category-pinned events).
+//
+// Inline chrome (top to bottom):
+//   - Search bar + view toggle
+//   - Time range chips (includes Custom → inline date pickers)
+//   - Category chips
+// No "More filters" — neighborhood/venue filters are deferred until we
+// need them again.
+
+import { List, Map as MapIcon, Plus, Search, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import DiscoverCard from '@/components/discover/discover-card';
+import { useEventSheet } from '@/components/events/event-sheet-context';
+import CategoryFilterStrip from '@/components/friends/category-filter-strip';
+import EventPinMap from '@/components/friends/event-pin-map';
+import DateTimeField from '@/components/ui/date-time-field';
+import { useSession } from '@/lib/auth';
+import type { EventCategory } from '@/lib/event-categories';
+import { loadExploreFeed, loadFeedCache, type ExploreEvent, type ExploreFeed, type FeedCache } from '@/lib/explore-feed';
+
+type ViewMode = 'list' | 'map';
+type TimeChip = 'any' | 'this_week' | 'this_weekend' | 'custom';
+
+const TIME_CHIPS: { key: TimeChip; label: string }[] = [
+  { key: 'any', label: 'Anytime' },
+  { key: 'this_week', label: 'This Week' },
+  { key: 'this_weekend', label: 'Weekend' },
+  { key: 'custom', label: 'Custom' },
+];
+
+const GRID_ROWS = 3;
+const SEARCH_DEBOUNCE_MS = 250;
+const INITIAL_VISIBLE = 24;
+const PAGE_SIZE = 24;
+
+function toLoaderTimeRange(chip: TimeChip): 'this_week' | 'this_weekend' | 'custom' | '' {
+  if (chip === 'this_week' || chip === 'this_weekend') return chip;
+  if (chip === 'custom') return 'custom';
+  return '';
+}
+
+export default function DiscoverScreen() {
+  const { session } = useSession();
+  const { refreshKey } = useEventSheet();
+  const userId = session?.user.id;
+
+  const [categories, setCategories] = useState<Set<EventCategory>>(() => new Set());
+  const [timeChip, setTimeChip] = useState<TimeChip>('any');
+  const [customFrom, setCustomFrom] = useState<string | undefined>(undefined);
+  const [customTo, setCustomTo] = useState<string | undefined>(undefined);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchDebounced, setSearchDebounced] = useState('');
+  const [feed, setFeed] = useState<ExploreFeed | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  // Session cache of network exclusion + past-interest signals. Doesn't
+  // change on filter tweaks, so we fetch it once (and on refreshKey bumps)
+  // rather than paying the cost inside every loadExploreFeed call.
+  const [cache, setCache] = useState<FeedCache | null>(null);
+  // Client-side pagination: how many events to render. Reset whenever
+  // filters change so "Show more" always starts fresh for the new query.
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  // Reset pagination whenever the effective filter changes.
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE);
+  }, [timeChip, customFrom, customTo, categories, searchDebounced]);
+
+  useEffect(() => {
+    if (!userId) return;
+    loadFeedCache(userId).then(setCache);
+  }, [userId, refreshKey]);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    // Custom range only applies once BOTH dates are set; otherwise the
+    // loader falls back to no time constraint (Anytime).
+    const timeRange = toLoaderTimeRange(timeChip);
+    const useCustom = timeChip === 'custom' && customFrom && customTo;
+    const result = await loadExploreFeed(
+      userId,
+      {
+        neighborhoods: [],
+        venues: [],
+        sources: [],
+        timeRange: useCustom ? 'custom' : timeRange === 'custom' ? '' : timeRange,
+        dateFrom: useCustom ? customFrom : undefined,
+        dateTo: useCustom ? customTo : undefined,
+        categories,
+        search: searchDebounced || undefined,
+      },
+      cache ?? undefined,
+    );
+    setFeed(result);
+  }, [userId, categories, timeChip, customFrom, customTo, searchDebounced, cache]);
+
+  useEffect(() => {
+    load();
+  }, [load, refreshKey]);
+
+  async function onRefresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  const allEvents = feed?.recommended ?? [];
+  const events = allEvents.slice(0, visibleCount);
+  const canShowMore = allEvents.length > visibleCount;
+
+  if (!userId) return null;
+
+  return (
+    <SafeAreaView className="flex-1 bg-[#080D16]">
+      <View className="flex-row items-center gap-2 px-6 pb-2 pt-2">
+        <View className="flex-1 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
+          <Search size={14} color="#8E8E98" />
+          <TextInput
+            value={searchInput}
+            onChangeText={setSearchInput}
+            placeholder="Search events"
+            placeholderTextColor="#52525C"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            className="flex-1 py-2 text-sm text-[#F2F2F5]"
+          />
+          {searchInput.length > 0 ? (
+            <Pressable onPress={() => setSearchInput('')} hitSlop={8}>
+              <X size={14} color="#8E8E98" />
+            </Pressable>
+          ) : null}
+        </View>
+        <Pressable
+          onPress={() => setViewMode((v) => (v === 'list' ? 'map' : 'list'))}
+          hitSlop={8}
+          className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+          {viewMode === 'list' ? (
+            <MapIcon size={16} color="#F2F2F5" />
+          ) : (
+            <List size={16} color="#F2F2F5" />
+          )}
+        </Pressable>
+      </View>
+
+      <TimeChipStrip value={timeChip} onChange={setTimeChip} />
+
+      {timeChip === 'custom' ? (
+        <View className="flex-row gap-2 px-6 pb-2">
+          <View className="flex-1">
+            <DateTimeField
+              mode="date"
+              value={customFrom}
+              onChange={setCustomFrom}
+              placeholder="From"
+              minimumDate={new Date()}
+            />
+          </View>
+          <View className="flex-1">
+            <DateTimeField
+              mode="date"
+              value={customTo}
+              onChange={setCustomTo}
+              placeholder="To"
+              minimumDate={customFrom ? new Date(customFrom + 'T00:00:00') : new Date()}
+            />
+          </View>
+        </View>
+      ) : null}
+
+      <View className="border-b border-white/5">
+        <CategoryFilterStrip value={categories} onChange={setCategories} />
+      </View>
+
+      {feed === null ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color="#8E8E98" />
+        </View>
+      ) : events.length === 0 ? (
+        <View className="flex-1 items-center justify-center px-8">
+          <Text className="text-center text-sm text-[#52525C]">
+            {searchDebounced.length > 0
+              ? `No matches for "${searchDebounced}".`
+              : timeChip === 'custom' && (!customFrom || !customTo)
+                ? 'Pick a From and To date to filter by range.'
+                : 'No events match these filters. Try loosening categories or the time range.'}
+          </Text>
+        </View>
+      ) : viewMode === 'list' ? (
+        <ScrollView
+          contentContainerClassName="pt-4 pb-24"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
+          <RecommendedGrid
+            events={events}
+            userId={userId}
+            interestByEventId={feed.interestByEventId}
+            onShowMore={canShowMore ? () => setVisibleCount((n) => n + PAGE_SIZE) : undefined}
+          />
+        </ScrollView>
+      ) : (
+        <DiscoverMap events={allEvents} categories={categories} />
+      )}
+    </SafeAreaView>
+  );
+}
+
+function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: TimeChip) => void }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 6 }}>
+      {TIME_CHIPS.map((c) => {
+        const selected = value === c.key;
+        return (
+          <Pressable
+            key={c.key}
+            onPress={() => onChange(c.key)}
+            className={`rounded-full border px-3 py-1 ${
+              selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/10 bg-white/5'
+            }`}>
+            <Text
+              className={`text-[11px] font-semibold ${
+                selected ? 'text-white' : 'text-[#8E8E98]'
+              }`}>
+              {c.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function RecommendedGrid({
+  events,
+  userId,
+  interestByEventId,
+  onShowMore,
+}: {
+  events: ExploreEvent[];
+  userId: string;
+  interestByEventId: Record<string, 'going' | 'interested'>;
+  onShowMore?: () => void;
+}) {
+  const columns = useMemo(() => {
+    const cols: ExploreEvent[][] = [];
+    for (let i = 0; i < events.length; i += GRID_ROWS) cols.push(events.slice(i, i + GRID_ROWS));
+    return cols;
+  }, [events]);
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}>
+      {columns.map((col, i) => (
+        <View key={i} style={{ gap: 10 }}>
+          {col.map((event) => (
+            <DiscoverCard
+              key={event.id}
+              event={event}
+              userId={userId}
+              userInterest={interestByEventId[event.id] ?? null}
+            />
+          ))}
+        </View>
+      ))}
+      {onShowMore ? <ShowMoreColumn onPress={onShowMore} /> : null}
+    </ScrollView>
+  );
+}
+
+// Trailing column that matches a card's width so it slots naturally into
+// the horizontal grid. Full-height (spans all 3 rows) to read as an action
+// distinct from the cards.
+function ShowMoreColumn({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{ width: 160 }}
+      className="items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-3 py-6 active:opacity-70">
+      <View className="h-9 w-9 items-center justify-center rounded-full border border-[#3B7DD8]/40 bg-[#3B7DD8]/15">
+        <Plus size={18} color="#3B7DD8" />
+      </View>
+      <Text className="text-center text-xs font-semibold text-[#F2F2F5]">Show more</Text>
+      <Text className="text-center text-[10px] text-[#8E8E98]">More events like these</Text>
+    </Pressable>
+  );
+}
+
+function DiscoverMap({ events, categories }: { events: ExploreEvent[]; categories: Set<EventCategory> }) {
+  const mapEvents = useMemo(() => {
+    return events
+      .filter((e) => e.latitude != null && e.longitude != null)
+      .map((e) => ({
+        eventId: e.id,
+        title: e.title,
+        date: e.date,
+        venueName: e.venue_name,
+        neighborhood: e.neighborhood,
+        externalUrl: e.external_url,
+        latitude: e.latitude as number,
+        longitude: e.longitude as number,
+        source: e.source,
+      }));
+  }, [events]);
+
+  return (
+    <EventPinMap
+      events={[]}
+      myOwnEvents={mapEvents}
+      mode="category"
+      userInterestsByEventId={{}}
+      categoryFilter={categories}
+    />
+  );
+}
