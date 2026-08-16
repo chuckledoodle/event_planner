@@ -18,6 +18,7 @@ export type User = {
   bio: string | null
   profile_photo_url: string | null
   is_bridge: boolean
+  is_discoverable: boolean
   created_at: string
 }
 

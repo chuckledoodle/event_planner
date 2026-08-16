@@ -6,8 +6,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import type { EventSource } from '@/types/database'
 import { parseEventHtml, type ParsedEventData } from '@/lib/parse-event-url'
-import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords } from '@/lib/neighborhoods'
-import { NEIGHBORHOOD_CENTROIDS } from '@/lib/neighborhood-centroids'
+import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords, NEIGHBORHOOD_CENTROIDS } from '@/lib/neighborhoods'
 import { lookupCuratedVenue } from '@/lib/venues'
 
 export async function setEventInterest(eventId: string, status: 'going' | 'interested') {

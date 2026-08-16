@@ -25,21 +25,23 @@ const TEST_PASSWORD = 'Playwright!Test1'
 
 // hasPhoto=false intentionally on Eve, Frank, Mia so the friend-pin map has
 // a visible mix of photo avatars + initial fallbacks.
+// bio intentionally mixed (some present, some null) so friend-detail sheet
+// renders both branches.
 const USERS = [
-  { slug: 'alice', email: 'test_alice@eventplanner.test', name: 'Alice Test', hasPhoto: true },
-  { slug: 'bob',   email: 'test_bob@eventplanner.test',   name: 'Bob Test',   hasPhoto: true },
-  { slug: 'carol', email: 'test_carol@eventplanner.test', name: 'Carol Test', hasPhoto: true },
-  { slug: 'dave',  email: 'test_dave@eventplanner.test',  name: 'Dave Test',  hasPhoto: true },
-  { slug: 'eve',   email: 'test_eve@eventplanner.test',   name: 'Eve Test',   hasPhoto: false },
-  { slug: 'frank', email: 'test_frank@eventplanner.test', name: 'Frank Test', hasPhoto: false },
-  { slug: 'greg',  email: 'test_greg@eventplanner.test',  name: 'Greg Test',  hasPhoto: true },
-  { slug: 'hana',  email: 'test_hana@eventplanner.test',  name: 'Hana Test',  hasPhoto: true },
-  { slug: 'ivy',   email: 'test_ivy@eventplanner.test',   name: 'Ivy Test',   hasPhoto: true },
-  { slug: 'jack',  email: 'test_jack@eventplanner.test',  name: 'Jack Test',  hasPhoto: true },
-  { slug: 'kate',  email: 'test_kate@eventplanner.test',  name: 'Kate Test',  hasPhoto: true },
-  { slug: 'mia',   email: 'test_mia@eventplanner.test',   name: 'Mia Test',   hasPhoto: false },
-  { slug: 'nora',  email: 'test_nora@eventplanner.test',  name: 'Nora Test',  hasPhoto: true  },
-  { slug: 'owen',  email: 'test_owen@eventplanner.test',  name: 'Owen Test',  hasPhoto: true  },
+  { slug: 'alice', email: 'test_alice@eventplanner.test', name: 'Alice Test', hasPhoto: true,  bio: 'NYC event enthusiast. Rooftops, warehouses, and everything in between.' },
+  { slug: 'bob',   email: 'test_bob@eventplanner.test',   name: 'Bob Test',   hasPhoto: true,  bio: 'Music, film, and a lot of coffee.' },
+  { slug: 'carol', email: 'test_carol@eventplanner.test', name: 'Carol Test', hasPhoto: true,  bio: 'Yoga teacher in Fort Greene. Sunrise runs, sunset dinners.' },
+  { slug: 'dave',  email: 'test_dave@eventplanner.test',  name: 'Dave Test',  hasPhoto: true,  bio: null },
+  { slug: 'eve',   email: 'test_eve@eventplanner.test',   name: 'Eve Test',   hasPhoto: false, bio: null },
+  { slug: 'frank', email: 'test_frank@eventplanner.test', name: 'Frank Test', hasPhoto: false, bio: 'New to NYC — looking for my people.' },
+  { slug: 'greg',  email: 'test_greg@eventplanner.test',  name: 'Greg Test',  hasPhoto: true,  bio: 'Book club regular. Occasionally caught at a comedy show.' },
+  { slug: 'hana',  email: 'test_hana@eventplanner.test',  name: 'Hana Test',  hasPhoto: true,  bio: null },
+  { slug: 'ivy',   email: 'test_ivy@eventplanner.test',   name: 'Ivy Test',   hasPhoto: true,  bio: 'Painter. Studio in Bushwick. Say hi if you\'re around.' },
+  { slug: 'jack',  email: 'test_jack@eventplanner.test',  name: 'Jack Test',  hasPhoto: true,  bio: null },
+  { slug: 'kate',  email: 'test_kate@eventplanner.test',  name: 'Kate Test',  hasPhoto: true,  bio: 'Runs long distances slowly. Loves park hangs.' },
+  { slug: 'mia',   email: 'test_mia@eventplanner.test',   name: 'Mia Test',   hasPhoto: false, bio: null },
+  { slug: 'nora',  email: 'test_nora@eventplanner.test',  name: 'Nora Test',  hasPhoto: true,  bio: null },
+  { slug: 'owen',  email: 'test_owen@eventplanner.test',  name: 'Owen Test',  hasPhoto: true,  bio: 'Dad, brewer, occasional trivia champion.' },
 ]
 
 function photoUrlFor(slug: string): string {
@@ -131,12 +133,16 @@ async function main() {
     ids[u.slug] = await getOrCreateUser(u.email, u.name)
   }
 
-  // Sync profile_photo_url on the public.users row for each seed user.
+  // Sync profile_photo_url and bio on the public.users row for each seed user.
   // Users flagged hasPhoto=false get their url cleared so re-runs of the seed
-  // can toggle a user off photos and see it reflected.
+  // can toggle a user off photos and see it reflected. Bio nulls out for
+  // users with bio: null so switching a bio off is also reflected on re-run.
   for (const u of USERS) {
-    const target = u.hasPhoto ? photoUrlFor(u.slug) : null
-    await admin.from('users').update({ profile_photo_url: target }).eq('id', ids[u.slug])
+    const photo = u.hasPhoto ? photoUrlFor(u.slug) : null
+    await admin
+      .from('users')
+      .update({ profile_photo_url: photo, bio: u.bio })
+      .eq('id', ids[u.slug])
   }
 
   console.log('\n--- Creating series ---')

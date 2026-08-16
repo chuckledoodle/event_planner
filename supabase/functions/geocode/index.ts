@@ -8,9 +8,8 @@
 // Returns coords + resolved neighborhood + which step produced them, or
 // { error } when nothing matched.
 
-import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords } from '../_shared/neighborhoods.ts'
+import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords, NEIGHBORHOOD_CENTROIDS } from '../_shared/neighborhoods.ts'
 import { lookupCuratedVenue } from '../_shared/venues.ts'
-import { NEIGHBORHOOD_CENTROIDS } from '../_shared/centroids.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
