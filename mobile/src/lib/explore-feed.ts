@@ -208,40 +208,77 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
   return { recommended, items, interestByEventId };
 }
 
-// Groups the ranked event list into feed items. Preserves the
-// recommendation order: each series appears at the position of its
-// highest-ranked occurrence. Within a series, occurrences are sorted
-// by date ascending so the series sheet lists them chronologically.
+// Groups the ranked event list into feed items. Two grouping passes:
+//   1. Real series_id (Atlas, web-created user series) — authoritative link.
+//   2. Heuristic title+venue for events without series_id — catches recurring
+//      NYC.gov / Ticketmaster events (weekly lap swim, ongoing shows) that
+//      don't come through with a series link.
+// Preserves recommendation order: a group appears at the position of its
+// highest-ranked occurrence. Within a group, occurrences sort chronologically
+// so the series sheet lists them in date order.
 function groupIntoFeedItems(events: ExploreEvent[]): FeedItem[] {
-  const bySeries: Record<string, ExploreEvent[]> = {};
+  const bySeriesId: Record<string, ExploreEvent[]> = {};
+  const byTitleVenue: Record<string, ExploreEvent[]> = {};
   for (const e of events) {
     const sid = e.series?.id;
-    if (sid) (bySeries[sid] ??= []).push(e);
+    if (sid) {
+      (bySeriesId[sid] ??= []).push(e);
+    } else {
+      const key = `${e.title}||${e.venue_name ?? ''}`;
+      (byTitleVenue[key] ??= []).push(e);
+    }
   }
 
-  const seen = new Set<string>();
+  const emittedSeriesId = new Set<string>();
+  const emittedHeuristic = new Set<string>();
   const items: FeedItem[] = [];
+
   for (const e of events) {
     const sid = e.series?.id;
-    if (!sid) {
-      items.push({ kind: 'event', event: e });
+
+    if (sid) {
+      if (emittedSeriesId.has(sid)) continue;
+      emittedSeriesId.add(sid);
+      const occurrences = bySeriesId[sid].slice().sort((a, b) => a.date.localeCompare(b.date));
+      items.push({
+        kind: 'series',
+        series: {
+          id: sid,
+          name: e.series!.name,
+          cadence: e.series!.cadence,
+          venue_name: e.venue_name,
+          source: e.source,
+        },
+        occurrences,
+      });
       continue;
     }
-    if (seen.has(sid)) continue;
-    seen.add(sid);
-    const occurrences = bySeries[sid].slice().sort((a, b) => a.date.localeCompare(b.date));
-    items.push({
-      kind: 'series',
-      series: {
-        id: e.series!.id,
-        name: e.series!.name,
-        cadence: e.series!.cadence,
-        venue_name: e.venue_name,
-        source: e.source,
-      },
-      occurrences,
-    });
+
+    const key = `${e.title}||${e.venue_name ?? ''}`;
+    const bucket = byTitleVenue[key];
+    if (bucket && bucket.length >= 2) {
+      if (emittedHeuristic.has(key)) continue;
+      emittedHeuristic.add(key);
+      const occurrences = bucket.slice().sort((a, b) => a.date.localeCompare(b.date));
+      items.push({
+        kind: 'series',
+        series: {
+          // Synthetic id — namespaced so it can't collide with a real series
+          // UUID. Only used as a React key / opaque handle by the sheet.
+          id: `heuristic:${key}`,
+          name: e.title,
+          cadence: null,
+          venue_name: e.venue_name,
+          source: e.source,
+        },
+        occurrences,
+      });
+      continue;
+    }
+
+    items.push({ kind: 'event', event: e });
   }
+
   return items;
 }
 

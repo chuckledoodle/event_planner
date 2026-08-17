@@ -231,6 +231,10 @@ function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: Tim
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // `flexGrow: 0` prevents the strip from stretching vertically when the
+      // results area collapses (no-match state). RN gives horizontal ScrollViews
+      // in a flex-column parent implicit vertical flex; pin it to intrinsic.
+      style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 6 }}>
       {TIME_CHIPS.map((c) => {
         const selected = value === c.key;
