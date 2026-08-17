@@ -179,6 +179,7 @@ Deno.serve(async (req) => {
         street_address: s.venue.address,
         admission_type: ADMISSION_MAP[s.admission] ?? null,
         visibility: 'public',
+        series_id: seriesRow.id,
       })
     }
   }

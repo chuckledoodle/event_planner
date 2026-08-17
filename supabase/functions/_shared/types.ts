@@ -21,4 +21,5 @@ export type EventInsert = {
   street_address: string | null
   admission_type: EventAdmissionType | null
   visibility: EventVisibility
+  series_id?: string | null
 }
