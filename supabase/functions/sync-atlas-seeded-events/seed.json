@@ -1,0 +1,1056 @@
+{
+  "schema_version": "1.0",
+  "generated": "2026-08-16",
+  "description": "Hardcoded recurring event series for Atlas (NYC). Each series generates occurrences from its cadence + season rules. Entries with disabled=true require verification before activation. All facts verified 2026-08-16 against primary or near-primary sources unless status says otherwise.",
+  "conventions": {
+    "admission": [
+      "open",
+      "reserve",
+      "ticket_paid"
+    ],
+    "byday": "ISO weekday codes (MO TU WE TH FR SA SU); 'nth' prefix for monthly (e.g. '1SA' = first Saturday, '-1FR' = last Friday)",
+    "times": "24h local (America/New_York)",
+    "cost": "'free' | 'pwyw' | display string | null=see listing",
+    "geocode": "addresses provided; run through geocoding pass to populate lat/lng",
+    "verify_by": "date by which a human should re-verify this entry",
+    "dedup_keys": "ingester sources that may emit duplicate occurrences; hardcoded series is canonical parent"
+  },
+  "series": [
+    {
+      "id": "queens-night-market",
+      "name": "Queens Night Market",
+      "category": "market",
+      "status": "active",
+      "venue": {
+        "name": "New York Hall of Science lot",
+        "address": "47-01 111th St, Corona, Queens",
+        "borough": "Queens"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "SA"
+        ],
+        "time_start": "16:00",
+        "time_end": "24:00"
+      },
+      "season": {
+        "start": "2026-04-18",
+        "end": "2026-10-31",
+        "hiatus": {
+          "start": "2026-08-23",
+          "end": "2026-09-18"
+        },
+        "note": "US Open break: last summer date Aug 22, resumes Sep 19 (venue adjoins the tennis grounds). Generator must skip hiatus window."
+      },
+      "admission": "open",
+      "cost": "free entry; dishes capped ~$5-6",
+      "url": "https://queensnightmarket.com",
+      "blurb_facts": "100+ vendors, dishes from dozens of countries, live performances; one of the largest weekly gatherings in the city and barely covered by aggregators.",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "hours 4PM-12AM from queensnightmarket.com (official); split season from 2026 listings"
+      }
+    },
+    {
+      "id": "smorgasburg-williamsburg",
+      "name": "Smorgasburg (Williamsburg)",
+      "category": "market",
+      "status": "active",
+      "venue": {
+        "name": "Marsha P. Johnson State Park",
+        "address": "90 Kent Ave, Williamsburg, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "SA"
+        ],
+        "time_start": "11:00",
+        "time_end": "18:00"
+      },
+      "season": {
+        "start": "2026-04-04",
+        "end": "2026-10-31",
+        "start_note": "16th season opened early April 2026"
+      },
+      "admission": "open",
+      "cost": "free entry",
+      "url": "https://www.smorgasburg.com",
+      "blurb_facts": "~74 vendors in 2026, 22 new; America's largest weekly open-air food market.",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "smorgasburg-prospect-park",
+      "name": "Smorgasburg (Prospect Park)",
+      "category": "market",
+      "status": "active",
+      "venue": {
+        "name": "Prospect Park (Breeze Hill)",
+        "address": "Lincoln Rd & Ocean Ave entrance, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "SU"
+        ],
+        "time_start": "11:00",
+        "time_end": "18:00"
+      },
+      "season": {
+        "start": "2026-04-05",
+        "end": "2026-10-31"
+      },
+      "admission": "open",
+      "cost": "free entry",
+      "url": "https://www.smorgasburg.com",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "brooklyn-flea-dumbo",
+      "name": "Brooklyn Flea (DUMBO)",
+      "category": "market",
+      "status": "active",
+      "venue": {
+        "name": "Manhattan Bridge Archway",
+        "address": "80 Pearl St, DUMBO, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "SA",
+          "SU"
+        ],
+        "time_start": "10:00",
+        "time_end": "17:00"
+      },
+      "season": {
+        "start": "2026-04-01",
+        "end": "2026-12-21",
+        "end_note": "official site: weekends through December 21, 2026"
+      },
+      "admission": "open",
+      "cost": "free entry",
+      "url": "https://www.brooklynflea.com/dumboflea",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "chelsea-flea",
+      "name": "Chelsea Flea",
+      "category": "market",
+      "status": "active",
+      "venue": {
+        "name": "W 25th St lot",
+        "address": "29 W 25th St, Chelsea, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "SA",
+          "SU"
+        ],
+        "time_start": "08:00",
+        "time_end": "17:00"
+      },
+      "season": null,
+      "admission": "open",
+      "cost": "free entry",
+      "url": "https://www.brooklynflea.com/chelseaflea",
+      "blurb_facts": "Historic 1976 antiques market (Warhol shopped here), relaunched 2026 under Brooklyn Flea/Smorgasburg management. Vintage, antiques, collectibles.",
+      "notes": "Year-round weekends: verified operating in both March 2026 (Sat+Sun 8am-5pm per contemporaneous coverage) and August 2026 (listed on official brooklynflea.com), spanning cold and warm seasons.",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "grand-bazaar-nyc",
+      "name": "Grand Bazaar NYC",
+      "category": "market",
+      "status": "active",
+      "venue": {
+        "name": "Grand Bazaar NYC",
+        "address": "100 W 77th St at Columbus Ave, Upper West Side, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "SU"
+        ],
+        "time_start": "10:00",
+        "time_end": "17:00"
+      },
+      "season": null,
+      "season_note": "YEAR-ROUND — the only consistently year-round indoor/outdoor market in NYC; keeps the market layer alive in winter",
+      "admission": "open",
+      "cost": "free entry",
+      "url": "https://grandbazaarnyc.org",
+      "blurb_facts": "Up to 200 vendors, 70%+ rotate weekly, themed Sundays; 100% of profits fund four local public schools (2,000+ kids). Successor to the old Green Flea, the city's oldest market. Across from AMNH — pairs with AMNH's NYS-resident pay-what-you-wish.",
+      "enrichment": {
+        "eventbrite_organizer": "grand-bazaar-nyc-10860076088",
+        "note": "themed-Sunday details ingestable via public Eventbrite organizer page"
+      },
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "verified via grandbazaarnyc.org + 2026 listings"
+      }
+    },
+    {
+      "id": "whitney-free-fridays",
+      "name": "Whitney Free Friday Nights",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Whitney Museum of American Art",
+        "address": "99 Gansevoort St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "FR"
+        ],
+        "time_start": "17:00",
+        "time_end": "22:00"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "release_rule": {
+        "type": "rolling",
+        "advance": "P35D",
+        "note": "tickets released up to 5 weeks ahead; capacity limited — ticket-drop notification trigger"
+      },
+      "url": "https://whitney.org/visit/free-admission/free-friday-nights",
+      "blurb_facts": "Weekly free evening incl. exhibitions + special programming (performances, DJ sets vary weekly; some sub-events separately ticketed). Pair with weekly scrape of that week's lineup.",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "verified from whitney.org; hours were in summer-variation mode until Aug 19, 2026"
+      }
+    },
+    {
+      "id": "whitney-free-second-sundays",
+      "name": "Whitney Free Second Sundays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Whitney Museum of American Art",
+        "address": "99 Gansevoort St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "monthly",
+        "byday": [
+          "2SU"
+        ],
+        "time_start": "10:30",
+        "time_end": "18:00",
+        "time_note": "regular Sunday museum hours (whitney.org/visit, verified 2026-08-17)"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "release_rule": {
+        "type": "rolling",
+        "advance": "P30D"
+      },
+      "url": "https://whitney.org/visit/free-admission/second-sundays",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "moma-uniqlo-fridays",
+      "name": "MoMA UNIQLO Free Fridays (NYS residents)",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Museum of Modern Art",
+        "address": "11 W 53rd St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "FR"
+        ],
+        "time_start": "17:30",
+        "time_end": "20:30"
+      },
+      "admission": "reserve",
+      "cost": "free (NY State residents)",
+      "eligibility": "NYS residents",
+      "url": "https://visit.moma.org/select/uniqlo",
+      "blurb_facts": "Free for all New York State residents Friday evenings (launched Jan 2026).",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "momi-free-thursdays",
+      "name": "Museum of the Moving Image Free Thursdays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Museum of the Moving Image",
+        "address": "36-01 35th Ave, Astoria, Queens",
+        "borough": "Queens"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "TH"
+        ],
+        "time_start": "14:00",
+        "time_end": "18:00"
+      },
+      "admission": "open",
+      "cost": "free",
+      "url": "https://movingimage.org/visit/museum-admission-tickets/",
+      "blurb_facts": "Free general admission, no reservation required. Astoria anchor for the free-museum shelf.",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "morgan-free-fridays",
+      "name": "Morgan Library Free Fridays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "The Morgan Library & Museum",
+        "address": "225 Madison Ave, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "FR"
+        ],
+        "time_start": "17:00",
+        "time_end": "20:00"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "url": "https://www.themorgan.org/free-friday-evenings",
+      "notes": "Hours corrected to 5-8pm per DCLA official page; must reserve in advance.",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "DCLA free-admission page (canonical)"
+      }
+    },
+    {
+      "id": "brooklyn-museum-first-saturdays",
+      "name": "Brooklyn Museum First Saturdays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Brooklyn Museum",
+        "address": "200 Eastern Pkwy, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "monthly",
+        "byday": [
+          "1SA"
+        ],
+        "time_start": "17:00",
+        "time_end": "23:00",
+        "active_months": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          10
+        ],
+        "months_note": "Feb-Jun, Aug, Oct ONLY — do not generate Jan/Jul/Sep/Nov/Dec occurrences"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "url": "https://www.brooklynmuseum.org/event-series/first-saturdays",
+      "notes": "Relaunched February 2026 with required free registration after an early-2026 pause tied to museum budget cuts. Active months (Feb-Jun, Aug, Oct) verified against the museum's published program.",
+      "verify_by": "2026-12-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "mjh-free-thursdays",
+      "name": "Museum of Jewish Heritage Free Thursdays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Museum of Jewish Heritage",
+        "address": "36 Battery Pl, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "TH"
+        ],
+        "time_start": "16:00",
+        "time_end": "20:00"
+      },
+      "admission": "open",
+      "cost": "free",
+      "url": "https://mjhnyc.org/visitor-information/",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "DCLA page"
+      }
+    },
+    {
+      "id": "911-museum-free-mondays",
+      "name": "9/11 Memorial Museum Free Mondays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "9/11 Memorial & Museum",
+        "address": "180 Greenwich St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "MO"
+        ],
+        "time_start": "17:30",
+        "time_end": "19:00"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "release_rule": {
+        "type": "fixed_weekly",
+        "when": "Mondays 07:00",
+        "note": "tickets released same-day Monday 7am on website — sharp drop, good notification trigger"
+      },
+      "url": "https://www.911memorial.org/visit/tickets/museum-admission-discounts",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "DCLA page + museum listings"
+      }
+    },
+    {
+      "id": "frick-pwyw-wednesdays",
+      "name": "Frick Collection Pay-What-You-Wish Wednesdays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "The Frick Collection",
+        "address": "1 E 70th St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "WE"
+        ],
+        "time_start": "13:30",
+        "time_end": "17:30"
+      },
+      "admission": "open",
+      "cost": "pwyw",
+      "url": "https://www.frick.org/tickets/discounted_free",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "DCLA page (canonical); corrects earlier 'Fridays' guess"
+      }
+    },
+    {
+      "id": "frick-first-fridays",
+      "name": "Frick First Friday Free Evenings",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "The Frick Collection",
+        "address": "1 E 70th St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "monthly",
+        "byday": [
+          "1FR"
+        ],
+        "time_start": "17:30",
+        "time_end": "21:00",
+        "skip_months": [
+          1,
+          9
+        ],
+        "months_note": "excluding January and September"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "url": "https://www.frick.org/programs/first_fridays",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "guggenheim-pwyw",
+      "name": "Guggenheim Pay-What-You-Wish (Tue & Sun)",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Solomon R. Guggenheim Museum",
+        "address": "1071 5th Ave, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "TU",
+          "SU"
+        ],
+        "time_start": "16:00",
+        "time_end": "17:30"
+      },
+      "admission": "open",
+      "cost": "pwyw",
+      "rsvp_url": "https://www.guggenheim.org",
+      "notes": "Advance reservations 'strongly recommended' but not required (DCLA) — modeled as open + courtesy rsvp_url.",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-17",
+        "note": "Re-verified via artvisitguide.com + WebSearch (2026-08-17): Tue+Sun 16:00-17:30 PWYW confirmed. 2026 exceptions not modeled by current schema: Tue Sep 22 (museum early close, no PWYW window) and Tue Nov 10 (museum fully closed) — both will emit phantom occurrences in a 90-day window."
+      },
+      "url": "https://www.guggenheim.org/plan-your-visit/discounts"
+    },
+    {
+      "id": "mcny-free-wednesdays",
+      "name": "Museum of the City of New York Free Wednesdays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Museum of the City of New York",
+        "address": "1220 5th Ave, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "WE"
+        ],
+        "time_start": "10:00",
+        "time_end": "17:00",
+        "time_note": "regular Wed hours; extended to 21:00 on Jul-Sep Wednesdays (Late-Night Summer program, mcny.org)"
+      },
+      "admission": "open",
+      "cost": "free",
+      "url": "https://www.mcny.org/visit",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "DCLA page"
+      }
+    },
+    {
+      "id": "cooper-hewitt-pwyw-daily",
+      "name": "Cooper Hewitt Pay-What-You-Wish Hour",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Cooper Hewitt, Smithsonian Design Museum",
+        "address": "2 E 91st St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "daily",
+        "time_start": "17:00",
+        "time_end": "18:00"
+      },
+      "admission": "open",
+      "cost": "pwyw",
+      "url": "https://www.cooperhewitt.org/visit/plan-your-visit/",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "DCLA page"
+      }
+    },
+    {
+      "id": "icp-pwyw-thursdays",
+      "name": "ICP Pay-What-You-Wish Thursday Evenings",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "International Center of Photography",
+        "address": "84 Ludlow St, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "TH"
+        ],
+        "time_start": "18:00",
+        "time_end": "21:00"
+      },
+      "admission": "open",
+      "cost": "pwyw",
+      "url": "https://www.icp.org/visit",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "noguchi-first-friday",
+      "name": "Noguchi Museum First Friday (PWYW)",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "The Noguchi Museum",
+        "address": "9-01 33rd Rd, Long Island City, Queens",
+        "borough": "Queens"
+      },
+      "cadence": {
+        "freq": "monthly",
+        "byday": [
+          "1FR"
+        ],
+        "time_start": "11:00",
+        "time_end": "18:00",
+        "time_note": "regular Wed-Sun museum hours; extended to 20:00 on May-Sep Free First Fridays (noguchi.org)"
+      },
+      "admission": "reserve",
+      "cost": "pwyw",
+      "url": "https://tickets.noguchi.org/products/free-first-friday",
+      "notes": "Must reserve in advance; fills quickly. Astoria/LIC-orbit entry for the borough wedge.",
+      "verify_by": "2027-01-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "intrepid-free-fridays",
+      "name": "Intrepid Museum Free Fridays",
+      "category": "museum_night",
+      "status": "active",
+      "venue": {
+        "name": "Intrepid Museum",
+        "address": "Pier 86, W 46th St & 12th Ave, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "monthly",
+        "byday": [
+          "-1FR"
+        ],
+        "time_start": "17:00",
+        "time_end": "21:00",
+        "active_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "months_note": "last Friday of month, April-September"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "url": "https://intrepidmuseum.org/plan-your-visit/visitor-information/tickets",
+      "blurb_facts": "Special programming: summer movie series, guest speakers, stargazing on the flight deck.",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "shakespeare-in-the-park",
+      "name": "Free Shakespeare in the Park",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Delacorte Theater",
+        "address": "Central Park (mid-park at 80th St), Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "production_run",
+        "note": "generate per announced production schedule, typically Tue-Sun evenings"
+      },
+      "season": {
+        "productions_2026": [
+          {
+            "title": "Romeo and Juliet",
+            "end": "2026-06-28"
+          },
+          {
+            "title": "The Winter's Tale",
+            "start": "2026-07-25",
+            "end": "2026-08-23"
+          }
+        ],
+        "note": "2027 titles/dates announced each spring — refresh annually"
+      },
+      "admission": "reserve",
+      "cost": "free",
+      "admission_note": "Free tickets via day-of line at the Delacorte (line forms very early) + digital lottery. Display as 'Free — line or lottery', a distinct sub-state worth explaining on the card.",
+      "url": "https://publictheater.org",
+      "blurb_facts": "First full season in the renovated Delacorte (reopened Aug 2025; $42M renovation, reclaimed-redwood exterior). Longest-running free outdoor theater in the US. Mobile Unit also tours all five boroughs.",
+      "verify_by": "2027-04-15",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "titles per Gothamist/Time Out; a lookalike site listed wrong titles — trust Public Theater direct"
+      }
+    },
+    {
+      "id": "summerstage",
+      "name": "SummerStage",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Rumsey Playfield + parks citywide",
+        "address": "Central Park & parks in all five boroughs",
+        "borough": "citywide"
+      },
+      "cadence": {
+        "freq": "listing_driven",
+        "note": "60+ shows/season; ingest lineup from cityparksfoundation.org rather than generating from cadence"
+      },
+      "season": {
+        "start": "2026-06-01",
+        "end": "2026-09-30"
+      },
+      "admission": "open",
+      "cost": "mostly free; some ticketed benefits",
+      "url": "https://cityparksfoundation.org/summerstage/",
+      "verify_by": "2027-04-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "celebrate-brooklyn",
+      "name": "BRIC Celebrate Brooklyn!",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Lena Horne Bandshell",
+        "address": "Prospect Park West & 11th St, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "listing_driven",
+        "note": "~15 shows/season; ingest lineup from BRIC"
+      },
+      "season": {
+        "start": "2026-06-04",
+        "end": "2026-09-19",
+        "note": "47th season"
+      },
+      "admission": "open",
+      "cost": "mostly free; 3 ticketed benefit concerts in 2026",
+      "url": "https://www.bricartsmedia.org",
+      "verify_by": "2027-04-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "movies-with-a-view",
+      "name": "Movies With a View",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Pier 1 Harbor View Lawn, Brooklyn Bridge Park",
+        "address": "80 Furman St, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "TH"
+        ],
+        "time_start": "18:00",
+        "time_end": "22:00",
+        "note": "doors 6pm, film at sunset; Friday-night finale"
+      },
+      "season": {
+        "start": "2026-07-02",
+        "end": "2026-09-18",
+        "note": "26th season"
+      },
+      "admission": "open",
+      "cost": "free",
+      "url": "https://www.brooklynbridgepark.org/events/movies-with-a-view/",
+      "blurb_facts": "Skyline-backdrop film series; 2026 lineup incl. Hamilton (Jul 2), Do the Right Thing (Aug 13).",
+      "verify_by": "2027-05-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "bryant-park-film-festival",
+      "name": "Bryant Park Summer Film Festival",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Bryant Park lawn",
+        "address": "42nd St & 6th Ave, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "MO"
+        ],
+        "time_start": "17:00",
+        "time_end": "22:30",
+        "note": "lawn opens 5pm (blankets only, no chairs/tarps), film ~8pm at sunset; rain = gravel-path seating, thunderstorm = delay/cancel"
+      },
+      "season": {
+        "start": "2026-07-13",
+        "end": "2026-09-14",
+        "note": "33rd season, verified dates + full published lineup"
+      },
+      "admission": "open",
+      "cost": "free",
+      "url": "https://bryantpark.org",
+      "verify_by": "2027-05-01",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "2026 schedule confirmed (Jul 13 Wayne's World through Sep 14 Shakespeare in Love); corrected earlier Jun-Aug estimate"
+      }
+    },
+    {
+      "id": "domino-park-movies",
+      "name": "Movies in the Square (Domino Park)",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Domino Park",
+        "address": "15 River St, Williamsburg, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "biweekly",
+        "byday": [
+          "TU"
+        ],
+        "time_start": "16:00",
+        "time_end": "22:00",
+        "note": "family showing 4pm, main feature 7pm; every other Tuesday"
+      },
+      "season": {
+        "start": "2026-07-07",
+        "end": "2026-09-15"
+      },
+      "admission": "open",
+      "cost": "free",
+      "url": "https://www.dominopark.com",
+      "verify_by": "2027-05-01",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "pier-i-movies-uws",
+      "name": "Pier I Movies (Riverside Park South)",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Pier I at Riverside Park South",
+        "address": "W 70th St & Hudson River, Manhattan",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": [
+          "WE"
+        ],
+        "time_start": "18:30",
+        "time_end": "22:30",
+        "note": "seating 6:30, film ~8:30 after sunset"
+      },
+      "season": {
+        "start": "2026-07-08",
+        "end": "2026-08-19"
+      },
+      "admission": "open",
+      "cost": "free",
+      "verify_by": "2027-05-01",
+      "verified": {
+        "date": "2026-08-16"
+      },
+      "url": "https://riversideparknyc.org/event/pier-i-picture-show-2-2/"
+    },
+    {
+      "id": "rooftop-films-summer",
+      "name": "Rooftop Films Summer Series",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Multiple venues (incl. Green-Wood)",
+        "address": "citywide",
+        "borough": "citywide"
+      },
+      "cadence": {
+        "freq": "listing_driven",
+        "note": "30th season 2026; ingest schedule from rooftopfilms.com"
+      },
+      "season": {
+        "start": "2026-05-01",
+        "end": "2026-08-31"
+      },
+      "admission": "ticket_paid",
+      "url": "https://rooftopfilms.com",
+      "dedup_keys": [
+        "greenwood_ics"
+      ],
+      "notes": "Green-Wood screenings will ALSO arrive via the Green-Wood ICS feed — this series entry is the canonical parent; merge ingested occurrences into it.",
+      "verify_by": "2027-04-15",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "lincoln-center-summer-for-the-city",
+      "name": "Lincoln Center Summer for the City",
+      "category": "summer_outdoor",
+      "status": "active",
+      "venue": {
+        "name": "Lincoln Center campus",
+        "address": "10 Lincoln Center Plaza, Manhattan",
+        "borough": "Manhattan"
+      },
+      "season": {
+        "start": "2026-06-10",
+        "end": "2026-08-08",
+        "note": "5th edition; 2026 season has ended — refresh dates when 2027 announced (typically April)"
+      },
+      "admission": "open",
+      "notes": "Verified 2026-08-16 via Time Out/BroadwayWorld coverage of official announcement. 1.6M+ visitors since 2022.",
+      "verify_by": "2027-04-15",
+      "cadence": {
+        "freq": "listing_driven",
+        "note": "hundreds of events/season; ingest lineup from lincolncenter.org (full calendar drops in stages Apr-Jun)"
+      },
+      "cost": "free or choose-what-you-pay",
+      "admission_note": "Outdoor events free, no reservation. Indoor events choose-what-you-pay (from ~$5) with online reservation; CWYP tickets went on sale May 20 in 2026 — release-date trigger.",
+      "url": "https://www.lincolncenter.org",
+      "verified": {
+        "date": "2026-08-16"
+      }
+    },
+    {
+      "id": "moth-storyslams",
+      "name": "The Moth StorySLAMs",
+      "category": "recurring_culture",
+      "status": "active",
+      "venue": {
+        "name": "Multiple venues",
+        "address": "various, Manhattan & Brooklyn",
+        "borough": "citywide"
+      },
+      "cadence": {
+        "freq": "listing_driven",
+        "note": "several per month; ingest schedule from themoth.org — hardcode only as a discovery pointer"
+      },
+      "admission": "ticket_paid",
+      "url": "https://themoth.org",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "active listings confirmed for 2026"
+      }
+    },
+    {
+      "id": "greenwood-after-hours",
+      "name": "Green-Wood After Hours",
+      "category": "recurring_culture",
+      "status": "active",
+      "venue": {
+        "name": "The Green-Wood Cemetery",
+        "address": "500 25th St, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "listing_driven",
+        "note": "roughly weekly Fri/Sat evenings in season; occurrences arrive via Green-Wood ICS feed"
+      },
+      "admission": "ticket_paid",
+      "ingest_via": "greenwood_ics",
+      "dedup_keys": [
+        "greenwood_ics"
+      ],
+      "url": "https://www.green-wood.com/calendar/",
+      "blurb_facts": "Evening grounds access ending in the Catacombs. Series entry exists as canonical parent + editorial shelf anchor; data flows from the ICS feed (verified: ?post_type=tribe_events&ical=1).",
+      "verify_by": "2027-03-01",
+      "verified": {
+        "date": "2026-08-16",
+        "note": "verified directly from green-wood.com calendar"
+      }
+    }
+  ],
+  "venue_flags": {
+    "description": "Not series — standing venue attributes surfaced on any event at these venues.",
+    "entries": [
+      {
+        "venue": "MoMA PS1",
+        "flag": "always_free",
+        "detail": "Free for everyone since Jan 1, 2026; free timed tickets required online",
+        "borough": "Queens"
+      },
+      {
+        "venue": "American Museum of Natural History",
+        "flag": "resident_pwyw",
+        "detail": "NYS residents pay-what-you-wish for general admission, always",
+        "borough": "Manhattan"
+      },
+      {
+        "venue": "Brooklyn Museum",
+        "flag": "pwyw_general",
+        "detail": "Pay-what-you-wish general admission (main museum)",
+        "borough": "Brooklyn"
+      },
+      {
+        "venue": "92NY",
+        "flag": "young_discount",
+        "detail": "Under-35 tickets $25; student tickets $10; Collective membership $50/yr (under-40: networking events + up to 20% off)",
+        "borough": "Manhattan"
+      },
+      {
+        "venue": "Union Hall (Brooklyn)",
+        "flag": "geo_disambiguation",
+        "detail": "702 Union St, Brooklyn — do NOT match 'Union Hall Events' (Lakeland FL) or Union Hall VA on Eventbrite",
+        "borough": "Brooklyn"
+      }
+    ]
+  },
+  "verification_policy": {
+    "annual_pass": "Every entry gets a human re-verification by its verify_by date; seasonal entries before season open.",
+    "source_hierarchy": "Institution's own site > DCLA free-admission page (for museum hours) > major press (Gothamist/Time Out) > aggregator listicles (NEVER authoritative — found direct conflicts, including a lookalike site with wrong Shakespeare titles).",
+    "pause_lesson": "Institutions pause (Apollo renovation, First Saturdays gap, Delacorte rebuild). A missed verify_by should disable the entry, not let it run stale."
+  },
+  "inclusion_policy": "STRICT INCLUSION: this file contains ONLY verified, active series — every entry ships. Excluded/unverified series are tracked outside this file (see excluded_series_log.md), not here. The bar for adding an entry: primary-source verification with concrete days/hours/season. Err toward exclusion — a missing event is invisible; a wrong one sends a user across the city for nothing."
+}

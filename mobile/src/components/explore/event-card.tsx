@@ -9,7 +9,7 @@ import { Pressable, Text, View } from 'react-native';
 import EventInterestButton from '@/components/events/event-interest-button';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 
-import { classifyEvent, getCategoryMeta } from '@/lib/event-categories';
+import { classifyEvent, getCategoryMeta, type EventCategory } from '@/lib/event-categories';
 import { eventVenueLabel } from '@/lib/event-location';
 import { isTicketed } from '@/lib/sources';
 
@@ -31,6 +31,7 @@ export type CardEvent = {
   cover_image_url: string | null;
   source: string;
   admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+  category?: EventCategory | null;
 };
 
 type SeriesSummary = { id: string; name: string; cadence: string | null };
@@ -93,7 +94,7 @@ export default function EventCard({
       ? `${goingCount} friend${goingCount > 1 ? 's' : ''} going`
       : `${friendActivity.length} friend${friendActivity.length > 1 ? 's' : ''} interested`;
 
-  const category = classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source });
+  const category = event.category ?? classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source });
   const categoryMeta = getCategoryMeta(category);
   const CategoryIcon = categoryMeta.icon;
 

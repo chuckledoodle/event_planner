@@ -1,9 +1,11 @@
 // Mirrors types/database.ts (kept minimal — only what Edge Functions need).
 
-export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created'
+export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created' | 'atlas'
 
 export type EventAdmissionType = 'walk_in' | 'reserve' | 'ticket_paid'
 export type EventVisibility = 'friends_only' | 'friends_of_friends' | 'public'
+
+import type { EventCategory } from './event-categories.ts'
 
 export type EventInsert = {
   title: string
@@ -21,4 +23,6 @@ export type EventInsert = {
   street_address: string | null
   admission_type: EventAdmissionType | null
   visibility: EventVisibility
+  series_id?: string | null
+  category?: EventCategory | null
 }

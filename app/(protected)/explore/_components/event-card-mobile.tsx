@@ -52,7 +52,7 @@ export default function EventCardMobile({ event, userInterest, creator, friendAc
       ? `${goingCount} friend${goingCount > 1 ? 's' : ''} going`
       : `${friendActivity.length} friend${friendActivity.length > 1 ? 's' : ''} interested`
 
-  const category = classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source })
+  const category = event.category ?? classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source })
   const categoryMeta = getCategoryMeta(category)
   const CategoryIcon = categoryMeta.icon
 

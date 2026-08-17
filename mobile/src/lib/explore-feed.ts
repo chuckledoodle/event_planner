@@ -10,8 +10,10 @@
 // (RSVP count, cover image, recency) so the section is populated even for
 // brand-new users with no history — "Recommended" degrades gracefully into
 // "Popular" without a UX seam.
-// Category filter (from the chip strip) is applied client-side via
-// classifyEvent since we don't store a category column.
+// Category filter is server-side via events.category (populated at ingest
+// by classifyEvent). Past-interest scoring reads the persisted category
+// too; classifyEvent is only used as a fallback for rows that somehow
+// arrive with category=null.
 
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
@@ -32,6 +34,7 @@ export type ExploreEvent = {
   source: string;
   created_by: string | null;
   admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+  category: EventCategory | null;
   creator: { id: string; name: string; profile_photo_url: string | null } | null;
   series: { id: string; name: string; cadence: string | null } | null;
 };
@@ -50,8 +53,26 @@ export type ExploreFilters = {
   search?: string;
 };
 
+export type FeedSeries = {
+  id: string;
+  name: string;
+  cadence: string | null;
+  venue_name: string | null;
+  source: string;
+  category: EventCategory | null;
+};
+
+// Grouped feed unit. Solo events render as one card; multi-occurrence
+// series collapse into one summary card that opens all occurrences in
+// a dedicated sheet. Discover uses this for the list view; the map view
+// keeps working off `recommended` (flat) since pins are per-occurrence.
+export type FeedItem =
+  | { kind: 'event'; event: ExploreEvent }
+  | { kind: 'series'; series: FeedSeries; occurrences: ExploreEvent[] };
+
 export type ExploreFeed = {
   recommended: ExploreEvent[];
+  items: FeedItem[];
   interestByEventId: Record<string, 'going' | 'interested'>;
 };
 
@@ -77,14 +98,16 @@ export async function loadFeedCache(userId: string): Promise<FeedCache> {
 async function loadPastInterests(userId: string) {
   const { data } = await supabase
     .from('event_interests')
-    .select('event:events(title, venue_name, source, neighborhood)')
+    .select('event:events(title, venue_name, source, neighborhood, category)')
     .eq('user_id', userId);
-  type Row = { event: { title: string; venue_name: string | null; source: string | null; neighborhood: string | null } | null };
+  type Row = { event: { title: string; venue_name: string | null; source: string | null; neighborhood: string | null; category: EventCategory | null } | null };
   const categories = new Set<EventCategory>();
   const neighborhoods = new Set<string>();
   for (const r of ((data ?? []) as unknown as Row[])) {
     if (!r.event) continue;
-    categories.add(classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }));
+    categories.add(
+      r.event.category ?? classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }),
+    );
     if (r.event.neighborhood) neighborhoods.add(r.event.neighborhood);
   }
   return { categories, neighborhoods };
@@ -119,6 +142,8 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
 
   let events: ExploreEvent[] = [];
 
+  const categoryList = categories ? Array.from(categories) : [];
+
   if (isMyEvents) {
     let query = supabase
       .from('events')
@@ -130,6 +155,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     if (dateBounds.end) query = query.lte('date', dateBounds.end);
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
     if (venues.length > 0) query = query.in('venue_name', venues);
+    if (categoryList.length > 0) query = query.in('category', categoryList);
     const { data } = await query;
     events = (data ?? []) as unknown as ExploreEvent[];
   } else if (isFriendsCreated) {
@@ -145,6 +171,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
       if (dateBounds.end) query = query.lte('date', dateBounds.end);
       if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
       if (venues.length > 0) query = query.in('venue_name', venues);
+      if (categoryList.length > 0) query = query.in('category', categoryList);
       const { data } = await query;
       events = (data ?? []) as unknown as ExploreEvent[];
     }
@@ -159,6 +186,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
     if (venues.length > 0) query = query.in('venue_name', venues);
     if (sources.length > 0) query = query.in('source', sources);
+    if (categoryList.length > 0) query = query.in('category', categoryList);
     if (isSearching) {
       // ILIKE on title OR venue. `.or()` here uses PostgREST's or-filter
       // syntax; both sides escape percent-signs so users can't inject.
@@ -171,23 +199,97 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     events = (data ?? []) as unknown as ExploreEvent[];
   }
 
-  // Client-side filters: network exclusion + category filter.
+  // Network exclusion stays client-side (the id list is user-specific and
+  // large; a PostgREST `not.in` would blow past URL limits).
   const networkSet = new Set(networkEventIds);
   events = events.filter((e) => !networkSet.has(e.id));
 
-  if (categories && categories.size > 0) {
-    events = events.filter((e) => categories.has(classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source })));
-  }
-
   const eventIds = events.map((e) => e.id);
   if (eventIds.length === 0) {
-    return { recommended: [], interestByEventId: {} };
+    return { recommended: [], items: [], interestByEventId: {} };
   }
 
   const interestByEventId = await loadInterestMap(userId, eventIds);
   const recommended = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods);
+  const items = groupIntoFeedItems(recommended);
 
-  return { recommended, interestByEventId };
+  return { recommended, items, interestByEventId };
+}
+
+// Groups the ranked event list into feed items. Two grouping passes:
+//   1. Real series_id (Atlas, web-created user series) — authoritative link.
+//   2. Heuristic title+venue for events without series_id — catches recurring
+//      NYC.gov / Ticketmaster events (weekly lap swim, ongoing shows) that
+//      don't come through with a series link.
+// Preserves recommendation order: a group appears at the position of its
+// highest-ranked occurrence. Within a group, occurrences sort chronologically
+// so the series sheet lists them in date order.
+function groupIntoFeedItems(events: ExploreEvent[]): FeedItem[] {
+  const bySeriesId: Record<string, ExploreEvent[]> = {};
+  const byTitleVenue: Record<string, ExploreEvent[]> = {};
+  for (const e of events) {
+    const sid = e.series?.id;
+    if (sid) {
+      (bySeriesId[sid] ??= []).push(e);
+    } else {
+      const key = `${e.title}||${e.venue_name ?? ''}`;
+      (byTitleVenue[key] ??= []).push(e);
+    }
+  }
+
+  const emittedSeriesId = new Set<string>();
+  const emittedHeuristic = new Set<string>();
+  const items: FeedItem[] = [];
+
+  for (const e of events) {
+    const sid = e.series?.id;
+
+    if (sid) {
+      if (emittedSeriesId.has(sid)) continue;
+      emittedSeriesId.add(sid);
+      const occurrences = bySeriesId[sid].slice().sort((a, b) => a.date.localeCompare(b.date));
+      items.push({
+        kind: 'series',
+        series: {
+          id: sid,
+          name: e.series!.name,
+          cadence: e.series!.cadence,
+          venue_name: e.venue_name,
+          source: e.source,
+          category: e.category,
+        },
+        occurrences,
+      });
+      continue;
+    }
+
+    const key = `${e.title}||${e.venue_name ?? ''}`;
+    const bucket = byTitleVenue[key];
+    if (bucket && bucket.length >= 2) {
+      if (emittedHeuristic.has(key)) continue;
+      emittedHeuristic.add(key);
+      const occurrences = bucket.slice().sort((a, b) => a.date.localeCompare(b.date));
+      items.push({
+        kind: 'series',
+        series: {
+          // Synthetic id — namespaced so it can't collide with a real series
+          // UUID. Only used as a React key / opaque handle by the sheet.
+          id: `heuristic:${key}`,
+          name: e.title,
+          cadence: null,
+          venue_name: e.venue_name,
+          source: e.source,
+          category: e.category,
+        },
+        occurrences,
+      });
+      continue;
+    }
+
+    items.push({ kind: 'event', event: e });
+  }
+
+  return items;
 }
 
 // All event IDs any friend or FOF is Going / Interested to. Chunks are
@@ -263,7 +365,7 @@ async function computeRecommended(
   return events
     .filter((e) => !interestByEventId[e.id]) // don't recommend events I've already RSVP'd to
     .map((e) => {
-      const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
+      const cat = e.category ?? classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
       const categoryBonus = myCategories.has(cat) ? 3 : 0;
       const neighborhoodBonus = e.neighborhood && myNeighborhoods.has(e.neighborhood) ? 2 : 0;
       const recencyBonus = new Date(e.date).getTime() - now < SEVEN_DAYS ? 1 : 0;

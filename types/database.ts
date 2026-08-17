@@ -1,4 +1,9 @@
-export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created'
+export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created' | 'atlas'
+
+export type EventCategory =
+  | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
+  | 'food' | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
+  | 'market' | 'kids' | 'fashion'
 
 export type Series = {
   id: string
@@ -9,6 +14,7 @@ export type Series = {
   cover_image_url: string | null
   created_by: string | null
   created_at: string
+  slug: string | null
 }
 
 export type User = {
@@ -61,6 +67,7 @@ export type Event = {
   series_id: string | null
   admission_type: EventAdmissionType | null
   visibility: EventVisibility
+  category: EventCategory | null
 }
 
 export type EventInterest = {

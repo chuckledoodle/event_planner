@@ -4,6 +4,7 @@
 
 import { createAdminClient } from '../_shared/supabase.ts'
 import { forwardGeocode } from '../_shared/neighborhoods.ts'
+import { classifyEvent } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
 type NycItem = {
@@ -109,6 +110,7 @@ async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promise<Even
         street_address: null,
         admission_type: null,
         visibility: 'public',
+        category: classifyEvent({ title: item.name, venueName: addressStr, source: 'nyc_gov' }),
       })
     }
 

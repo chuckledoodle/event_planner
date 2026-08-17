@@ -8,6 +8,7 @@ import type { EventSource } from '@/types/database'
 import { parseEventHtml, type ParsedEventData } from '@/lib/parse-event-url'
 import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords, NEIGHBORHOOD_CENTROIDS } from '@/lib/neighborhoods'
 import { lookupCuratedVenue } from '@/lib/venues'
+import { classifyEvent } from '@/lib/event-categories'
 
 export async function setEventInterest(eventId: string, status: 'going' | 'interested') {
   const supabase = await createClient()
@@ -152,6 +153,7 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
     created_by: user.id,
     series_id: seriesId,
     visibility,
+    category: classifyEvent({ title, venueName, source: 'user_created' }),
   }).select('id').single()
 
   if (insertError) return { error: insertError.message }

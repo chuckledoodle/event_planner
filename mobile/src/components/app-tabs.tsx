@@ -1,5 +1,4 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
@@ -12,9 +11,15 @@ import { useUnreadShareCount } from '@/lib/shared-events';
 // - Discover: `sparkles` — featured / curated events
 // - My Plans: `calendar` — literal
 // - Profile: `person.crop.circle.fill` — standard identity icon
+//
+// Colorway: tab bar tracks the SCREEN theme, not the iOS system appearance.
+// All four tab screens are dark-themed (bg #080D16), so the tab bar is
+// always dark. Previous version keyed off useColorScheme() which flipped
+// light↔dark whenever iOS auto-mode toggled at sunset — mismatching the
+// hardcoded-dark screens. If a light-themed screen is ever added, wire
+// this back through a per-screen theme signal, not the system setting.
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const colors = Colors.dark;
   const unreadShares = useUnreadShareCount();
   const pendingFriendReqs = useIncomingFriendRequestCount();
   // iOS caps native tab badges visually — show "99+" for anything over 99.
