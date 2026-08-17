@@ -8,7 +8,7 @@ import { Image } from 'expo-image';
 import { Layers } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-import { useSeriesSheet } from '@/components/events/series-sheet-context';
+import { useEventSheet } from '@/components/events/event-sheet-context';
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories';
 import type { ExploreEvent, FeedSeries } from '@/lib/explore-feed';
 
@@ -37,7 +37,7 @@ type Props = {
 };
 
 export default function SeriesCard({ series, occurrences }: Props) {
-  const { openSeries } = useSeriesSheet();
+  const { openEvent } = useEventSheet();
   const meta = getCategoryMeta(
     classifyEvent({ title: series.name, venueName: series.venue_name, source: series.source }),
   );
@@ -47,22 +47,25 @@ export default function SeriesCard({ series, occurrences }: Props) {
   const dateRange = formatDateRange(occurrences);
   const countLabel = `${occurrences.length} upcoming`;
 
+  // Open the standard event sheet at the earliest upcoming occurrence. The
+  // sheet's own "Also on" chip strip surfaces the other dates in this series,
+  // so users get the familiar UI + still see the full recurrence set.
+  const primary = occurrences[0];
+
   return (
     <View
       style={{ width: CARD_WIDTH }}
       className="overflow-hidden rounded-xl border border-white/8 bg-[#0F1523]">
       <Pressable
         onPress={() =>
-          openSeries(series.id, {
-            name: series.name,
+          openEvent(primary.id, {
+            title: series.name,
+            date: primary.date,
             venueName: series.venue_name,
-            cadence: series.cadence,
+            externalUrl: primary.external_url,
             source: series.source,
-            occurrences: occurrences.map((o) => ({
-              id: o.id,
-              date: o.date,
-              admission_type: o.admission_type,
-            })),
+            admissionType: primary.admission_type,
+            myInterest: null,
           })
         }
         className="active:opacity-80">

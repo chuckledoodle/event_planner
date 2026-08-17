@@ -13,8 +13,6 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import EventDetailContent from '@/components/events/event-detail-content';
 import { EventSheetContext, type EventSheetHint, type FocusCreatedSignal } from '@/components/events/event-sheet-context';
-import SeriesSheetContent from '@/components/events/series-sheet-content';
-import { SeriesSheetContext, type SeriesSheetHint } from '@/components/events/series-sheet-context';
 import ShareSheetContent from '@/components/events/share-sheet-content';
 import { ShareSheetContext, type ShareTarget } from '@/components/events/share-sheet-context';
 import CreateEventSheet, { type LocationHint } from '@/components/explore/create-event-sheet';
@@ -26,7 +24,6 @@ import { useSession } from '@/lib/auth';
 const EVENT_SNAPS = ['45%', '90%'];
 const FRIEND_SNAPS = ['85%'];
 const SHARE_SNAPS = ['55%'];
-const SERIES_SNAPS = ['60%', '90%'];
 
 export function SheetsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
@@ -76,20 +73,6 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
 
   const shareValue = useMemo(() => ({ openShare, closeShare }), [openShare, closeShare]);
 
-  // ── Series sheet ──────────────────────────────────────────────────────────
-  const seriesSheetRef = useRef<BottomSheetModal>(null);
-  const [seriesId, setSeriesId] = useState<string | null>(null);
-  const [seriesHint, setSeriesHint] = useState<SeriesSheetHint | null>(null);
-
-  const openSeries = useCallback((id: string, h: SeriesSheetHint) => {
-    setSeriesId(id);
-    setSeriesHint(h);
-    seriesSheetRef.current?.present();
-  }, []);
-  const closeSeries = useCallback(() => seriesSheetRef.current?.dismiss(), []);
-
-  const seriesValue = useMemo(() => ({ openSeries, closeSeries }), [openSeries, closeSeries]);
-
   // ── Create event sheet ────────────────────────────────────────────────────
   const createSheetRef = useRef<BottomSheetModal>(null);
   const [createHint, setCreateHint] = useState<LocationHint | null>(null);
@@ -104,7 +87,6 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
 
   return (
     <EventSheetContext.Provider value={eventValue}>
-      <SeriesSheetContext.Provider value={seriesValue}>
       <FriendSheetContext.Provider value={friendValue}>
         <ShareSheetContext.Provider value={shareValue}>
         <CreateEventSheetContext.Provider value={createValue}>
@@ -164,29 +146,10 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
           {session ? (
             <CreateEventSheet ref={createSheetRef} userId={session.user.id} hint={createHint} />
           ) : null}
-
-          <BottomSheetModal
-            ref={seriesSheetRef}
-            snapPoints={SERIES_SNAPS}
-            enablePanDownToClose
-            onDismiss={() => {
-              setSeriesId(null);
-              setSeriesHint(null);
-            }}
-            backgroundStyle={{ backgroundColor: '#0F1523' }}
-            handleIndicatorStyle={{ backgroundColor: '#52525C' }}
-            backdropComponent={(props) => (
-              <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.55} pressBehavior="close" />
-            )}>
-            {seriesId && seriesHint ? (
-              <SeriesSheetContent seriesId={seriesId} hint={seriesHint} onClose={closeSeries} />
-            ) : null}
-          </BottomSheetModal>
         </BottomSheetModalProvider>
         </CreateEventSheetContext.Provider>
         </ShareSheetContext.Provider>
       </FriendSheetContext.Provider>
-      </SeriesSheetContext.Provider>
     </EventSheetContext.Provider>
   );
 }
