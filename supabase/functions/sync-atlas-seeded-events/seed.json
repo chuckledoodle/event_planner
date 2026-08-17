@@ -141,7 +141,7 @@
       },
       "admission": "open",
       "cost": "free entry",
-      "url": "https://www.brooklynflea.com",
+      "url": "https://www.brooklynflea.com/dumboflea",
       "verify_by": "2027-03-01",
       "verified": {
         "date": "2026-08-16"
@@ -169,7 +169,7 @@
       "season": null,
       "admission": "open",
       "cost": "free entry",
-      "url": "https://www.brooklynflea.com",
+      "url": "https://www.brooklynflea.com/chelseaflea",
       "blurb_facts": "Historic 1976 antiques market (Warhol shopped here), relaunched 2026 under Brooklyn Flea/Smorgasburg management. Vintage, antiques, collectibles.",
       "notes": "Year-round weekends: verified operating in both March 2026 (Sat+Sun 8am-5pm per contemporaneous coverage) and August 2026 (listed on official brooklynflea.com), spanning cold and warm seasons.",
       "verify_by": "2027-03-01",
@@ -236,7 +236,7 @@
         "advance": "P35D",
         "note": "tickets released up to 5 weeks ahead; capacity limited — ticket-drop notification trigger"
       },
-      "url": "https://whitney.org/admission/free-friday-nights",
+      "url": "https://whitney.org/visit/free-admission/free-friday-nights",
       "blurb_facts": "Weekly free evening incl. exhibitions + special programming (performances, DJ sets vary weekly; some sub-events separately ticketed). Pair with weekly scrape of that week's lineup.",
       "verify_by": "2027-01-15",
       "verified": {
@@ -269,7 +269,7 @@
         "type": "rolling",
         "advance": "P30D"
       },
-      "url": "https://whitney.org",
+      "url": "https://whitney.org/visit/free-admission/second-sundays",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16"
@@ -296,7 +296,7 @@
       "admission": "reserve",
       "cost": "free (NY State residents)",
       "eligibility": "NYS residents",
-      "url": "https://www.moma.org",
+      "url": "https://visit.moma.org/select/uniqlo",
       "blurb_facts": "Free for all New York State residents Friday evenings (launched Jan 2026).",
       "verify_by": "2027-01-15",
       "verified": {
@@ -323,7 +323,7 @@
       },
       "admission": "open",
       "cost": "free",
-      "url": "https://movingimage.org",
+      "url": "https://movingimage.org/visit/museum-admission-tickets/",
       "blurb_facts": "Free general admission, no reservation required. Astoria anchor for the free-museum shelf.",
       "verify_by": "2027-01-15",
       "verified": {
@@ -350,7 +350,7 @@
       },
       "admission": "reserve",
       "cost": "free",
-      "url": "https://www.themorgan.org",
+      "url": "https://www.themorgan.org/free-friday-evenings",
       "notes": "Hours corrected to 5-8pm per DCLA official page; must reserve in advance.",
       "verify_by": "2027-01-15",
       "verified": {
@@ -388,7 +388,7 @@
       },
       "admission": "reserve",
       "cost": "free",
-      "url": "https://www.brooklynmuseum.org/visit/first_saturdays",
+      "url": "https://www.brooklynmuseum.org/event-series/first-saturdays",
       "notes": "Relaunched February 2026 with required free registration after an early-2026 pause tied to museum budget cuts. Active months (Feb-Jun, Aug, Oct) verified against the museum's published program.",
       "verify_by": "2026-12-01",
       "verified": {
@@ -415,7 +415,7 @@
       },
       "admission": "open",
       "cost": "free",
-      "url": "https://mjhnyc.org",
+      "url": "https://mjhnyc.org/visitor-information/",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16",
@@ -447,7 +447,7 @@
         "when": "Mondays 07:00",
         "note": "tickets released same-day Monday 7am on website — sharp drop, good notification trigger"
       },
-      "url": "https://www.911memorial.org",
+      "url": "https://www.911memorial.org/visit/tickets/museum-admission-discounts",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16",
@@ -474,7 +474,7 @@
       },
       "admission": "open",
       "cost": "pwyw",
-      "url": "https://www.frick.org",
+      "url": "https://www.frick.org/tickets/discounted_free",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16",
@@ -506,7 +506,7 @@
       },
       "admission": "reserve",
       "cost": "free",
-      "url": "https://www.frick.org",
+      "url": "https://www.frick.org/programs/first_fridays",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16"
@@ -539,7 +539,8 @@
       "verified": {
         "date": "2026-08-16",
         "note": "DCLA page; aggregator lists conflict on this one — trust DCLA/institution only"
-      }
+      },
+      "url": "https://www.guggenheim.org/plan-your-visit/discounts"
     },
     {
       "id": "mcny-free-wednesdays",
@@ -562,7 +563,7 @@
       },
       "admission": "open",
       "cost": "free",
-      "url": "https://www.mcny.org",
+      "url": "https://www.mcny.org/visit",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16",
@@ -586,7 +587,7 @@
       },
       "admission": "open",
       "cost": "pwyw",
-      "url": "https://www.cooperhewitt.org",
+      "url": "https://www.cooperhewitt.org/visit/plan-your-visit/",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16",
@@ -613,7 +614,7 @@
       },
       "admission": "open",
       "cost": "pwyw",
-      "url": "https://www.icp.org",
+      "url": "https://www.icp.org/visit",
       "verify_by": "2027-01-15",
       "verified": {
         "date": "2026-08-16"
@@ -640,7 +641,7 @@
       },
       "admission": "reserve",
       "cost": "pwyw",
-      "url": "https://www.noguchi.org",
+      "url": "https://tickets.noguchi.org/products/free-first-friday",
       "notes": "Must reserve in advance; fills quickly. Astoria/LIC-orbit entry for the borough wedge.",
       "verify_by": "2027-01-15",
       "verified": {
@@ -676,7 +677,7 @@
       },
       "admission": "reserve",
       "cost": "free",
-      "url": "https://www.intrepidmuseum.org",
+      "url": "https://intrepidmuseum.org/plan-your-visit/visitor-information/tickets",
       "blurb_facts": "Special programming: summer movie series, guest speakers, stargazing on the flight deck.",
       "verify_by": "2027-03-01",
       "verified": {
@@ -801,7 +802,7 @@
       },
       "admission": "open",
       "cost": "free",
-      "url": "https://brooklynbridgepark.org",
+      "url": "https://www.brooklynbridgepark.org/events/movies-with-a-view/",
       "blurb_facts": "Skyline-backdrop film series; 2026 lineup incl. Hamilton (Jul 2), Do the Right Thing (Aug 13).",
       "verify_by": "2027-05-01",
       "verified": {
@@ -900,7 +901,8 @@
       "verify_by": "2027-05-01",
       "verified": {
         "date": "2026-08-16"
-      }
+      },
+      "url": "https://riversideparknyc.org/event/pier-i-picture-show-2-2/"
     },
     {
       "id": "rooftop-films-summer",

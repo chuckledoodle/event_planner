@@ -166,10 +166,6 @@ Deno.serve(async (req) => {
         venue_name: s.venue.name,
         borough: s.venue.borough,
         cover_image_url: null,
-        // TODO: most museum series carry a homepage URL rather than a deep link
-        // to the free-day / PWYW booking page (e.g. 9/11 Memorial → homepage).
-        // Update seed.json url fields per-museum, then redeploy + invoke to
-        // upsert-overwrite existing rows.
         external_url: s.url ?? null,
         external_id: `${s.id}:${occ.nyDate}`,
         source: 'atlas' as EventSource,
