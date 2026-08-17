@@ -50,8 +50,25 @@ export type ExploreFilters = {
   search?: string;
 };
 
+export type FeedSeries = {
+  id: string;
+  name: string;
+  cadence: string | null;
+  venue_name: string | null;
+  source: string;
+};
+
+// Grouped feed unit. Solo events render as one card; multi-occurrence
+// series collapse into one summary card that opens all occurrences in
+// a dedicated sheet. Discover uses this for the list view; the map view
+// keeps working off `recommended` (flat) since pins are per-occurrence.
+export type FeedItem =
+  | { kind: 'event'; event: ExploreEvent }
+  | { kind: 'series'; series: FeedSeries; occurrences: ExploreEvent[] };
+
 export type ExploreFeed = {
   recommended: ExploreEvent[];
+  items: FeedItem[];
   interestByEventId: Record<string, 'going' | 'interested'>;
 };
 
@@ -181,13 +198,51 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
 
   const eventIds = events.map((e) => e.id);
   if (eventIds.length === 0) {
-    return { recommended: [], interestByEventId: {} };
+    return { recommended: [], items: [], interestByEventId: {} };
   }
 
   const interestByEventId = await loadInterestMap(userId, eventIds);
   const recommended = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods);
+  const items = groupIntoFeedItems(recommended);
 
-  return { recommended, interestByEventId };
+  return { recommended, items, interestByEventId };
+}
+
+// Groups the ranked event list into feed items. Preserves the
+// recommendation order: each series appears at the position of its
+// highest-ranked occurrence. Within a series, occurrences are sorted
+// by date ascending so the series sheet lists them chronologically.
+function groupIntoFeedItems(events: ExploreEvent[]): FeedItem[] {
+  const bySeries: Record<string, ExploreEvent[]> = {};
+  for (const e of events) {
+    const sid = e.series?.id;
+    if (sid) (bySeries[sid] ??= []).push(e);
+  }
+
+  const seen = new Set<string>();
+  const items: FeedItem[] = [];
+  for (const e of events) {
+    const sid = e.series?.id;
+    if (!sid) {
+      items.push({ kind: 'event', event: e });
+      continue;
+    }
+    if (seen.has(sid)) continue;
+    seen.add(sid);
+    const occurrences = bySeries[sid].slice().sort((a, b) => a.date.localeCompare(b.date));
+    items.push({
+      kind: 'series',
+      series: {
+        id: e.series!.id,
+        name: e.series!.name,
+        cadence: e.series!.cadence,
+        venue_name: e.venue_name,
+        source: e.source,
+      },
+      occurrences,
+    });
+  }
+  return items;
 }
 
 // All event IDs any friend or FOF is Going / Interested to. Chunks are

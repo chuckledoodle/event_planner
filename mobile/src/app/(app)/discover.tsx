@@ -24,13 +24,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AtlasBackground from '@/components/atlas-background';
 import DiscoverCard from '@/components/discover/discover-card';
+import SeriesCard from '@/components/discover/series-card';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import CategoryFilterStrip from '@/components/friends/category-filter-strip';
 import EventPinMap from '@/components/friends/event-pin-map';
 import DateTimeField from '@/components/ui/date-time-field';
 import { useSession } from '@/lib/auth';
 import type { EventCategory } from '@/lib/event-categories';
-import { loadExploreFeed, loadFeedCache, type ExploreEvent, type ExploreFeed, type FeedCache } from '@/lib/explore-feed';
+import { loadExploreFeed, loadFeedCache, type ExploreEvent, type ExploreFeed, type FeedCache, type FeedItem } from '@/lib/explore-feed';
 
 type ViewMode = 'list' | 'map';
 type TimeChip = 'any' | 'this_week' | 'this_weekend' | 'custom';
@@ -124,8 +125,9 @@ export default function DiscoverScreen() {
   }
 
   const allEvents = feed?.recommended ?? [];
-  const events = allEvents.slice(0, visibleCount);
-  const canShowMore = allEvents.length > visibleCount;
+  const allItems = feed?.items ?? [];
+  const items = allItems.slice(0, visibleCount);
+  const canShowMore = allItems.length > visibleCount;
 
   if (!userId) return null;
 
@@ -196,7 +198,7 @@ export default function DiscoverScreen() {
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color="#8E8E98" />
         </View>
-      ) : events.length === 0 ? (
+      ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className="text-center text-sm text-[#52525C]">
             {searchDebounced.length > 0
@@ -211,7 +213,7 @@ export default function DiscoverScreen() {
           contentContainerClassName="pt-4 pb-24"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
           <RecommendedGrid
-            events={events}
+            items={items}
             userId={userId}
             interestByEventId={feed.interestByEventId}
             onShowMore={canShowMore ? () => setVisibleCount((n) => n + PAGE_SIZE) : undefined}
@@ -253,21 +255,21 @@ function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: Tim
 }
 
 function RecommendedGrid({
-  events,
+  items,
   userId,
   interestByEventId,
   onShowMore,
 }: {
-  events: ExploreEvent[];
+  items: FeedItem[];
   userId: string;
   interestByEventId: Record<string, 'going' | 'interested'>;
   onShowMore?: () => void;
 }) {
   const columns = useMemo(() => {
-    const cols: ExploreEvent[][] = [];
-    for (let i = 0; i < events.length; i += GRID_ROWS) cols.push(events.slice(i, i + GRID_ROWS));
+    const cols: FeedItem[][] = [];
+    for (let i = 0; i < items.length; i += GRID_ROWS) cols.push(items.slice(i, i + GRID_ROWS));
     return cols;
-  }, [events]);
+  }, [items]);
 
   return (
     <ScrollView
@@ -276,14 +278,22 @@ function RecommendedGrid({
       contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}>
       {columns.map((col, i) => (
         <View key={i} style={{ gap: 10 }}>
-          {col.map((event) => (
-            <DiscoverCard
-              key={event.id}
-              event={event}
-              userId={userId}
-              userInterest={interestByEventId[event.id] ?? null}
-            />
-          ))}
+          {col.map((item) =>
+            item.kind === 'series' ? (
+              <SeriesCard
+                key={`series:${item.series.id}`}
+                series={item.series}
+                occurrences={item.occurrences}
+              />
+            ) : (
+              <DiscoverCard
+                key={item.event.id}
+                event={item.event}
+                userId={userId}
+                userInterest={interestByEventId[item.event.id] ?? null}
+              />
+            ),
+          )}
         </View>
       ))}
       {onShowMore ? <ShowMoreColumn onPress={onShowMore} /> : null}
