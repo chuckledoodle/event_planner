@@ -38,6 +38,9 @@ export type InviteLink = {
   created_at: string
 }
 
+export type EventAdmissionType = 'walk_in' | 'reserve' | 'ticket_paid'
+export type EventVisibility = 'friends_only' | 'friends_of_friends' | 'public'
+
 export type Event = {
   id: string
   title: string
@@ -56,6 +59,8 @@ export type Event = {
   neighborhood: string | null
   street_address: string | null
   series_id: string | null
+  admission_type: EventAdmissionType | null
+  visibility: EventVisibility
 }
 
 export type EventInterest = {

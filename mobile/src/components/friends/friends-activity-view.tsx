@@ -3,6 +3,7 @@
 // slider, optional create-event FAB).
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, Text, View } from 'react-native';
 import type { Region } from 'react-native-maps';
@@ -39,10 +40,11 @@ function getWeekBounds(weekIndex: number): { start: Date; end: Date } {
 
 type Props = {
   myUserId: string;
+  onCreateEvent?: () => void;
   onMapLongPress?: (coord: { latitude: number; longitude: number }) => void;
 };
 
-export default function FriendsActivityView({ myUserId, onMapLongPress }: Props) {
+export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLongPress }: Props) {
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
   // Slider hugs the tab bar (no gap); FAB anchors 60pt above that.
@@ -260,6 +262,29 @@ export default function FriendsActivityView({ myUserId, onMapLongPress }: Props)
         <TimeSlider value={selectedWeek} onChange={setSelectedWeek} totalWeeks={TOTAL_WEEKS} />
       </View>
 
+      {onCreateEvent ? (
+        <Pressable
+          onPress={onCreateEvent}
+          hitSlop={8}
+          style={{
+            position: 'absolute',
+            right: 16,
+            bottom: bottomChromeOffset + 60,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: '#3B7DD8',
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.35,
+            shadowRadius: 6,
+            elevation: 6,
+          }}>
+          <Plus size={26} color="#fff" strokeWidth={2.5} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

@@ -4,6 +4,7 @@ import type { Event } from '@/types/database'
 import EventInterestButton from './event-interest-button'
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories'
 import { eventVenueLabel } from '@/lib/event-location'
+import { isTicketed } from '@/lib/sources'
 import type { FriendAttendee } from './event-card'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
@@ -116,7 +117,7 @@ export default function EventCardMobile({ event, userInterest, creator, friendAc
         )}
       </div>
       <div className="relative z-10 shrink-0">
-        <EventInterestButton eventId={event.id} userInterest={userInterest} variant="icons" />
+        <EventInterestButton eventId={event.id} userInterest={userInterest} hideGoing={isTicketed(event.admission_type)} variant="icons" />
       </div>
     </div>
   )

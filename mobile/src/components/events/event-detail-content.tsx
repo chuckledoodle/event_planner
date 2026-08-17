@@ -10,10 +10,12 @@
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { Flag, X } from 'lucide-react-native';
+import { Check, Flag, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react-native';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import EventInterestButton from './event-interest-button';
 import { useEventSheet, type EventSheetHint } from './event-sheet-context';
@@ -23,6 +25,7 @@ import { useFriendSheet } from '@/components/friends/friend-sheet-context';
 import type { PinFriend } from '@/components/friends/event-pin';
 import { useSession } from '@/lib/auth';
 import { eventVenueLabel } from '@/lib/event-location';
+import { isTicketed } from '@/lib/sources';
 import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
 
@@ -38,6 +41,7 @@ type EventCore = {
   cover_image_url: string | null;
   external_url: string | null;
   source: string;
+  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
   creator: { id: string; name: string; profile_photo_url: string | null } | null;
   series: { id: string; name: string; cadence: string | null } | null;
 };
@@ -202,7 +206,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
           neighborhood: null,
           street_address: null,
           cover_image_url: null,
-          source: '',
+          source: hint.source ?? '',
+          admission_type: hint.admissionType ?? null,
           creator: null,
           series: null,
         }
@@ -218,6 +223,10 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   );
   const [myInterest, setMyInterest] = useState<'going' | 'interested' | null>(hint?.myInterest ?? null);
   const [attendeesLoaded, setAttendeesLoaded] = useState(false);
+  // Nudge state — true when the user tapped "Get tickets" for this event and
+  // hasn't yet returned. Set from AsyncStorage on mount; cleared on unmount so
+  // the elevated nudge only shows on the first return visit.
+  const [nudgeElevated, setNudgeElevated] = useState(false);
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
   const [siblings, setSiblings] = useState<{ id: string; date: string }[]>([]);
@@ -227,7 +236,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     const [{ data: eventRaw }, { data: attendeesRaw }, { data: myInterestRaw }] = await Promise.all([
       supabase
         .from('events')
-        .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
+        .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,admission_type,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
         .eq('id', eventId)
         .maybeSingle(),
       supabase
@@ -293,6 +302,44 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     setSiblings([]);
     load();
   }, [load]);
+
+  // Get-tickets tap tracker: if the user tapped "Get tickets" on this event
+  // previously, elevate the "I'm going" chip on this mount. Cleared on unmount
+  // so returning later shows the plain (non-elevated) chip.
+  useEffect(() => {
+    if (!eventId) return;
+    const key = `get_tickets_tapped:${eventId}`;
+    let cancelled = false;
+    AsyncStorage.getItem(key).then((v) => {
+      if (!cancelled && v) setNudgeElevated(true);
+    });
+    return () => {
+      cancelled = true;
+      AsyncStorage.removeItem(key).catch(() => {});
+    };
+  }, [eventId]);
+
+  async function handleGetTicketsPress(url: string) {
+    await AsyncStorage.setItem(`get_tickets_tapped:${eventId}`, new Date().toISOString()).catch(() => {});
+    Linking.openURL(url);
+  }
+
+  async function handleMarkGoing() {
+    if (!userId) return;
+    // Optimistic: flip local state before the DB write, then reconcile.
+    setMyInterest('going');
+    setNudgeElevated(false);
+    const { error } = await supabase
+      .from('event_interests')
+      .upsert({ user_id: userId, event_id: eventId, status: 'going' }, { onConflict: 'user_id,event_id' });
+    if (error) {
+      // Roll back on failure — reload will restore true state.
+      await load();
+      return;
+    }
+    await load();
+    bumpRefresh();
+  }
 
   if (!userId) return null;
 
@@ -382,6 +429,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   eventId={core.id}
                   userId={userId}
                   userInterest={myInterest}
+                  hideGoing={isTicketed(core.admission_type)}
                   onChange={async () => {
                     await load();
                     bumpRefresh();
@@ -396,13 +444,55 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
             </View>
 
             {core.external_url ? (
-              <Pressable
-                onPress={() => Linking.openURL(core.external_url!)}
-                className="rounded-xl border border-white/10 py-2.5 active:opacity-70">
-                <Text className="text-center text-sm font-semibold text-[#8E8E98]">
-                  View on source site ↗
-                </Text>
-              </Pressable>
+              isTicketed(core.admission_type) ? (
+                <Pressable
+                  onPress={() => handleGetTicketsPress(core.external_url!)}
+                  className="rounded-xl bg-[#3B7DD8] py-3 active:opacity-80">
+                  <Text className="text-center text-sm font-semibold text-white">
+                    Get tickets ↗
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => Linking.openURL(core.external_url!)}
+                  className="rounded-xl border border-white/10 py-2.5 active:opacity-70">
+                  <Text className="text-center text-sm font-semibold text-[#8E8E98]">
+                    View on source site ↗
+                  </Text>
+                </Pressable>
+              )
+            ) : null}
+
+            {/* Firm-commit chip — ticketed events only, hidden when already
+                Going. Elevated (with contextual copy) if the user tapped
+                "Get tickets" on this event; plain otherwise. */}
+            {isTicketed(core.admission_type) && myInterest !== 'going' ? (
+              <View className="gap-1.5">
+                {nudgeElevated ? (
+                  <Text className="text-xs font-medium text-[#8E8E98]">
+                    Got your ticket? Mark yourself going.
+                  </Text>
+                ) : null}
+                <Pressable
+                  onPress={handleMarkGoing}
+                  className={`flex-row items-center justify-center gap-1.5 self-start rounded-full px-3 py-1.5 ${
+                    nudgeElevated
+                      ? 'border border-emerald-500 bg-emerald-600'
+                      : 'border border-white/15 bg-white/5 active:bg-white/10'
+                  }`}>
+                  <Check
+                    size={14}
+                    color={nudgeElevated ? '#fff' : '#8E8E98'}
+                    strokeWidth={2.5}
+                  />
+                  <Text
+                    className={`text-xs font-semibold ${
+                      nudgeElevated ? 'text-white' : 'text-[#8E8E98]'
+                    }`}>
+                    I&apos;m going
+                  </Text>
+                </Pressable>
+              </View>
             ) : null}
 
             {core.cover_image_url ? (

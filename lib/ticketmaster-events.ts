@@ -133,6 +133,8 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
         longitude: lng,
         neighborhood,
         street_address: null,
+        admission_type: 'ticket_paid',
+        visibility: 'public',
       })
     }
 

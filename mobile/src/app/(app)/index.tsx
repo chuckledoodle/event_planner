@@ -1,8 +1,8 @@
 // Home = Friends activity map. Edge-to-edge (extends behind status bar,
 // Google Maps style). Long-pressing the map drops a pin and opens the
 // create-event sheet with the exact coords + auto-resolved neighborhood.
-// The create-event sheet itself is mounted globally in SheetsProvider so
-// the center "+" tab in the bottom nav can open it from any screen.
+// The bottom-right FAB opens the sheet cold (no location hint), so users
+// have two ways in: precise pin drop (long-press) or generic create (FAB).
 // Friends management lives in the Profile tab.
 
 import { View } from 'react-native';
@@ -33,7 +33,11 @@ export default function FriendsScreen() {
 
   return (
     <View className="flex-1 bg-[#080D16]">
-      <FriendsActivityView myUserId={myUserId} onMapLongPress={handleMapLongPress} />
+      <FriendsActivityView
+        myUserId={myUserId}
+        onCreateEvent={() => openCreate()}
+        onMapLongPress={handleMapLongPress}
+      />
     </View>
   );
 }

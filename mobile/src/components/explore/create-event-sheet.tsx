@@ -42,6 +42,16 @@ type Props = {
 
 const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
 
+const VISIBILITY_OPTIONS: readonly {
+  value: 'friends_only' | 'friends_of_friends' | 'public';
+  label: string;
+  description: string;
+}[] = [
+  { value: 'friends_only', label: 'Friends', description: 'Only your direct friends can see this event.' },
+  { value: 'friends_of_friends', label: 'Friends+', description: 'Your friends and their friends can see this event.' },
+  { value: 'public', label: 'Public', description: 'Anyone on Atlas can see this event.' },
+];
+
 export default function CreateEventSheet({ userId, hint, ref }: Props) {
   const { openEvent, bumpRefresh, setFocusCreated } = useEventSheet();
 
@@ -65,6 +75,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
   const [description, setDescription] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
   const [showNeighborhoodPicker, setShowNeighborhoodPicker] = useState(false);
+  const [visibility, setVisibility] = useState<'friends_only' | 'friends_of_friends' | 'public'>('friends_only');
 
   // Coords sourced from a map long-press. When present we skip the geocode
   // Edge Function on submit — exact tap location beats any address guess.
@@ -193,6 +204,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
         external_url: externalUrl.trim() || null,
         source: 'user_created',
         created_by: userId,
+        visibility,
       })
       .select('id')
       .single();
@@ -470,6 +482,32 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
               />
             </FormField>
           ) : null}
+
+          <FormField label="Who can see this?">
+            <View className="flex-row gap-1.5">
+              {VISIBILITY_OPTIONS.map((opt) => {
+                const selected = visibility === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => setVisibility(opt.value)}
+                    className={`flex-1 rounded-xl px-2 py-2 ${
+                      selected ? 'border border-[#3B7DD8] bg-[#3B7DD8]/15' : 'border border-white/10 bg-white/5 active:bg-white/10'
+                    }`}>
+                    <Text
+                      className={`text-center text-xs font-semibold ${
+                        selected ? 'text-[#3B7DD8]' : 'text-[#8E8E98]'
+                      }`}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text className="text-[10px] text-[#52525C]">
+              {VISIBILITY_OPTIONS.find((o) => o.value === visibility)!.description}
+            </Text>
+          </FormField>
         </View>
         ) : null}
 

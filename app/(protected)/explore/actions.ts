@@ -53,6 +53,11 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
   let neighborhood = (formData.get('neighborhood') as string | null)?.trim() || null
   const seriesName = (formData.get('series_name') as string | null)?.trim() || null
   const seriesCadence = (formData.get('series_cadence') as string | null)?.trim() || null
+  const visibilityInput = (formData.get('visibility') as string | null) ?? 'friends_only'
+  const visibility: 'friends_only' | 'friends_of_friends' | 'public' =
+    visibilityInput === 'public' || visibilityInput === 'friends_of_friends'
+      ? visibilityInput
+      : 'friends_only'
 
   if (!title || title.length > 200) return { error: 'Title is required (max 200 chars)' }
   if (venueName && venueName.length > 200) return { error: 'Venue is too long (max 200 chars)' }
@@ -146,6 +151,7 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
     source: 'user_created' as EventSource,
     created_by: user.id,
     series_id: seriesId,
+    visibility,
   }).select('id').single()
 
   if (insertError) return { error: insertError.message }

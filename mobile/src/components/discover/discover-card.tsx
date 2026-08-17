@@ -11,6 +11,7 @@ import EventInterestButton from '@/components/events/event-interest-button';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories';
 import type { ExploreEvent } from '@/lib/explore-feed';
+import { isTicketed } from '@/lib/sources';
 
 const CARD_WIDTH = 160;
 const COVER_HEIGHT = 56;
@@ -62,6 +63,8 @@ export default function DiscoverCard({ event, userId, userInterest }: Props) {
             date: event.date,
             venueName: event.venue_name,
             externalUrl: event.external_url,
+            source: event.source,
+            admissionType: event.admission_type,
             myInterest: userInterest,
           })
         }
@@ -99,6 +102,7 @@ export default function DiscoverCard({ event, userId, userInterest }: Props) {
           userInterest={userInterest}
           variant="icons"
           horizontal
+          hideGoing={isTicketed(event.admission_type)}
           onChange={bumpRefresh}
         />
       </View>

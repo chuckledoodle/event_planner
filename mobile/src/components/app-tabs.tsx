@@ -44,17 +44,6 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
-      {/* Center-tab "+" — routes to a stub that opens the create sheet from
-          any tab and bounces back. See app/(app)/create.tsx. */}
-      <NativeTabs.Trigger name="create">
-        <NativeTabs.Trigger.Label>Create</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf="plus.circle.fill"
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="my-plans">
         <NativeTabs.Trigger.Label>My Plans</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

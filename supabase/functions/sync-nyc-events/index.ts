@@ -107,6 +107,8 @@ async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promise<Even
         longitude: geo.lng,
         neighborhood: geo.neighborhood,
         street_address: null,
+        admission_type: null,
+        visibility: 'public',
       })
     }
 

@@ -5,6 +5,7 @@ import EventInterestButton from './event-interest-button'
 import SendButton from './send-button'
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories'
 import { eventVenueLabel } from '@/lib/event-location'
+import { isTicketed } from '@/lib/sources'
 
 type Creator = { id: string; name: string; photoUrl: string | null }
 export type FriendAttendee = { id: string; name: string; photoUrl: string | null; status: 'going' | 'interested' }
@@ -144,7 +145,7 @@ export default function EventCard({ event, userInterest, creator, friendActivity
         )}
 
         <div className="mt-auto">
-          <EventInterestButton eventId={event.id} userInterest={userInterest} extra={<SendButton eventId={event.id} eventTitle={event.title} />} />
+          <EventInterestButton eventId={event.id} userInterest={userInterest} hideGoing={isTicketed(event.admission_type)} extra={<SendButton eventId={event.id} eventTitle={event.title} />} />
         </div>
       </div>
     </div>

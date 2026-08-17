@@ -133,6 +133,8 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
         longitude: lng,
         neighborhood,
         street_address: null,
+        admission_type: 'ticket_paid',
+        visibility: 'public',
       })
     }
 

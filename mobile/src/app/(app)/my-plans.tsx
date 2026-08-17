@@ -2,7 +2,7 @@
 // (Shared with me). Second tab in the bottom nav after Atlas.
 
 import { useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,9 +16,11 @@ import {
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import AtlasBackground from '@/components/atlas-background';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import MyPlansCalendar, { MyPlanEvent } from '@/components/plans/my-plans-calendar';
 import { useSession } from '@/lib/auth';
+import { isTicketed } from '@/lib/sources';
 import { supabase } from '@/lib/supabase';
 import { STATUS_COLORS } from '@/lib/status-colors';
 
@@ -34,6 +36,7 @@ type PlanRow = {
     borough: string | null;
     external_url: string | null;
     source: string;
+    admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
   } | null;
 };
 
@@ -77,7 +80,7 @@ export default function MyPlansScreen() {
     if (!userId) return;
     const { data } = await supabase
       .from('event_interests')
-      .select('status, event:events(id,title,date,venue_name,borough,external_url,source)')
+      .select('status, event:events(id,title,date,venue_name,borough,external_url,source,admission_type)')
       .eq('user_id', userId)
       .order('event(date)', { ascending: true });
 
@@ -91,6 +94,7 @@ export default function MyPlansScreen() {
         borough: r.event!.borough,
         externalUrl: r.event!.external_url,
         source: r.event!.source,
+        admissionType: r.event!.admission_type,
         status: r.status as 'going' | 'interested',
       }));
     setEvents(plans);
@@ -192,6 +196,7 @@ export default function MyPlansScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#080D16]">
+      <AtlasBackground />
       <View className="px-6 pt-4">
         <View className="flex-row gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
           <TabButton
@@ -213,7 +218,7 @@ export default function MyPlansScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />
         }>
         {tab === 'calendar' ? (
-          <CalendarPane events={events} router={router} />
+          <CalendarPane events={events} router={router} userId={userId} onChange={loadEvents} />
         ) : (
           <SharedPane
             shared={shared}
@@ -268,9 +273,13 @@ function TabButton({
 function CalendarPane({
   events,
   router,
+  userId,
+  onChange,
 }: {
   events: MyPlanEvent[] | null;
   router: ReturnType<typeof useRouter>;
+  userId: string;
+  onChange: () => Promise<void>;
 }) {
   if (events === null) {
     return (
@@ -294,9 +303,83 @@ function CalendarPane({
       </View>
     );
   }
+
+  // Ticket-pending list: events I marked Interested that require a ticket
+  // AND haven't been upgraded to Going yet AND are still upcoming.
+  const now = Date.now();
+  const ticketPending = events.filter(
+    (e) =>
+      e.status === 'interested' &&
+      isTicketed(e.admissionType) &&
+      new Date(e.date).getTime() >= now,
+  );
+
   return (
-    <View className="mt-6">
+    <View className="mt-6 gap-6">
+      {ticketPending.length > 0 ? (
+        <TicketPendingSection events={ticketPending} userId={userId} onChange={onChange} />
+      ) : null}
       <MyPlansCalendar events={events} />
+    </View>
+  );
+}
+
+function TicketPendingSection({
+  events,
+  userId,
+  onChange,
+}: {
+  events: MyPlanEvent[];
+  userId: string;
+  onChange: () => Promise<void>;
+}) {
+  const [pending, setPending] = useState<Set<string>>(() => new Set());
+
+  async function markGoing(eventId: string) {
+    setPending((s) => new Set(s).add(eventId));
+    const { error } = await supabase
+      .from('event_interests')
+      .upsert({ user_id: userId, event_id: eventId, status: 'going' }, { onConflict: 'user_id,event_id' });
+    if (!error) await onChange();
+    setPending((s) => { const n = new Set(s); n.delete(eventId); return n; });
+  }
+
+  return (
+    <View className="gap-2">
+      <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+        Ticket pending ({events.length})
+      </Text>
+      <View className="gap-2">
+        {events.map((e) => {
+          const dateLabel = new Date(e.date).toLocaleDateString('en-US', {
+            weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+          });
+          return (
+            <View
+              key={e.eventId}
+              className="flex-row items-center gap-2 rounded-xl border border-white/8 bg-[#0F1523] px-3 py-2.5">
+              <View className="flex-1 gap-0.5">
+                <Text numberOfLines={1} className="text-sm font-semibold text-[#F2F2F5]">
+                  {e.title}
+                </Text>
+                <Text className="text-[11px] text-[#8E8E98]">{dateLabel}</Text>
+                {e.venueName ? (
+                  <Text numberOfLines={1} className="text-[11px] text-[#52525C]">
+                    {e.venueName}
+                  </Text>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={() => markGoing(e.eventId)}
+                disabled={pending.has(e.eventId)}
+                className="flex-row items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 active:bg-white/10 disabled:opacity-40">
+                <Check size={12} color="#8E8E98" strokeWidth={2.5} />
+                <Text className="text-[11px] font-semibold text-[#8E8E98]">I&apos;m going</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }

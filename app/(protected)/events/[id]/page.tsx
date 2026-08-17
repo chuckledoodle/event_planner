@@ -4,7 +4,9 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getClosenessMap } from '@/lib/friend-graph'
 import { eventVenueLabel } from '@/lib/event-location'
+import { isTicketed } from '@/lib/sources'
 import EventInterestButton from '@/app/(protected)/explore/_components/event-interest-button'
+import MarkGoingChip from './_components/mark-going-chip'
 
 type EventRow = {
   id: string
@@ -19,6 +21,7 @@ type EventRow = {
   external_url: string | null
   source: string
   created_by: string | null
+  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null
   creator: { id: string; name: string; profile_photo_url: string | null } | null
   series: { id: string; name: string; cadence: string | null } | null
 }
@@ -98,7 +101,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
   const { data: eventRaw } = await supabase
     .from('events')
-    .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,created_by,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
+    .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,created_by,admission_type,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
     .eq('id', id)
     .maybeSingle()
 
@@ -182,18 +185,26 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         )}
       </header>
 
-      <EventInterestButton eventId={event.id} userInterest={myInterest} />
+      <EventInterestButton eventId={event.id} userInterest={myInterest} hideGoing={isTicketed(event.admission_type)} />
 
       {event.external_url && (
-        <a
-          href={event.external_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2.5 text-sm font-semibold text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5] transition-colors"
-        >
-          View on source site
-          <span aria-hidden="true">↗</span>
-        </a>
+        isTicketed(event.admission_type) ? (
+          <MarkGoingChip
+            eventId={event.id}
+            externalUrl={event.external_url}
+            currentInterest={myInterest}
+          />
+        ) : (
+          <a
+            href={event.external_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2.5 text-sm font-semibold text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5] transition-colors"
+          >
+            View on source site
+            <span aria-hidden="true">↗</span>
+          </a>
+        )
       )}
 
       {event.description && (

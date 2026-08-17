@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import AtlasBackground from '@/components/atlas-background';
 import ChartPanel from '@/components/profile/chart-panel';
 import FriendsPanel from '@/components/profile/friends-panel';
 import SettingsPanel from '@/components/profile/settings-panel';
@@ -23,6 +24,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#080D16]">
+      <AtlasBackground />
       <View className="flex-row gap-1 border-b border-white/10 px-6 pb-3 pt-2">
         {TABS.map((t) => {
           const selected = tab === t.key;

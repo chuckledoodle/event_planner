@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import AtlasBackground from '@/components/atlas-background';
 import DiscoverCard from '@/components/discover/discover-card';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import CategoryFilterStrip from '@/components/friends/category-filter-strip';
@@ -130,6 +131,7 @@ export default function DiscoverScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#080D16]">
+      <AtlasBackground />
       <View className="flex-row items-center gap-2 px-6 pb-2 pt-2">
         <View className="flex-1 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
           <Search size={14} color="#8E8E98" />

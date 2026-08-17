@@ -31,6 +31,7 @@ export type ExploreEvent = {
   cover_image_url: string | null;
   source: string;
   created_by: string | null;
+  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
   creator: { id: string; name: string; profile_photo_url: string | null } | null;
   series: { id: string; name: string; cadence: string | null } | null;
 };

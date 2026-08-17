@@ -2,13 +2,14 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
-import { Component, useEffect, type ReactNode } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { Text, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
+import AnimatedSplash from '@/components/animated-splash';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { SheetsProvider } from '@/components/sheets-provider';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
@@ -20,6 +21,10 @@ import {
 import { useUnreadShareCount } from '@/lib/shared-events';
 
 SplashScreen.preventAutoHideAsync();
+
+// Module-level so the animated splash plays once per cold start only —
+// backgrounding + resuming should not replay it.
+let didPlaySplash = false;
 
 // Hardened init: if Sentry or PostHog throw at startup, the app should still
 // launch. Standalone (preview / production) builds are much stricter than the
@@ -82,6 +87,7 @@ function AuthGate() {
   const { session, profile, loading } = useSession();
   const segments = useSegments();
   const router = useRouter();
+  const [splashDone, setSplashDone] = useState(didPlaySplash);
 
   useEffect(() => {
     if (loading) return;
@@ -115,6 +121,14 @@ function AuthGate() {
     <>
       <PushBridge />
       <Slot />
+      {!splashDone ? (
+        <AnimatedSplash
+          onDone={() => {
+            didPlaySplash = true;
+            setSplashDone(true);
+          }}
+        />
+      ) : null}
     </>
   );
 }

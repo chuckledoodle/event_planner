@@ -11,6 +11,7 @@ import { useEventSheet } from '@/components/events/event-sheet-context';
 
 import { classifyEvent, getCategoryMeta } from '@/lib/event-categories';
 import { eventVenueLabel } from '@/lib/event-location';
+import { isTicketed } from '@/lib/sources';
 
 export type FriendAttendee = {
   id: string;
@@ -29,6 +30,7 @@ export type CardEvent = {
   external_url: string | null;
   cover_image_url: string | null;
   source: string;
+  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
 };
 
 type SeriesSummary = { id: string; name: string; cadence: string | null };
@@ -100,6 +102,8 @@ export default function EventCard({
     date: event.date,
     venueName: event.venue_name,
     externalUrl: event.external_url,
+    source: event.source,
+    admissionType: event.admission_type,
     myInterest: userInterest,
     friends: friendActivity.map((f) => ({
       id: f.id,
@@ -180,6 +184,7 @@ export default function EventCard({
           userInterest={userInterest}
           onChange={bumpRefresh}
           variant="icons"
+          hideGoing={isTicketed(event.admission_type)}
         />
       </View>
     </Pressable>

@@ -25,6 +25,16 @@ const EMPTY: Fields = {
   description: '',
 }
 
+const WEB_VISIBILITY_OPTIONS: readonly {
+  value: 'friends_only' | 'friends_of_friends' | 'public'
+  label: string
+  description: string
+}[] = [
+  { value: 'friends_only', label: 'Friends', description: 'Only your direct friends can see this event.' },
+  { value: 'friends_of_friends', label: 'Friends+', description: 'Your friends and their friends can see this event.' },
+  { value: 'public', label: 'Public', description: 'Anyone on Atlas can see this event.' },
+]
+
 type Variant = 'link' | 'fab'
 
 export default function CreateEventForm({ variant = 'link' }: { variant?: Variant } = {}) {
@@ -42,6 +52,7 @@ export default function CreateEventForm({ variant = 'link' }: { variant?: Varian
   }, [success])
 
   const [captureMode, setCaptureMode] = useState<CaptureMode>('link')
+  const [visibility, setVisibility] = useState<'friends_only' | 'friends_of_friends' | 'public'>('friends_only')
 
   const [importUrl, setImportUrl] = useState('')
   const [importing, setImporting] = useState(false)
@@ -396,6 +407,35 @@ export default function CreateEventForm({ variant = 'link' }: { variant?: Varian
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+                  Who can see this?
+                </p>
+                <div className="flex gap-1.5">
+                  {WEB_VISIBILITY_OPTIONS.map(opt => {
+                    const selected = visibility === opt.value
+                    return (
+                      <button
+                        type="button"
+                        key={opt.value}
+                        onClick={() => setVisibility(opt.value)}
+                        className={`flex-1 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
+                          selected
+                            ? 'border border-brand bg-brand/15 text-brand'
+                            : 'border border-white/10 bg-white/5 text-[#8E8E98] hover:border-white/20 hover:text-[#F2F2F5]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="text-[10px] text-[#52525C]">
+                  {WEB_VISIBILITY_OPTIONS.find(o => o.value === visibility)!.description}
+                </p>
+                <input type="hidden" name="visibility" value={visibility} />
               </div>
 
               {error && <p className="text-sm text-red-400">{error}</p>}

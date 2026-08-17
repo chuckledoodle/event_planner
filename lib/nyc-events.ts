@@ -106,6 +106,8 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
         longitude: geo.lng,
         neighborhood: geo.neighborhood,
         street_address: null,
+        admission_type: null,
+        visibility: 'public',
       })
     }
 

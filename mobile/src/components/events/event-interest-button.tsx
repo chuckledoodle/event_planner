@@ -27,6 +27,9 @@ type Props = {
   // Only relevant for variant='icons'. When true, buttons flow horizontally
   // instead of stacking. Useful for compact card layouts.
   horizontal?: boolean;
+  // When true, only the Interested affordance is rendered. Used for ticketed
+  // sources where "Going" would be misleading without a purchased ticket.
+  hideGoing?: boolean;
 };
 
 export default function EventInterestButton({
@@ -37,6 +40,7 @@ export default function EventInterestButton({
   disabled,
   variant = 'default',
   horizontal = false,
+  hideGoing = false,
 }: Props) {
   // Local override lets the UI reflect the target state before the DB write
   // resolves. Cleared once upstream data has caught up.
@@ -91,21 +95,23 @@ export default function EventInterestButton({
             fill={displayed === 'interested' ? '#3B7DD8' : 'transparent'}
           />
         </Pressable>
-        <Pressable
-          onPress={() => toggle('going')}
-          disabled={disabled}
-          hitSlop={4}
-          className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 ${
-            displayed === 'going'
-              ? 'border border-emerald-500 bg-emerald-600'
-              : 'border border-white/10 bg-white/5'
-          }`}>
-          <Check
-            size={16}
-            color={displayed === 'going' ? '#fff' : '#8E8E98'}
-            strokeWidth={2.5}
-          />
-        </Pressable>
+        {!hideGoing && (
+          <Pressable
+            onPress={() => toggle('going')}
+            disabled={disabled}
+            hitSlop={4}
+            className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 ${
+              displayed === 'going'
+                ? 'border border-emerald-500 bg-emerald-600'
+                : 'border border-white/10 bg-white/5'
+            }`}>
+            <Check
+              size={16}
+              color={displayed === 'going' ? '#fff' : '#8E8E98'}
+              strokeWidth={2.5}
+            />
+          </Pressable>
+        )}
       </View>
     );
   }
@@ -132,22 +138,24 @@ export default function EventInterestButton({
           Interested
         </Text>
       </Pressable>
-      <Pressable
-        onPress={() => toggle('going')}
-        disabled={disabled}
-        className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 disabled:opacity-40 ${
-          displayed === 'going'
-            ? 'border border-emerald-500 bg-emerald-600'
-            : 'border border-white/10 bg-white/5'
-        }`}>
-        <Check size={14} color={displayed === 'going' ? '#fff' : '#8E8E98'} strokeWidth={2.5} />
-        <Text
-          className={`text-xs font-semibold ${
-            displayed === 'going' ? 'text-white' : 'text-[#8E8E98]'
+      {!hideGoing && (
+        <Pressable
+          onPress={() => toggle('going')}
+          disabled={disabled}
+          className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 disabled:opacity-40 ${
+            displayed === 'going'
+              ? 'border border-emerald-500 bg-emerald-600'
+              : 'border border-white/10 bg-white/5'
           }`}>
-          Going
-        </Text>
-      </Pressable>
+          <Check size={14} color={displayed === 'going' ? '#fff' : '#8E8E98'} strokeWidth={2.5} />
+          <Text
+            className={`text-xs font-semibold ${
+              displayed === 'going' ? 'text-white' : 'text-[#8E8E98]'
+            }`}>
+            Going
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
