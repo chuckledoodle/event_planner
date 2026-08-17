@@ -1,5 +1,6 @@
 import type { Event, EventSource } from '@/types/database'
 import { forwardGeocode } from '@/lib/neighborhoods'
+import { classifyEvent } from '@/lib/event-categories'
 
 type NycItem = {
   id: number
@@ -108,6 +109,7 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
         street_address: null,
         admission_type: null,
         visibility: 'public',
+        category: classifyEvent({ title: item.name, venueName: addressStr, source: 'nyc_gov' }),
       })
     }
 

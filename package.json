@@ -14,6 +14,7 @@
     "seed": "tsx tests/e2e/seed.ts",
     "teardown": "tsx tests/e2e/teardown.ts",
     "sync:events": "tsx scripts/sync-events.ts",
+    "backfill:categories": "tsx scripts/backfill-event-categories.ts",
     "mobile": "npm --prefix mobile start",
     "mobile:web": "npm --prefix mobile run web",
     "mobile:ios": "npm --prefix mobile run ios",

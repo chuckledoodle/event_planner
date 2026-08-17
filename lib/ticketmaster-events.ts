@@ -1,4 +1,5 @@
 import type { Event, EventSource } from '@/types/database'
+import { classifyEvent } from '@/lib/event-categories'
 import { lookupNeighborhoodByCoords } from '@/lib/neighborhoods'
 
 type TmImage = {
@@ -119,11 +120,12 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
       if (lat === null || lng === null) continue
       const neighborhood = lookupNeighborhoodByCoords(lat, lng)
 
+      const venueName = venue?.name ?? venue?.address?.line1 ?? ''
       events.push({
         title: item.name,
         description: '',
         date,
-        venue_name: venue?.name ?? venue?.address?.line1 ?? '',
+        venue_name: venueName,
         borough: zipToBorough(venue?.postalCode),
         cover_image_url: bestImage(item.images),
         external_url: item.url,
@@ -135,6 +137,7 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
         street_address: null,
         admission_type: 'ticket_paid',
         visibility: 'public',
+        category: classifyEvent({ title: item.name, venueName, source: 'ticketmaster' }),
       })
     }
 

@@ -10,8 +10,10 @@
 // (RSVP count, cover image, recency) so the section is populated even for
 // brand-new users with no history — "Recommended" degrades gracefully into
 // "Popular" without a UX seam.
-// Category filter (from the chip strip) is applied client-side via
-// classifyEvent since we don't store a category column.
+// Category filter is server-side via events.category (populated at ingest
+// by classifyEvent). Past-interest scoring still runs classifyEvent live
+// because the select join here doesn't fetch the category column for the
+// related event row.
 
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
@@ -136,6 +138,8 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
 
   let events: ExploreEvent[] = [];
 
+  const categoryList = categories ? Array.from(categories) : [];
+
   if (isMyEvents) {
     let query = supabase
       .from('events')
@@ -147,6 +151,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     if (dateBounds.end) query = query.lte('date', dateBounds.end);
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
     if (venues.length > 0) query = query.in('venue_name', venues);
+    if (categoryList.length > 0) query = query.in('category', categoryList);
     const { data } = await query;
     events = (data ?? []) as unknown as ExploreEvent[];
   } else if (isFriendsCreated) {
@@ -162,6 +167,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
       if (dateBounds.end) query = query.lte('date', dateBounds.end);
       if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
       if (venues.length > 0) query = query.in('venue_name', venues);
+      if (categoryList.length > 0) query = query.in('category', categoryList);
       const { data } = await query;
       events = (data ?? []) as unknown as ExploreEvent[];
     }
@@ -176,6 +182,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
     if (venues.length > 0) query = query.in('venue_name', venues);
     if (sources.length > 0) query = query.in('source', sources);
+    if (categoryList.length > 0) query = query.in('category', categoryList);
     if (isSearching) {
       // ILIKE on title OR venue. `.or()` here uses PostgREST's or-filter
       // syntax; both sides escape percent-signs so users can't inject.
@@ -188,13 +195,10 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     events = (data ?? []) as unknown as ExploreEvent[];
   }
 
-  // Client-side filters: network exclusion + category filter.
+  // Network exclusion stays client-side (the id list is user-specific and
+  // large; a PostgREST `not.in` would blow past URL limits).
   const networkSet = new Set(networkEventIds);
   events = events.filter((e) => !networkSet.has(e.id));
-
-  if (categories && categories.size > 0) {
-    events = events.filter((e) => categories.has(classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source })));
-  }
 
   const eventIds = events.map((e) => e.id);
   if (eventIds.length === 0) {

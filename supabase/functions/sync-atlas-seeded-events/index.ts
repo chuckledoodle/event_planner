@@ -11,6 +11,7 @@
 
 import { createAdminClient } from '../_shared/supabase.ts'
 import { forwardGeocode } from '../_shared/neighborhoods.ts'
+import { classifyEvent } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 import seed from './seed.json' with { type: 'json' }
 import {
@@ -176,6 +177,7 @@ Deno.serve(async (req) => {
         admission_type: ADMISSION_MAP[s.admission] ?? null,
         visibility: 'public',
         series_id: seriesRow.id,
+        category: classifyEvent({ title: s.name, venueName: s.venue.name, source: 'atlas' }),
       })
     }
   }
