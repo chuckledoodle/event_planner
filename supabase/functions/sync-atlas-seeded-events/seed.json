@@ -537,8 +537,8 @@
       "notes": "Advance reservations 'strongly recommended' but not required (DCLA) — modeled as open + courtesy rsvp_url.",
       "verify_by": "2027-01-15",
       "verified": {
-        "date": "2026-08-16",
-        "note": "DCLA page; aggregator lists conflict on this one — trust DCLA/institution only"
+        "date": "2026-08-17",
+        "note": "Re-verified via artvisitguide.com + WebSearch (2026-08-17): Tue+Sun 16:00-17:30 PWYW confirmed. 2026 exceptions not modeled by current schema: Tue Sep 22 (museum early close, no PWYW window) and Tue Nov 10 (museum fully closed) — both will emit phantom occurrences in a 90-day window."
       },
       "url": "https://www.guggenheim.org/plan-your-visit/discounts"
     },
