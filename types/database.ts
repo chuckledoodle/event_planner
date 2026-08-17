@@ -1,4 +1,4 @@
-export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created'
+export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created' | 'atlas'
 
 export type Series = {
   id: string
@@ -9,6 +9,7 @@ export type Series = {
   cover_image_url: string | null
   created_by: string | null
   created_at: string
+  slug: string | null
 }
 
 export type User = {
