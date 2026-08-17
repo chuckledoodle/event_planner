@@ -46,7 +46,7 @@ type Props = {
 export default function DiscoverCard({ event, userId, userInterest }: Props) {
   const { openEvent, bumpRefresh } = useEventSheet();
   const meta = getCategoryMeta(
-    classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source }),
+    event.category ?? classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source }),
   );
   const CategoryIcon = meta.icon;
 

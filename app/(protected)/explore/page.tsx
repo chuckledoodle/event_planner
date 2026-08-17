@@ -233,17 +233,17 @@ export default async function DiscoverPage({
         : Promise.resolve({ data: [] as { event_id: string; user_id: string; status: 'going' | 'interested' }[] }),
       supabase
         .from('event_interests')
-        .select('status, event:events(title, venue_name, source, neighborhood)')
+        .select('status, event:events(title, venue_name, source, neighborhood, category)')
         .eq('user_id', user!.id),
     ])
 
     // Affinity sets from my past engagement (any status counts as a signal)
     const myCategories = new Set<EventCategory>()
     const myNeighborhoods = new Set<string>()
-    type PastInterestRow = { status: string; event: { title: string; venue_name: string; source: string | null; neighborhood: string | null } | null }
+    type PastInterestRow = { status: string; event: { title: string; venue_name: string; source: string | null; neighborhood: string | null; category: EventCategory | null } | null }
     for (const r of ((myInterestsRes.data ?? []) as unknown as PastInterestRow[])) {
       if (!r.event) continue
-      myCategories.add(classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }))
+      myCategories.add(r.event.category ?? classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }))
       if (r.event.neighborhood) myNeighborhoods.add(r.event.neighborhood)
     }
 
@@ -268,7 +268,7 @@ export default async function DiscoverPage({
       if (interestMap[e.id]) return 0
       const t = socialTallies[e.id] ?? { directGoing: 0, fofGoing: 0, directInterested: 0, fofInterested: 0 }
       const social = t.directGoing * 8 + t.fofGoing * 3 + t.directInterested * 2 + t.fofInterested * 1
-      const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source })
+      const cat = e.category ?? classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source })
       const categoryBonus = myCategories.has(cat) ? 3 : 0
       const neighborhoodBonus = e.neighborhood && myNeighborhoods.has(e.neighborhood) ? 2 : 0
       const recencyBonus = new Date(e.date).getTime() - now < SEVEN_DAYS_MS ? 1 : 0

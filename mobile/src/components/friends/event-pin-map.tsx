@@ -109,7 +109,7 @@ function groupByEvent(events: FriendActivityEvent[], myOwnEvents: OwnEvent[]): G
         externalUrl: e.externalUrl,
         latitude: e.latitude,
         longitude: e.longitude,
-        category: classifyEvent({ title: e.title, venueName: e.venueName, source: e.source }),
+        category: e.category ?? classifyEvent({ title: e.title, venueName: e.venueName, source: e.source }),
         friends: [],
       };
       map.set(e.eventId, g);
@@ -135,7 +135,7 @@ function groupByEvent(events: FriendActivityEvent[], myOwnEvents: OwnEvent[]): G
       externalUrl: m.externalUrl,
       latitude: m.latitude,
       longitude: m.longitude,
-      category: classifyEvent({ title: m.title, venueName: m.venueName, source: m.source }),
+      category: m.category ?? classifyEvent({ title: m.title, venueName: m.venueName, source: m.source }),
       friends: [],
     });
   }

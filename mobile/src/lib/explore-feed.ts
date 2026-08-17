@@ -11,9 +11,9 @@
 // brand-new users with no history — "Recommended" degrades gracefully into
 // "Popular" without a UX seam.
 // Category filter is server-side via events.category (populated at ingest
-// by classifyEvent). Past-interest scoring still runs classifyEvent live
-// because the select join here doesn't fetch the category column for the
-// related event row.
+// by classifyEvent). Past-interest scoring reads the persisted category
+// too; classifyEvent is only used as a fallback for rows that somehow
+// arrive with category=null.
 
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
@@ -34,6 +34,7 @@ export type ExploreEvent = {
   source: string;
   created_by: string | null;
   admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+  category: EventCategory | null;
   creator: { id: string; name: string; profile_photo_url: string | null } | null;
   series: { id: string; name: string; cadence: string | null } | null;
 };
@@ -58,6 +59,7 @@ export type FeedSeries = {
   cadence: string | null;
   venue_name: string | null;
   source: string;
+  category: EventCategory | null;
 };
 
 // Grouped feed unit. Solo events render as one card; multi-occurrence
@@ -96,14 +98,16 @@ export async function loadFeedCache(userId: string): Promise<FeedCache> {
 async function loadPastInterests(userId: string) {
   const { data } = await supabase
     .from('event_interests')
-    .select('event:events(title, venue_name, source, neighborhood)')
+    .select('event:events(title, venue_name, source, neighborhood, category)')
     .eq('user_id', userId);
-  type Row = { event: { title: string; venue_name: string | null; source: string | null; neighborhood: string | null } | null };
+  type Row = { event: { title: string; venue_name: string | null; source: string | null; neighborhood: string | null; category: EventCategory | null } | null };
   const categories = new Set<EventCategory>();
   const neighborhoods = new Set<string>();
   for (const r of ((data ?? []) as unknown as Row[])) {
     if (!r.event) continue;
-    categories.add(classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }));
+    categories.add(
+      r.event.category ?? classifyEvent({ title: r.event.title, venueName: r.event.venue_name, source: r.event.source }),
+    );
     if (r.event.neighborhood) neighborhoods.add(r.event.neighborhood);
   }
   return { categories, neighborhoods };
@@ -252,6 +256,7 @@ function groupIntoFeedItems(events: ExploreEvent[]): FeedItem[] {
           cadence: e.series!.cadence,
           venue_name: e.venue_name,
           source: e.source,
+          category: e.category,
         },
         occurrences,
       });
@@ -274,6 +279,7 @@ function groupIntoFeedItems(events: ExploreEvent[]): FeedItem[] {
           cadence: null,
           venue_name: e.venue_name,
           source: e.source,
+          category: e.category,
         },
         occurrences,
       });
@@ -359,7 +365,7 @@ async function computeRecommended(
   return events
     .filter((e) => !interestByEventId[e.id]) // don't recommend events I've already RSVP'd to
     .map((e) => {
-      const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
+      const cat = e.category ?? classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
       const categoryBonus = myCategories.has(cat) ? 3 : 0;
       const neighborhoodBonus = e.neighborhood && myNeighborhoods.has(e.neighborhood) ? 2 : 0;
       const recencyBonus = new Date(e.date).getTime() - now < SEVEN_DAYS ? 1 : 0;

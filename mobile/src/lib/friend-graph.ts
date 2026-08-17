@@ -5,6 +5,7 @@
 // is the SECURITY DEFINER RPC that traverses the friendship graph past RLS.
 
 import { supabase } from './supabase';
+import type { EventCategory } from './event-categories';
 
 export type FriendActivityEvent = {
   eventId: string;
@@ -17,6 +18,7 @@ export type FriendActivityEvent = {
   longitude: number | null;
   externalUrl: string | null;
   source: string;
+  category: EventCategory | null;
   status: 'going' | 'interested';
   friend: {
     id: string;
@@ -37,6 +39,7 @@ export type OwnEvent = {
   longitude: number;
   externalUrl: string | null;
   source: string;
+  category: EventCategory | null;
 };
 
 type Relation = 'friend' | 'fof';
@@ -56,6 +59,7 @@ type ActivityRow = {
     longitude: number | null;
     external_url: string | null;
     source: string;
+    category: EventCategory | null;
   } | null;
 };
 
@@ -71,6 +75,7 @@ type MyInterestRow = {
     longitude: number | null;
     external_url: string | null;
     source: string;
+    category: EventCategory | null;
   } | null;
 };
 
@@ -92,7 +97,7 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
   // 2) My own RSVPs — surfaces events no friend attends AND badges friend-attended events.
   const { data: myInterestData } = await supabase
     .from('event_interests')
-    .select('status, event:events(id,title,date,venue_name,neighborhood,latitude,longitude,external_url,source)')
+    .select('status, event:events(id,title,date,venue_name,neighborhood,latitude,longitude,external_url,source,category)')
     .eq('user_id', viewerId);
 
   const myInterests = ((myInterestData ?? []) as unknown as MyInterestRow[]).filter((r) => r.event !== null);
@@ -109,7 +114,7 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
   if (allUserIds.length > 0) {
     const { data: activityData } = await supabase
       .from('event_interests')
-      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,latitude,longitude,external_url,source)')
+      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,latitude,longitude,external_url,source,category)')
       .in('user_id', allUserIds);
 
     activityEvents = ((activityData ?? []) as unknown as ActivityRow[])
@@ -125,6 +130,7 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
         longitude: r.event!.longitude,
         externalUrl: r.event!.external_url,
         source: r.event!.source,
+        category: r.event!.category,
         status: r.status as 'going' | 'interested',
         friend: {
           id: r.user!.id,
@@ -150,6 +156,7 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
       longitude: r.event!.longitude!,
       externalUrl: r.event!.external_url,
       source: r.event!.source,
+      category: r.event!.category,
     }));
 
   return { activityEvents, myOwnEvents, userInterestsByEventId, friendCount: friendIds.length };

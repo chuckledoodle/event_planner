@@ -22,6 +22,7 @@ export type InterestRow = {
     neighborhood: string | null;
     borough: string | null;
     source: string | null;
+    category: EventCategory | null;
   } | null;
 };
 
@@ -63,7 +64,7 @@ function computeVibeChips(rows: InterestRow[]): string[] {
     if (nb) nbhdCounts.set(nb, (nbhdCounts.get(nb) ?? 0) + 1);
     if (e.venue_name) venueCounts.set(e.venue_name, (venueCounts.get(e.venue_name) ?? 0) + 1);
 
-    const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
+    const cat = e.category ?? classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
     categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
 
     const d = new Date(e.date);
@@ -105,7 +106,7 @@ export async function loadChart(userId: string, opts: { withTopCrew?: boolean } 
 
   const { data: interestData } = await supabase
     .from('event_interests')
-    .select('status, event:events(id,title,date,venue_name,neighborhood,borough,source)')
+    .select('status, event:events(id,title,date,venue_name,neighborhood,borough,source,category)')
     .eq('user_id', userId)
     .eq('status', 'going');
 
@@ -122,7 +123,7 @@ export async function loadChart(userId: string, opts: { withTopCrew?: boolean } 
     nbhdMap.set(nb, (nbhdMap.get(nb) ?? 0) + 1);
     const v = e.venue_name || 'Unknown venue';
     venueMap.set(v, (venueMap.get(v) ?? 0) + 1);
-    const cat = classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
+    const cat = e.category ?? classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
     categoryMap.set(cat, (categoryMap.get(cat) ?? 0) + 1);
   }
 

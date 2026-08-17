@@ -39,7 +39,7 @@ type Props = {
 export default function SeriesCard({ series, occurrences }: Props) {
   const { openEvent } = useEventSheet();
   const meta = getCategoryMeta(
-    classifyEvent({ title: series.name, venueName: series.venue_name, source: series.source }),
+    series.category ?? classifyEvent({ title: series.name, venueName: series.venue_name, source: series.source }),
   );
   const CategoryIcon = meta.icon;
 

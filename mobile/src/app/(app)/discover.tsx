@@ -337,6 +337,7 @@ function DiscoverMap({ events, categories }: { events: ExploreEvent[]; categorie
         latitude: e.latitude as number,
         longitude: e.longitude as number,
         source: e.source,
+        category: e.category,
       }));
   }, [events]);
 
