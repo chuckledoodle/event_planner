@@ -2,6 +2,7 @@
 // NormalizedEvent[]; the runner takes it from there.
 
 import type { EventSource, EventAdmissionType } from '../_shared/types.ts'
+import type { EventCategory } from '../_shared/event-categories.ts'
 
 export type NormalizedEvent = {
   source: EventSource
@@ -17,10 +18,17 @@ export type NormalizedEvent = {
   neighborhood: string | null
   admission_type: EventAdmissionType | null
   external_url: string
-  // Metadata surfaced to the LLM classifier
+  // Metadata surfaced to the LLM classifier (structured sources only)
   event_type: string | null         // source's own event-type label
   audience: string | null           // source's own audience label(s), comma-joined
   source_display_name: string       // "NYPL", "Green-Wood" — for prompt context
+  // Set by HTML-scrape adapters that call extractEvent() inline. When
+  // present, the runner skips its own classify step and uses these values
+  // directly. Absent for structured sources, which the runner classifies.
+  pre_classified?: {
+    category: EventCategory
+    description: string | null      // polished description from the extract call
+  }
 }
 
 export type SourceStats = {

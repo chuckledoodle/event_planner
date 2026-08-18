@@ -25,14 +25,11 @@ import type { EventInsert, EventSource } from '../_shared/types.ts'
 import type { NormalizedEvent, SourceStats } from './types.ts'
 import { classifyEvent as classifyRelevance } from './classify.ts'
 import { SOURCES } from './sources.ts'
+import { mapWithConcurrency } from './concurrency.ts'
+import { LLM_CONCURRENCY } from './concurrency-config.ts'
 
 const WINDOW_DAYS = 60
 const UPSERT_BATCH = 50
-// LLM concurrency per adapter — the classify call is I/O-bound, so parallelism
-// keeps us inside the Edge Function wall-clock budget. Held low to stay under
-// the Vercel AI Gateway free-tier RPM cap (~15/min for Gemini 2.5 Flash);
-// paid credits would allow bumping this significantly.
-const LLM_CONCURRENCY = 3
 const TEST_PAGE_SIZE = 5
 
 export type RunOptions = {
@@ -82,13 +79,16 @@ async function processFetched(
   const stats = emptyStats()
   stats.fetched = fetched.length
 
-  // Chunked-parallel LLM classification. Verdicts are collected first, then
-  // geocode + upsert are done serially (both fast; DB write ordering doesn't
-  // matter but keeping this simple).
-  const verdicts = await mapWithConcurrency(
-    fetched,
+  // Structured-source events need a classify pass; HTML-scrape events
+  // (pre_classified) already did that inside the adapter.
+  const needsClassify = fetched
+    .map((ev, i) => ({ ev, i }))
+    .filter(({ ev }) => !ev.pre_classified)
+
+  const classifyResults = await mapWithConcurrency(
+    needsClassify,
     LLM_CONCURRENCY,
-    (ev) =>
+    ({ ev }) =>
       classifyRelevance({
         title: ev.title,
         description: ev.description,
@@ -100,17 +100,32 @@ async function processFetched(
     stats.errors,
   )
 
+  const verdictByIndex = new Map<number, ReturnType<typeof toVerdict> | null>()
+  needsClassify.forEach(({ i }, resultIdx) => {
+    verdictByIndex.set(i, classifyResults[resultIdx] ? toVerdict(classifyResults[resultIdx]!) : null)
+  })
+
   const inserts: EventInsert[] = []
   for (let i = 0; i < fetched.length; i++) {
     const ev = fetched[i]
-    const verdict = verdicts[i]
-    if (!verdict) {
-      stats.llm_failed++
-      continue
-    }
-    if (!verdict.relevant) {
-      stats.llm_dropped++
-      continue
+
+    let category: EventCategory
+    let description: string | null
+    if (ev.pre_classified) {
+      category = ev.pre_classified.category
+      description = ev.pre_classified.description
+    } else {
+      const verdict = verdictByIndex.get(i)
+      if (verdict === undefined || verdict === null) {
+        stats.llm_failed++
+        continue
+      }
+      if (!verdict.relevant) {
+        stats.llm_dropped++
+        continue
+      }
+      category = verdict.category
+      description = verdict.description ?? ev.description
     }
 
     const pinned = await ensureCoordinates(ev)
@@ -118,9 +133,6 @@ async function processFetched(
       stats.geocode_dropped++
       continue
     }
-
-    const description = verdict.polishedDescription ?? ev.description
-    const category: EventCategory = verdict.suggestedCategory
 
     inserts.push({
       title: ev.title,
@@ -146,35 +158,13 @@ async function processFetched(
   return stats
 }
 
-// Runs `fn` on each item with at most `concurrency` in flight; returns
-// results in the same order as inputs. Any thrown error becomes null in the
-// result slot so a single failure never sinks the batch. Errors are collected
-// into `errorSink` so callers can surface them without them being silent.
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T, index: number) => Promise<R>,
-  errorSink?: string[],
-): Promise<(R | null)[]> {
-  const results = new Array<R | null>(items.length).fill(null)
-  let cursor = 0
-  const workers: Promise<void>[] = []
-  for (let w = 0; w < Math.min(concurrency, items.length); w++) {
-    workers.push((async () => {
-      while (true) {
-        const idx = cursor++
-        if (idx >= items.length) return
-        try {
-          results[idx] = await fn(items[idx], idx)
-        } catch (err) {
-          results[idx] = null
-          errorSink?.push(err instanceof Error ? err.message : String(err))
-        }
-      }
-    })())
-  }
-  await Promise.all(workers)
-  return results
+// Small shape adapter — keeps the caller unaware of classify's return shape.
+function toVerdict(r: NonNullable<Awaited<ReturnType<typeof classifyRelevance>>>): {
+  relevant: boolean
+  category: EventCategory
+  description: string | null
+} {
+  return { relevant: r.relevant, category: r.suggestedCategory, description: r.polishedDescription }
 }
 
 // Every curated-source event must land on the map. Resolution order:
