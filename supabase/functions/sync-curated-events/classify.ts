@@ -94,7 +94,10 @@ export async function classifyEvent(input: ClassifyInput): Promise<ClassifyOutpu
 
   try {
     const { object } = await generateObject({
-      model: 'google/gemini-2.5-flash',
+      // Flash Lite: cheapest in the Gemini 2.5 family, still handles structured
+      // output well. Our task (relevance + category from a fixed enum + optional
+      // description polish) doesn't need the full Flash model's reasoning.
+      model: 'google/gemini-2.5-flash-lite',
       schema: OutputSchema,
       system: SYSTEM_PROMPT,
       prompt: promptParts,
