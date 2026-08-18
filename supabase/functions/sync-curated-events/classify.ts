@@ -33,7 +33,7 @@ export type ClassifyOutput = {
 const CATEGORY_VALUES = [
   'music', 'nightlife', 'comedy', 'theater', 'film', 'art',
   'food', 'sports', 'wellness', 'talk', 'community', 'outdoors',
-  'market', 'kids', 'fashion',
+  'market', 'kids',
 ] as const
 
 const OutputSchema = z.object({
@@ -80,8 +80,7 @@ const SYSTEM_PROMPT =
   `when the event is fundamentally 'come hang out with other people'\n` +
   `- outdoors: nature walks, hikes, park events, garden tours\n` +
   `- market: fairs, flea markets, farmers markets, makers markets, bazaars\n` +
-  `- kids: children's programming — you will almost never see these; if unsure, mark not relevant instead\n` +
-  `- fashion: runway shows, designer talks, trunk shows`
+  `- kids: children's programming — you will almost never see these; if unsure, mark not relevant instead`
 
 const TIMEOUT_MS = 15000
 

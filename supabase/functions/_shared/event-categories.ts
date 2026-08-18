@@ -11,7 +11,7 @@
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
   | 'food' | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
-  | 'market' | 'kids' | 'fashion'
+  | 'market' | 'kids'
 
 const RULES: readonly { category: EventCategory; keywords: readonly string[] }[] = [
   { category: 'wellness',  keywords: ['yoga', 'meditation', 'wellness', 'spa', 'mindfulness', 'breathwork', 'reiki', 'sound bath', 'fitness', 'zumba', 'pilates', 'spin class', 'hiit', 'tai chi', 'cardio', 'barre', 'bootcamp', 'boot camp', 'crossfit', 'swim', 'swimming', 'lap swim', 'dance class', 'dance lesson', 'dance lessons'] },
@@ -28,7 +28,6 @@ const RULES: readonly { category: EventCategory; keywords: readonly string[] }[]
   { category: 'talk',      keywords: ['talk', 'lecture', 'panel', 'reading', 'book launch', 'book club', 'author', 'symposium', 'workshop'] },
   { category: 'market',    keywords: ['market', 'greenmarket', 'farmers market', "farmer's market", 'farm market', 'fair', 'flea', 'bazaar', 'makers', 'zine', 'vintage', 'craft', 'smorgasburg'] },
   { category: 'outdoors',  keywords: ['outdoor', 'park', 'garden', 'waterfront', 'hike', 'hiking', 'hiker', 'hikers', 'walk', 'walking', 'nature', 'trail', 'beach', 'plaza'] },
-  { category: 'fashion',   keywords: ['fashion', 'runway', 'designer', 'style', 'trunk show'] },
   { category: 'music',     keywords: ['music', 'concert', 'jazz', 'band', 'live', 'symphony', 'chamber', 'recital', 'festival', 'session', 'set', 'music hall', 'jazz club', 'mercury lounge', 'bowery ballroom', 'bowery electric', 'bowery palace', 'sony hall', 'terminal 5', 'brooklyn steel', 'rockwood music hall', 'le poisson rouge', "baby's all right", 'iridium', 'rough trade'] },
 ]
 
