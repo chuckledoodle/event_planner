@@ -235,18 +235,18 @@ function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: Tim
       // results area collapses (no-match state). RN gives horizontal ScrollViews
       // in a flex-column parent implicit vertical flex; pin it to intrinsic.
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 6 }}>
+      contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingVertical: 8 }}>
       {TIME_CHIPS.map((c) => {
         const selected = value === c.key;
         return (
           <Pressable
             key={c.key}
             onPress={() => onChange(c.key)}
-            className={`rounded-full border px-3 py-1 ${
+            className={`rounded-full border px-4 py-1.5 ${
               selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/10 bg-white/5'
             }`}>
             <Text
-              className={`text-[11px] font-semibold ${
+              className={`text-[13px] font-semibold ${
                 selected ? 'text-white' : 'text-[#8E8E98]'
               }`}>
               {c.label}

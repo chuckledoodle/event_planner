@@ -74,8 +74,8 @@ export default function LoginPage() {
             </svg>
           </div>
           <h1 className="text-3xl font-bold text-[#F2F2F5] tracking-[0.1em]" style={{ fontFamily: 'var(--font-cinzel)' }}>ATLAS</h1>
-          <p className="mt-2 text-sm text-[#8E8E98]">
-            Together in the City.
+          <p className="mt-2 text-sm text-[#8E8E98] text-center">
+            Meet up with Friends or Friends-of-Friends. Do stuff near you.
           </p>
         </div>
 
