@@ -4,8 +4,8 @@
 //   1. Load already-synced external_ids in the window (pre-LLM dedupe)
 //   2. Adapter returns NormalizedEvent[] (post-deterministic drops)
 //   3. LLM relevance + category judgment; drop if not relevant
-//   4. Resolve coordinates: source-supplied → geocoded → neighborhood centroid;
-//      drop if none reachable
+//   4. Resolve coordinates + neighborhood via Mapbox (forward or reverse
+//      depending on what the adapter supplied); drop if we can't produce both
 //   5. Batched upsert on (source, external_id)
 //
 // Sources run serially so a slow adapter can't crowd a fast one out of the
@@ -14,12 +14,7 @@
 // the wall-clock budget.
 
 import { createAdminClient } from '../_shared/supabase.ts'
-import {
-  forwardGeocode,
-  lookupBoroughByCoords,
-  lookupNeighborhoodByCoords,
-  NEIGHBORHOOD_CENTROIDS,
-} from '../_shared/neighborhoods.ts'
+import { forwardGeocode, reverseGeocode } from '../_shared/neighborhoods.ts'
 import type { EventCategory } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 import type { NormalizedEvent, SourceStats } from './types.ts'
@@ -108,6 +103,9 @@ async function processFetched(
   })
 
   const inserts: EventInsert[] = []
+  // Per-batch reverse-geocode cache — a library / single venue used by N
+  // events costs one Mapbox call, not N.
+  const geoCache = new Map<string, { neighborhood: string | null; borough: string | null }>()
   for (let i = 0; i < fetched.length; i++) {
     const ev = fetched[i]
 
@@ -130,7 +128,7 @@ async function processFetched(
       description = verdict.description ?? ev.description
     }
 
-    const pinned = await ensureCoordinates(ev)
+    const pinned = await ensureCoordinates(ev, geoCache)
     if (!pinned) {
       stats.geocode_dropped++
       continue
@@ -169,58 +167,65 @@ function toVerdict(r: NonNullable<Awaited<ReturnType<typeof classifyRelevance>>>
   return { relevant: r.relevant, category: r.suggestedCategory, description: r.polishedDescription }
 }
 
-// Every curated-source event must land on the map. Resolution order:
-//   1. Adapter already returned lat/lng (e.g. NYPL branch coords) → use them.
-//   2. Forward-geocode the address/venue string via Mapbox.
-//   3. Fall back to the centroid of the event's neighborhood, if the adapter
-//      supplied a known one.
-// Anything that reaches the bottom is dropped — non-user events must be
-// pinnable, matching sync-nyc-events' policy.
-async function ensureCoordinates(ev: NormalizedEvent): Promise<{
+// Every curated-source event must land on the map AND have a neighborhood
+// label — that's the Discover-eligibility gate. Enforced at ingest so we
+// don't sink downstream storage on rows the app will never surface.
+//
+// Resolution order:
+//   1. Adapter returned lat/lng + neighborhood → use as-is
+//   2. Adapter returned lat/lng but missing neighborhood/borough →
+//      reverse-geocode via Mapbox to fill the labels
+//   3. Adapter returned no coords → forward-geocode the address/venue
+// Any path that produces a null neighborhood → drop the event.
+async function ensureCoordinates(
+  ev: NormalizedEvent,
+  cache: Map<string, { neighborhood: string | null; borough: string | null }>,
+): Promise<{
   venue_name: string
   street_address: string | null
   borough: string | null
   latitude: number
   longitude: number
-  neighborhood: string | null
+  neighborhood: string
 } | null> {
   if (ev.latitude !== null && ev.longitude !== null) {
+    let neighborhood = ev.neighborhood
+    let borough = ev.borough
+    if (!neighborhood || !borough) {
+      const key = `${ev.latitude.toFixed(5)},${ev.longitude.toFixed(5)}`
+      let labels = cache.get(key)
+      if (!labels) {
+        const fetched = await reverseGeocode(ev.latitude, ev.longitude)
+        if (!fetched) return null
+        labels = fetched
+        cache.set(key, labels)
+      }
+      neighborhood = neighborhood ?? labels.neighborhood
+      borough = borough ?? labels.borough
+    }
+    if (!neighborhood) return null
     return {
       venue_name: ev.venue_name,
       street_address: ev.street_address,
-      borough: ev.borough,
+      borough,
       latitude: ev.latitude,
       longitude: ev.longitude,
-      neighborhood: ev.neighborhood,
+      neighborhood,
     }
   }
 
   const addressForGeocode = ev.street_address ?? ev.venue_name
   const geo = await forwardGeocode(addressForGeocode, ev.borough ?? undefined)
-  if (geo) {
-    return {
-      venue_name: ev.venue_name,
-      street_address: ev.street_address,
-      borough: ev.borough ?? lookupBoroughByCoords(geo.lat, geo.lng),
-      latitude: geo.lat,
-      longitude: geo.lng,
-      neighborhood: geo.neighborhood ?? lookupNeighborhoodByCoords(geo.lat, geo.lng),
-    }
-  }
+  if (!geo || !geo.neighborhood) return null
 
-  if (ev.neighborhood && NEIGHBORHOOD_CENTROIDS[ev.neighborhood]) {
-    const centroid = NEIGHBORHOOD_CENTROIDS[ev.neighborhood]
-    return {
-      venue_name: ev.venue_name,
-      street_address: ev.street_address,
-      borough: ev.borough ?? lookupBoroughByCoords(centroid.lat, centroid.lng),
-      latitude: centroid.lat,
-      longitude: centroid.lng,
-      neighborhood: ev.neighborhood,
-    }
+  return {
+    venue_name: ev.venue_name,
+    street_address: ev.street_address,
+    borough: ev.borough ?? geo.borough,
+    latitude: geo.lat,
+    longitude: geo.lng,
+    neighborhood: geo.neighborhood,
   }
-
-  return null
 }
 
 async function batchedUpsert(

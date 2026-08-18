@@ -1,6 +1,6 @@
 import type { Event, EventSource } from '@/types/database'
 import { classifyEvent } from '@/lib/event-categories'
-import { lookupNeighborhoodByCoords } from '@/lib/neighborhoods'
+import { reverseGeocode } from '@/lib/neighborhoods'
 
 type TmImage = {
   url: string
@@ -114,11 +114,13 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
       const rawLng = venue?.location?.longitude
       const lat = rawLat ? parseFloat(rawLat) : null
       const lng = rawLng ? parseFloat(rawLng) : null
-      // Non-user events must be pinnable — drop the row entirely if the venue
-      // didn't come with coordinates. Users can still add manual events
-      // without an address (they're just skipped from the map).
+      // Non-user events must be pinnable AND land in a named neighborhood —
+      // the neighborhood requirement is the Discover-eligibility gate,
+      // enforced at ingest.
       if (lat === null || lng === null) continue
-      const neighborhood = lookupNeighborhoodByCoords(lat, lng)
+      const labels = await reverseGeocode(lat, lng)
+      if (!labels || !labels.neighborhood) continue
+      const neighborhood = labels.neighborhood
 
       const venueName = venue?.name ?? venue?.address?.line1 ?? ''
       events.push({

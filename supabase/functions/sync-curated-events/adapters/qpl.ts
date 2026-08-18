@@ -14,7 +14,7 @@ import { fetchHtml, htmlToPlain } from '../fetch-html.ts'
 import { extractEvent } from '../extract.ts'
 import { mapWithConcurrency } from '../concurrency.ts'
 import { LLM_CONCURRENCY } from '../concurrency-config.ts'
-import { forwardGeocode, lookupBoroughByCoords, lookupNeighborhoodByCoords } from '../../_shared/neighborhoods.ts'
+import { forwardGeocode } from '../../_shared/neighborhoods.ts'
 import { parseNyLocalIso } from '../time.ts'
 
 const LISTING_ROOT = 'https://www.queenslibrary.org/calendar'
@@ -90,8 +90,6 @@ export async function fetchQplEvents(opts: FetchOptions): Promise<NormalizedEven
       if (startsAt < opts.windowStart || startsAt > opts.windowEnd) return null
 
       const geo = extracted.address ? await forwardGeocode(extracted.address, 'Queens') : null
-      const lat = geo?.lat ?? null
-      const lng = geo?.lng ?? null
 
       return {
         source: 'qpl',
@@ -101,10 +99,10 @@ export async function fetchQplEvents(opts: FetchOptions): Promise<NormalizedEven
         date: startsAt.toISOString(),
         venue_name: extracted.venueName ?? 'Queens Public Library',
         street_address: extracted.address,
-        borough: lat !== null && lng !== null ? lookupBoroughByCoords(lat, lng) ?? 'Queens' : 'Queens',
-        latitude: lat,
-        longitude: lng,
-        neighborhood: lat !== null && lng !== null ? lookupNeighborhoodByCoords(lat, lng) : null,
+        borough: geo?.borough ?? 'Queens',
+        latitude: geo?.lat ?? null,
+        longitude: geo?.lng ?? null,
+        neighborhood: geo?.neighborhood ?? null,
         admission_type: extracted.admissionType,
         external_url: meta.url,
         event_type: null,

@@ -3,7 +3,7 @@
 // Query param ?test=true limits to the first page for quick verification.
 
 import { createAdminClient } from '../_shared/supabase.ts'
-import { lookupNeighborhoodByCoords } from '../_shared/neighborhoods.ts'
+import { reverseGeocode } from '../_shared/neighborhoods.ts'
 import { classifyEvent } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
@@ -118,7 +118,13 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
       const lat = rawLat ? parseFloat(rawLat) : null
       const lng = rawLng ? parseFloat(rawLng) : null
       if (lat === null || lng === null) continue
-      const neighborhood = lookupNeighborhoodByCoords(lat, lng)
+
+      // Reverse-geocode via Mapbox to get neighborhood + borough. Also
+      // enforces the NYC-bbox rejection — if Ticketmaster hands us coords
+      // outside the NYC/NJ box, reverseGeocode returns null and we skip.
+      // The neighborhood requirement is the Discover-eligibility gate.
+      const labels = await reverseGeocode(lat, lng)
+      if (!labels || !labels.neighborhood) continue
 
       const venueName = venue?.name ?? venue?.address?.line1 ?? ''
       events.push({
@@ -126,14 +132,14 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
         description: '',
         date,
         venue_name: venueName,
-        borough: zipToBorough(venue?.postalCode),
+        borough: labels.borough ?? zipToBorough(venue?.postalCode),
         cover_image_url: bestImage(item.images),
         external_url: item.url,
         external_id: item.id,
         source: 'ticketmaster' as EventSource,
         latitude: lat,
         longitude: lng,
-        neighborhood,
+        neighborhood: labels.neighborhood,
         street_address: null,
         admission_type: 'ticket_paid',
         visibility: 'public',

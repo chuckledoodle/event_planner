@@ -15,7 +15,6 @@
 // For each event, expand its date children to per-occurrence rows in the
 // requested window and drop kids/teen programming before returning.
 
-import { lookupBoroughByCoords, lookupNeighborhoodByCoords } from '../../_shared/neighborhoods.ts'
 import type { NormalizedEvent, FetchOptions } from '../types.ts'
 
 const JSONAPI_BASE = 'https://drupal.nypl.org/jsonapi'
@@ -168,17 +167,17 @@ export async function fetchLibraryLookup(): Promise<NyplLibraryLookup> {
       const coords = lib.attributes.field_geos_coordinates
       const lat = coords?.lat ?? null
       const lng = coords?.lng ?? null
-      const localityBorough = boroughFromLocality(lib.attributes.field_as_address?.locality)
       map.set(lib.id, {
         name: lib.attributes.title,
         address: formatAddress(lib.attributes.field_as_address),
         lat,
         lng,
-        // Postal locality is authoritative for NYPL branches; only fall back
-        // to point-in-polygon when the address is unusable (rare).
-        borough: localityBorough
-          ?? (lat !== null && lng !== null ? lookupBoroughByCoords(lat, lng) : null),
-        neighborhood: lat !== null && lng !== null ? lookupNeighborhoodByCoords(lat, lng) : null,
+        // Postal locality is authoritative for NYPL branches (it maps
+        // reliably to borough); neighborhood is left null here and filled
+        // by the runner's reverse-geocode pass, which dedupes by coord so
+        // repeated events at the same branch cost one Mapbox call each.
+        borough: boroughFromLocality(lib.attributes.field_as_address?.locality),
+        neighborhood: null,
       })
     }
     url = page.links?.next?.href ?? null

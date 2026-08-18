@@ -8,7 +8,7 @@
 
 import type { EventAdmissionType } from '../../_shared/types.ts'
 import type { NormalizedEvent, FetchOptions } from '../types.ts'
-import { forwardGeocode, lookupBoroughByCoords } from '../../_shared/neighborhoods.ts'
+import { forwardGeocode } from '../../_shared/neighborhoods.ts'
 import { NEW_YORK_HISTORICAL } from '../venues/single-venue.ts'
 
 const PRISMIC_ROOT = 'https://nyhs-prod.cdn.prismic.io/api/v2'
@@ -217,13 +217,12 @@ async function resolveLocation(d: PrismicProgram['data']): Promise<{
       return {
         name: alt,
         street_address: alt,
-        borough: lookupBoroughByCoords(geo.lat, geo.lng),
+        borough: geo.borough,
         latitude: geo.lat,
         longitude: geo.lng,
         neighborhood: geo.neighborhood,
       }
     }
-    // Geocode miss on alt location → let runner try again with its fallback chain.
     return null
   }
   return NEW_YORK_HISTORICAL
