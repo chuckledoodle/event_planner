@@ -12,7 +12,7 @@ import { fetchHtml, htmlToPlain } from '../fetch-html.ts'
 import { extractEvent } from '../extract.ts'
 import { mapWithConcurrency } from '../concurrency.ts'
 import { LLM_CONCURRENCY } from '../concurrency-config.ts'
-import { forwardGeocode, lookupBoroughByCoords, lookupNeighborhoodByCoords } from '../../_shared/neighborhoods.ts'
+import { forwardGeocode } from '../../_shared/neighborhoods.ts'
 import { parseNyLocalIso } from '../time.ts'
 
 const LISTING_ROOT = 'https://www.bklynlibrary.org/bpl-presents/events'
@@ -130,9 +130,11 @@ export async function fetchBplEvents(opts: FetchOptions): Promise<NormalizedEven
       const dateIso = meta.dateUtc.toISOString()
       const venueName = extracted.venueName ?? 'Brooklyn Public Library'
 
+      // Adapters can leave lat/lng/neighborhood null if geocoding fails or
+      // wasn't attempted — the runner's ensureCoordinates will forward-geocode
+      // the address or reverse-geocode the coords to fill the labels, and
+      // will drop the event if neighborhood still comes back null.
       const geo = extracted.address ? await forwardGeocode(extracted.address, 'Brooklyn') : null
-      const lat = geo?.lat ?? null
-      const lng = geo?.lng ?? null
 
       return {
         source: 'bpl',
@@ -142,10 +144,10 @@ export async function fetchBplEvents(opts: FetchOptions): Promise<NormalizedEven
         date: dateIso,
         venue_name: venueName,
         street_address: extracted.address,
-        borough: lat !== null && lng !== null ? lookupBoroughByCoords(lat, lng) ?? 'Brooklyn' : 'Brooklyn',
-        latitude: lat,
-        longitude: lng,
-        neighborhood: lat !== null && lng !== null ? lookupNeighborhoodByCoords(lat, lng) : null,
+        borough: geo?.borough ?? 'Brooklyn',
+        latitude: geo?.lat ?? null,
+        longitude: geo?.lng ?? null,
+        neighborhood: geo?.neighborhood ?? null,
         admission_type: extracted.admissionType,
         external_url: meta.url,
         event_type: null,

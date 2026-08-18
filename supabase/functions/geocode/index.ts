@@ -8,7 +8,7 @@
 // Returns coords + resolved neighborhood + which step produced them, or
 // { error } when nothing matched.
 
-import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords, NEIGHBORHOOD_CENTROIDS } from '../_shared/neighborhoods.ts'
+import { forwardGeocode, forwardVenueLookup, reverseGeocode, NEIGHBORHOOD_CENTROIDS } from '../_shared/neighborhoods.ts'
 import { lookupCuratedVenue } from '../_shared/venues.ts'
 
 const CORS = {
@@ -17,9 +17,10 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-// Mapbox reverse-geocode → best-effort human place name for anywhere on
-// Earth. Prefers neighborhood > locality > place from the returned context.
-// Only called when our NYC polygon lookup misses.
+// Best-effort human place name for anywhere on Earth. Used as the last
+// fallback when the NYC/NJ-scoped reverseGeocode returns null (e.g. a user
+// dropped a pin far outside the region). Prefers neighborhood > locality >
+// place from the returned context.
 async function mapboxReversePlaceName(lat: number, lng: number): Promise<string | null> {
   const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
   if (!token) return null
@@ -81,20 +82,21 @@ Deno.serve(async (req) => {
   let neighborhood = body.neighborhood?.trim() || null
 
   // Reverse-only path: caller already has coords, just wants a place label.
-  // Prefer the NYC neighborhood polygon match. If none (out of NYC or in a
-  // gap), fall back to Mapbox reverse-geocode for a general place name — so
-  // taps in Hoboken / Rockaway / LI etc. still get *some* label.
+  // Mapbox reverse-geocode gives us a neighborhood for anywhere inside the
+  // NYC/NJ bbox. Outside that, fall back to a global place-name lookup so
+  // taps in LA / far LI / etc. still get *some* label.
   if (typeof body.latitude === 'number' && typeof body.longitude === 'number') {
-    let nb = lookupNeighborhoodByCoords(body.latitude, body.longitude)
-    let fallback: 'polygon' | 'mapbox' | 'none' = nb ? 'polygon' : 'none'
+    const labels = await reverseGeocode(body.latitude, body.longitude)
+    let nb = labels?.neighborhood ?? null
+    let via: 'nyc' | 'global' | 'none' = nb ? 'nyc' : 'none'
     if (!nb) {
       const mb = await mapboxReversePlaceName(body.latitude, body.longitude)
       if (mb) {
         nb = mb
-        fallback = 'mapbox'
+        via = 'global'
       }
     }
-    log({ source: 'reverse', lat: body.latitude, lng: body.longitude, via: fallback })
+    log({ source: 'reverse', lat: body.latitude, lng: body.longitude, via })
     return json({
       latitude: body.latitude,
       longitude: body.longitude,
@@ -123,7 +125,10 @@ Deno.serve(async (req) => {
       latitude = curated.lat
       longitude = curated.lng
       source = 'venue-curated'
-      if (!neighborhood) neighborhood = lookupNeighborhoodByCoords(curated.lat, curated.lng)
+      if (!neighborhood) {
+        const labels = await reverseGeocode(curated.lat, curated.lng)
+        neighborhood = labels?.neighborhood ?? null
+      }
     }
   }
 

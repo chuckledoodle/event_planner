@@ -24,7 +24,7 @@ export default function CategoryFilterStrip({ value, onChange }: Props) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingVertical: 6 }}>
+      contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingVertical: 8 }}>
       {/* "All" chip — neutral color, always leftmost. Selected when nothing
           else is; tapping clears the set. */}
       <Chip
@@ -66,19 +66,19 @@ function Chip({
         borderColor: selected ? color : color + '66',
         borderWidth: 1,
         borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
       }}>
-      <View className="flex-row items-center gap-1.5">
+      <View className="flex-row items-center gap-2">
         {!selected ? (
           <View
-            style={{ backgroundColor: color, width: 6, height: 6, borderRadius: 3 }}
+            style={{ backgroundColor: color, width: 7, height: 7, borderRadius: 3.5 }}
           />
         ) : null}
         <Text
           style={{
             color: selected ? '#fff' : color,
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: '700',
           }}>
           {label}

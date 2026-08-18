@@ -222,7 +222,7 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
               />
               <Text className="text-2xl font-bold text-[#F2F2F5]">Our Atlas</Text>
               <Text className="text-center text-sm text-[#8E8E98]">
-                Together in the City
+                Meet up with Friends or Friends-of-Friends. Do stuff near you.
               </Text>
             </View>
 

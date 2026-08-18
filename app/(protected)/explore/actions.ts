@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import type { EventSource } from '@/types/database'
 import { parseEventHtml, type ParsedEventData } from '@/lib/parse-event-url'
-import { forwardGeocode, forwardVenueLookup, lookupNeighborhoodByCoords, NEIGHBORHOOD_CENTROIDS } from '@/lib/neighborhoods'
+import { forwardGeocode, forwardVenueLookup, reverseGeocode, NEIGHBORHOOD_CENTROIDS } from '@/lib/neighborhoods'
 import { lookupCuratedVenue } from '@/lib/venues'
 import { classifyEvent } from '@/lib/event-categories'
 
@@ -93,7 +93,10 @@ export async function createUserEvent(formData: FormData): Promise<{ error?: str
       latitude = curated.lat
       longitude = curated.lng
       coordSource = 'venue-curated'
-      if (!neighborhood) neighborhood = lookupNeighborhoodByCoords(curated.lat, curated.lng)
+      if (!neighborhood) {
+        const labels = await reverseGeocode(curated.lat, curated.lng)
+        neighborhood = labels?.neighborhood ?? null
+      }
     }
   }
 

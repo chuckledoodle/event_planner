@@ -90,9 +90,11 @@ async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promise<Even
 
       const addressStr = item.location || item.address || ''
       const geo = addressStr ? await forwardGeocode(addressStr, borough) : null
-      // Non-user events must be pinnable — skip anything the geocoder
-      // couldn't place. Users can still add manual events without an address.
-      if (!geo) continue
+      // Non-user events must be pinnable AND land in a named neighborhood —
+      // the neighborhood requirement is the Discover-eligibility gate,
+      // enforced at ingest so we don't spend downstream storage on rows the
+      // app will never surface.
+      if (!geo || !geo.neighborhood) continue
 
       events.push({
         title: item.name,

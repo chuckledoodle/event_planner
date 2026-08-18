@@ -1,10 +1,15 @@
-import pointInPolygon from 'npm:point-in-polygon@1'
-import geoData from './nyc-neighborhoods.json' with { type: 'json' }
+// Curated NYC neighborhood metadata + Mapbox-backed geocoding helpers.
+//
+// Neighborhood + borough now come from Mapbox's place-hierarchy context,
+// not from a custom polygon file — Mapbox covers all of NYC (and the
+// surrounding NJ river cities) natively and stays maintained. The
+// NEIGHBORHOODS map below is only used for (a) the mobile/web picker
+// allowlist and (b) a small centroids lookup for UI fallbacks; it has
+// no runtime role in the ingest geocoding path anymore.
+//
+// Mirror of lib/neighborhoods.ts (web) and mobile/src/lib/neighborhoods.ts
+// — kept in sync manually.
 
-// Single source of truth for the curated NYC neighborhood list. The picker
-// allowlist and the geocode chain's centroid fallback both derive from this
-// so they can never drift. Mirror of lib/neighborhoods.ts (web) and
-// mobile/src/lib/neighborhoods.ts — kept in sync manually.
 type Borough = 'Manhattan' | 'Brooklyn' | 'Queens' | 'Bronx' | 'Staten Island'
 type NeighborhoodMeta = { borough: Borough; lat: number; lng: number }
 
@@ -74,50 +79,59 @@ export const NEIGHBORHOOD_CENTROIDS: Record<string, { lat: number; lng: number }
     Object.entries(NEIGHBORHOODS).map(([name, m]) => [name, { lat: m.lat, lng: m.lng }]),
   )
 
-type PolygonFeature = {
-  type: 'Feature'
-  properties: { canonical_name: string; nta_name: string; boro_name: string }
-  geometry:
-    | { type: 'Polygon'; coordinates: number[][][] }
-    | { type: 'MultiPolygon'; coordinates: number[][][][] }
+// Mapbox occasionally returns neighborhood names in a slightly different
+// form than our curated list. Keep this table small — only add entries when
+// we actually see a mismatch in the wild.
+const NEIGHBORHOOD_CANONICAL: Record<string, string> = {
+  'Bedford Stuyvesant': 'Bedford-Stuyvesant',
+  'Dumbo':              'DUMBO',
 }
 
-const FEATURES = (geoData as { features: PolygonFeature[] }).features
-
-export function lookupNeighborhoodByCoords(lat: number, lng: number): string | null {
-  return lookupFeatureByCoords(lat, lng)?.canonical_name ?? null
+function canonicalizeNeighborhood(name: string | null | undefined): string | null {
+  if (!name) return null
+  return NEIGHBORHOOD_CANONICAL[name] ?? name
 }
 
-export function lookupBoroughByCoords(lat: number, lng: number): string | null {
-  return lookupFeatureByCoords(lat, lng)?.boro_name ?? null
-}
+// Deliberately broader than the 5 boroughs — includes the near-Hudson NJ
+// (Jersey City, Hoboken, Weehawken, Union City, Newark) and a slice of
+// Yonkers / Nassau County. Anything outside this box is treated as a bad
+// geocode and rejected.
+const NYC_BOUNDS = { minLat: 40.45, maxLat: 40.95, minLng: -74.35, maxLng: -73.65 }
 
-function lookupFeatureByCoords(lat: number, lng: number): PolygonFeature['properties'] | null {
-  const point: [number, number] = [lng, lat]
-  for (const feature of FEATURES) {
-    if (feature.geometry.type === 'MultiPolygon') {
-      for (const polygon of feature.geometry.coordinates) {
-        if (pointInPolygon(point, polygon[0])) return feature.properties
-      }
-    } else {
-      if (pointInPolygon(point, feature.geometry.coordinates[0])) {
-        return feature.properties
-      }
-    }
-  }
-  return null
-}
-
-export type ForwardResult = { lat: number; lng: number; neighborhood: string | null }
-
-// NYC bbox — filters out POI matches Mapbox returns for same-named venues in
-// other cities (e.g., "The Loft" in Chicago).
-const NYC_BOUNDS = { minLat: 40.4774, maxLat: 40.9176, minLng: -74.2591, maxLng: -73.7002 }
 function isInNYC(lat: number, lng: number): boolean {
   return lat >= NYC_BOUNDS.minLat && lat <= NYC_BOUNDS.maxLat &&
     lng >= NYC_BOUNDS.minLng && lng <= NYC_BOUNDS.maxLng
 }
 
+// The 5 NYC boroughs, as Mapbox spells them in `context.locality.name`.
+const NYC_BOROUGHS = new Set<string>(['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'])
+
+// Pull neighborhood + borough out of a Mapbox v6 feature. Borough falls back
+// to the city name for the NJ cities across the Hudson (Jersey City,
+// Hoboken, Newark, etc.) — they don't have a NYC-borough equivalent but the
+// app treats "borough" as coarse geographic region and those names read fine.
+function extractPlaceLabels(feature: unknown): { neighborhood: string | null; borough: string | null } {
+  const ctx = (feature as { properties?: { context?: Record<string, { name?: string }> } })?.properties?.context ?? {}
+  const rawNeighborhood = ctx.neighborhood?.name ?? null
+  const locality = ctx.locality?.name ?? null
+  const place = ctx.place?.name ?? null
+
+  let borough: string | null = null
+  if (locality && NYC_BOROUGHS.has(locality)) borough = locality
+  else if (place && place !== 'New York') borough = place       // JC / Hoboken / Newark
+
+  return { neighborhood: canonicalizeNeighborhood(rawNeighborhood), borough }
+}
+
+export type ForwardResult = {
+  lat: number
+  lng: number
+  neighborhood: string | null
+  borough: string | null
+}
+
+// Venue-name-first Mapbox call — used by the create-event flow when the user
+// has a name but no full address. Bias toward NYC via proximity.
 export async function forwardVenueLookup(venueName: string): Promise<ForwardResult | null> {
   const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
   if (!token) return null
@@ -137,17 +151,17 @@ export async function forwardVenueLookup(venueName: string): Promise<ForwardResu
     if (!first?.geometry?.coordinates) return null
     const [lng, lat] = first.geometry.coordinates as [number, number]
     if (!isInNYC(lat, lng)) return null
-    return { lat, lng, neighborhood: lookupNeighborhoodByCoords(lat, lng) }
+    const { neighborhood, borough } = extractPlaceLabels(first)
+    return { lat, lng, neighborhood, borough }
   } catch {
     return null
   }
 }
 
-// When `borough` is provided (e.g. from the NYC events API), we:
-//   1. Include it in the query text so Mapbox biases toward that borough, and
-//   2. Reject any result whose polygon-derived borough disagrees.
-// This prevents e.g. a Manhattan address geocoding to a same-named street in
-// Brooklyn (High Line → Park Slope 13th St).
+// When `borough` is provided (e.g. from the NYC events API), we include it
+// in the query text so Mapbox biases toward that borough. Post-response we
+// also enforce that the returned point is inside the wide NYC/NJ bbox —
+// catches Mapbox's occasional "same-named venue in Chicago" answers.
 export async function forwardGeocode(address: string, borough?: string): Promise<ForwardResult | null> {
   const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
   if (!token) return null
@@ -168,11 +182,40 @@ export async function forwardGeocode(address: string, borough?: string): Promise
     const first = data?.features?.[0]
     if (!first?.geometry?.coordinates) return null
     const [lng, lat] = first.geometry.coordinates as [number, number]
-    if (borough) {
-      const resolvedBorough = lookupBoroughByCoords(lat, lng)
-      if (resolvedBorough && resolvedBorough !== borough) return null
-    }
-    return { lat, lng, neighborhood: lookupNeighborhoodByCoords(lat, lng) }
+    if (!isInNYC(lat, lng)) return null
+    const labels = extractPlaceLabels(first)
+    return { lat, lng, ...labels }
+  } catch {
+    return null
+  }
+}
+
+// Called when we already have coords (e.g. Ticketmaster provides them) and
+// need the neighborhood + borough labels attached. Same NYC-bbox check as
+// the forward path so bad upstream coords are rejected before we spend
+// downstream cycles on them.
+export async function reverseGeocode(lat: number, lng: number): Promise<{
+  neighborhood: string | null
+  borough: string | null
+} | null> {
+  if (!isInNYC(lat, lng)) return null
+  const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
+  if (!token) return null
+
+  const params = new URLSearchParams({
+    longitude: String(lng),
+    latitude: String(lat),
+    access_token: token,
+    limit: '1',
+  })
+
+  try {
+    const res = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params}`)
+    if (!res.ok) return null
+    const data = await res.json()
+    const first = data?.features?.[0]
+    if (!first) return null
+    return extractPlaceLabels(first)
   } catch {
     return null
   }
