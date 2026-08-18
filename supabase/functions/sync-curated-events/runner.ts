@@ -29,9 +29,10 @@ import { SOURCES } from './sources.ts'
 const WINDOW_DAYS = 60
 const UPSERT_BATCH = 50
 // LLM concurrency per adapter — the classify call is I/O-bound, so parallelism
-// keeps us inside the Edge Function wall-clock budget. Serial across adapters
-// stays serial (one adapter at a time in runSources).
-const LLM_CONCURRENCY = 8
+// keeps us inside the Edge Function wall-clock budget. Held low to stay under
+// the Vercel AI Gateway free-tier RPM cap (~15/min for Gemini 2.5 Flash);
+// paid credits would allow bumping this significantly.
+const LLM_CONCURRENCY = 3
 const TEST_PAGE_SIZE = 5
 
 export type RunOptions = {

@@ -5,6 +5,7 @@
 import type { EventSource } from '../_shared/types.ts'
 import type { Adapter } from './types.ts'
 import { fetchNyplEvents } from './adapters/nypl.ts'
+import { fetchGreenWoodEvents } from './adapters/green-wood.ts'
 
 type SourceEntry = {
   adapter: Adapter
@@ -13,7 +14,8 @@ type SourceEntry = {
 
 export const SOURCES: Partial<Record<EventSource, SourceEntry>> = {
   nypl: { adapter: fetchNyplEvents, displayName: 'NYPL' },
-  // bpl, qpl, nyhs, bbg, green_wood, symphony_space registered in follow-on PRs
+  green_wood: { adapter: fetchGreenWoodEvents, displayName: 'Green-Wood Cemetery' },
+  // bpl, qpl, nyhs, bbg, symphony_space registered as their adapters land
 }
 
 export function enabledSources(): EventSource[] {
