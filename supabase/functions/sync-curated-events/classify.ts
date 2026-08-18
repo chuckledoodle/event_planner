@@ -3,13 +3,16 @@
 // pass decides "would a 20s/30s New Yorker bring a friend?" and returns
 // a polished description + category hint.
 //
-// Uses the same Vercel AI Gateway + Gemini 2.5 Flash pipeline as
-// parse-event-text, so no new dependency or secret. System prompt is
-// held constant so the gateway can cache-hit across the batch.
+// Uses the same Vercel AI Gateway + AI SDK pipeline as parse-event-text.
+// Models are tried in FALLBACK_MODELS order — Vercel enforces per-model
+// rate limits on the free tier, so cycling across providers effectively
+// multiplies our throughput. Once we have paid credits, drop the list to
+// a single cheap model.
 
 import { generateObject } from 'npm:ai@6'
 import { z } from 'npm:zod@4'
 import type { EventCategory } from '../_shared/event-categories.ts'
+import { FALLBACK_MODELS, isRateLimitError } from './models.ts'
 
 export type ClassifyInput = {
   title: string
@@ -92,27 +95,31 @@ export async function classifyEvent(input: ClassifyInput): Promise<ClassifyOutpu
     input.description ? `Description: ${input.description}` : 'Description: (none provided)',
   ].filter(Boolean).join('\n')
 
-  try {
-    const { object } = await generateObject({
-      // Flash Lite: cheapest in the Gemini 2.5 family, still handles structured
-      // output well. Our task (relevance + category from a fixed enum + optional
-      // description polish) doesn't need the full Flash model's reasoning.
-      model: 'google/gemini-2.5-flash-lite',
-      schema: OutputSchema,
-      system: SYSTEM_PROMPT,
-      prompt: promptParts,
-      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    return {
-      relevant: object.relevant,
-      reason: object.reason,
-      polishedDescription: object.polished_description,
-      suggestedCategory: object.suggested_category as EventCategory,
+  let lastError: unknown = null
+  for (const model of FALLBACK_MODELS) {
+    try {
+      const { object } = await generateObject({
+        model,
+        schema: OutputSchema,
+        system: SYSTEM_PROMPT,
+        prompt: promptParts,
+        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+        // No internal retries — our fallback chain handles retry across
+        // different models; the SDK's default (3 retries per call) would
+        // otherwise burn through each model's free-tier RPM cap on retries.
+        maxRetries: 0,
+      })
+      return {
+        relevant: object.relevant,
+        reason: object.reason,
+        polishedDescription: object.polished_description,
+        suggestedCategory: object.suggested_category as EventCategory,
+      }
+    } catch (err) {
+      lastError = err
+      if (isRateLimitError(err)) continue    // try next model in the chain
+      break                                   // schema mismatch, timeout — no point retrying
     }
-  } catch (err) {
-    // Diagnostic path — bubble the error message via a thrown Error the runner
-    // will surface in stats.errors. Will simplify once we've confirmed the
-    // classify path is healthy end-to-end.
-    throw new Error(`classify failed: ${err instanceof Error ? err.message : String(err)}`)
   }
+  throw new Error(`classify failed: ${lastError instanceof Error ? lastError.message : String(lastError)}`)
 }

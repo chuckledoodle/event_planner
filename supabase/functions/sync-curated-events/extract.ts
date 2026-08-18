@@ -10,6 +10,7 @@ import { generateObject } from 'npm:ai@6'
 import { z } from 'npm:zod@4'
 import type { EventCategory } from '../_shared/event-categories.ts'
 import type { EventAdmissionType } from '../_shared/types.ts'
+import { FALLBACK_MODELS, isRateLimitError } from './models.ts'
 
 export type ExtractInput = {
   sourceDisplayName: string       // "BPL", "Brooklyn Botanic Garden", …
@@ -117,27 +118,34 @@ export async function extractEvent(input: ExtractInput): Promise<ExtractOutput |
     input.pageText,
   ].filter(Boolean).join('\n')
 
-  try {
-    const { object } = await generateObject({
-      model: 'google/gemini-2.5-flash-lite',
-      schema: OutputSchema,
-      system: SYSTEM_PROMPT,
-      prompt: promptParts,
-      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    return {
-      relevant: object.relevant,
-      reason: object.reason,
-      title: object.title,
-      description: object.description,
-      dateIso: object.date_local,
-      venueName: object.venue_name,
-      address: object.address,
-      admissionType: object.admission_type as EventAdmissionType | null,
-      cost: object.cost,
-      suggestedCategory: object.suggested_category as EventCategory,
+  let lastError: unknown = null
+  for (const model of FALLBACK_MODELS) {
+    try {
+      const { object } = await generateObject({
+        model,
+        schema: OutputSchema,
+        system: SYSTEM_PROMPT,
+        prompt: promptParts,
+        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+        maxRetries: 0,
+      })
+      return {
+        relevant: object.relevant,
+        reason: object.reason,
+        title: object.title,
+        description: object.description,
+        dateIso: object.date_local,
+        venueName: object.venue_name,
+        address: object.address,
+        admissionType: object.admission_type as EventAdmissionType | null,
+        cost: object.cost,
+        suggestedCategory: object.suggested_category as EventCategory,
+      }
+    } catch (err) {
+      lastError = err
+      if (isRateLimitError(err)) continue
+      break
     }
-  } catch (err) {
-    throw new Error(`extract failed: ${err instanceof Error ? err.message : String(err)}`)
   }
+  throw new Error(`extract failed: ${lastError instanceof Error ? lastError.message : String(lastError)}`)
 }
