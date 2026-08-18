@@ -7,7 +7,7 @@
 // watermarking pattern NYPL uses.
 
 import type { EventAdmissionType } from '../../_shared/types.ts'
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from '../types.ts'
 import { forwardGeocode } from '../../_shared/neighborhoods.ts'
 import { NEW_YORK_HISTORICAL } from '../venues/single-venue.ts'
 
@@ -103,7 +103,7 @@ async function fetchMasterRef(): Promise<string> {
   return master.ref
 }
 
-export async function fetchNyHistoricalEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+export async function fetchNyHistoricalEvents(opts: FetchOptions): Promise<Candidate[]> {
   const masterRef = await fetchMasterRef()
   const pageSize = opts.pageSize ?? PER_PAGE
   const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES
@@ -144,7 +144,12 @@ export async function fetchNyHistoricalEvents(opts: FetchOptions): Promise<Norma
     if (body.page >= body.total_pages) break
   }
 
-  return out
+  return out.map<ClassifyCandidate>((event) => ({
+    kind: 'classify',
+    source: event.source,
+    external_id: event.external_id,
+    event,
+  }))
 }
 
 async function normalize(prog: PrismicProgram, opts: FetchOptions): Promise<NormalizedEvent | null> {

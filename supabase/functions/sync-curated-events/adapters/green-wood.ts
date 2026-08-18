@@ -5,7 +5,7 @@
 // so no branch lookup, no geocoding, no HTML scraping.
 
 import type { EventAdmissionType } from '../../_shared/types.ts'
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from '../types.ts'
 import { GREEN_WOOD } from '../venues/single-venue.ts'
 
 const API_BASE = 'https://www.green-wood.com/wp-json/tribe/events/v1/events'
@@ -77,7 +77,7 @@ function categoryNames(ev: TribeEvent): string {
   return [...cats, ...tags].join(', ')
 }
 
-export async function fetchGreenWoodEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+export async function fetchGreenWoodEvents(opts: FetchOptions): Promise<Candidate[]> {
   const pageSize = opts.pageSize ?? PER_PAGE
   const startIso = opts.windowStart.toISOString().slice(0, 19)
   const endIso = opts.windowEnd.toISOString().slice(0, 19)
@@ -141,5 +141,10 @@ export async function fetchGreenWoodEvents(opts: FetchOptions): Promise<Normaliz
     page++
   }
 
-  return out
+  return out.map<ClassifyCandidate>((event) => ({
+    kind: 'classify',
+    source: event.source,
+    external_id: event.external_id,
+    event,
+  }))
 }

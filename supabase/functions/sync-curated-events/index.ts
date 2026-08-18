@@ -1,12 +1,15 @@
-// HTTP entry point for the shared curated-events ingester.
-// Scheduled by pg_cron; can also be invoked manually via `curl` against
-// the deployed function URL.
+// HTTP entry point for the fetch stage of the curated-events pipeline.
+// Scheduled by pg_cron; can also be invoked manually via `curl`.
 //
 // Query params:
 //   ?source=nypl      Run only the named source. Default: all enabled sources.
-//   ?test=true        Cap each adapter to a single page for quick verification.
+//   ?test=true        Cap each adapter to a single page + small page size.
+//
+// This stage only fetches sources and writes candidates to
+// event_ingest_queue. LLM processing runs asynchronously in
+// process-curated-events, drained every few minutes by its own cron.
 
-import { runSources, type RunResult } from './runner.ts'
+import { runFetch, type RunFetchResult } from './runner.ts'
 import { enabledSources } from './sources.ts'
 import type { EventSource } from '../_shared/types.ts'
 
@@ -27,7 +30,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const result: RunResult = await runSources({ sources, test })
+    const result: RunFetchResult = await runFetch({ sources, test })
     return json(result)
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500)

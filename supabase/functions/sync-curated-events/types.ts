@@ -1,9 +1,15 @@
 // Shared type surface for the curated-events pipeline. Adapters return
-// NormalizedEvent[]; the runner takes it from there.
+// Candidate[] into the ingest queue; the processor drains the queue and
+// upserts to public.events.
 
 import type { EventSource, EventAdmissionType } from '../_shared/types.ts'
 import type { EventCategory } from '../_shared/event-categories.ts'
 
+// ---------- normalized shape ---------- //
+
+// The shape adapters produce for structured sources — everything the app
+// needs about the event other than what the LLM will decide (relevance,
+// category, polished description).
 export type NormalizedEvent = {
   source: EventSource
   external_id: string
@@ -18,36 +24,86 @@ export type NormalizedEvent = {
   neighborhood: string | null
   admission_type: EventAdmissionType | null
   external_url: string
-  // Metadata surfaced to the LLM classifier (structured sources only)
   event_type: string | null         // source's own event-type label
   audience: string | null           // source's own audience label(s), comma-joined
   source_display_name: string       // "NYPL", "Green-Wood" — for prompt context
-  // Set by HTML-scrape adapters that call extractEvent() inline. When
-  // present, the runner skips its own classify step and uses these values
-  // directly. Absent for structured sources, which the runner classifies.
-  pre_classified?: {
-    category: EventCategory
-    description: string | null      // polished description from the extract call
+}
+
+// ---------- queue candidate shape ---------- //
+
+// Structured-source candidate: adapter has already fully normalized the
+// event; processor only needs to call classify() to get relevance +
+// category + polished description.
+export type ClassifyCandidate = {
+  kind: 'classify'
+  source: EventSource
+  external_id: string
+  event: NormalizedEvent
+}
+
+// HTML-scrape candidate: adapter fetched the detail page's plain text but
+// hasn't called the LLM yet. Processor calls extract() to get all the
+// event fields at once. `partial` carries what the adapter can supply
+// directly from the source (e.g. BPL's slug-embedded date).
+export type ExtractCandidate = {
+  kind: 'extract'
+  source: EventSource
+  external_id: string
+  page_url: string
+  page_text: string                     // htmlToPlain of the detail page
+  date_hint: string | null              // NY-local yyyy-MM-ddTHH:mm if the source encodes it
+  venue_hint: string | null             // known-good venue if the adapter has one
+  source_display_name: string
+  // Fields the adapter can pre-fill without the LLM. Used to seed the
+  // final EventInsert after extract() returns; extract's own values take
+  // precedence when both are present.
+  partial: {
+    date: string | null                 // UTC ISO if adapter knows it (BPL slug); else null
+    venue_name: string | null
+    borough: string | null
+    latitude: number | null
+    longitude: number | null
+    neighborhood: string | null
   }
 }
 
-export type SourceStats = {
-  fetched: number                   // NormalizedEvent[] returned by adapter
-  already_synced: number            // pre-LLM dropped as duplicate of an existing row
-  llm_dropped: number               // LLM classified as not relevant
-  llm_failed: number                // LLM call errored — event skipped defensively
-  geocode_dropped: number           // no coords + geocoder failed → can't pin
-  upserted: number                  // rows written to events
-  errors: string[]                  // per-event errors; adapter-level errors bubble up
+export type Candidate = ClassifyCandidate | ExtractCandidate
+
+// ---------- fetch-stage stats ---------- //
+
+export type FetchStats = {
+  candidates_fetched: number        // total returned by adapter
+  candidates_enqueued: number       // net-new writes to the queue
+  candidates_deduped: number        // already present in queue or events
+  errors: string[]                  // per-source fetch failures
 }
+
+// ---------- process-stage stats ---------- //
+
+export type ProcessStats = {
+  claimed: number                   // rows dequeued this run
+  upserted: number                  // rows promoted to events
+  llm_dropped: number               // LLM said not relevant
+  rate_limited: number              // deferred to next run
+  geocode_dropped: number           // no neighborhood after Mapbox
+  failed_permanent: number          // exceeded max retries
+  errors: string[]                  // per-row unrecoverable errors
+}
+
+// ---------- fetch options passed to adapters ---------- //
 
 export type FetchOptions = {
   windowStart: Date
   windowEnd: Date
-  seenExternalIds: Set<string>
+  seenExternalIds: Set<string>      // union of events + queue rows
   maxPages?: number                 // caps pagination; used by ?test=true
-  pageSize?: number                 // overrides adapter's default page size; small in test mode
-  errorSink?: string[]              // adapters push per-event errors (LLM, fetch) here
+  pageSize?: number                 // overrides adapter's default page size
+  errorSink?: string[]              // adapters push per-event fetch errors here
 }
 
-export type Adapter = (opts: FetchOptions) => Promise<NormalizedEvent[]>
+export type Adapter = (opts: FetchOptions) => Promise<Candidate[]>
+
+// ---------- category enum for schema validation ---------- //
+
+export type { EventCategory }
+export type { EventAdmissionType }
