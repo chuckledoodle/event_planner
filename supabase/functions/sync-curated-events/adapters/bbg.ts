@@ -40,6 +40,9 @@ async function enumerateSlugs(opts: FetchOptions): Promise<Meta[]> {
     const url = page === 1 ? LISTING_ROOT : `${LISTING_ROOT}?page=${page - 1}`
     const html = await fetchHtml(url, { minDelayMs: BBG_MIN_DELAY_MS })
     const slugs = collectSlugs(html)
+    if (slugs.length === 0 && page === 1) {
+      throw new Error(`BBG listing had no event slugs (html ${html.length}b, head: ${html.slice(0, 160)})`)
+    }
     let added = 0
     for (const slug of slugs) {
       const externalId = `bbg:${slug}`
@@ -99,6 +102,7 @@ export async function fetchBbgEvents(opts: FetchOptions): Promise<NormalizedEven
         },
       }
     },
+    opts.errorSink,
   )
 
   return results.filter((x): x is NormalizedEvent => x !== null)

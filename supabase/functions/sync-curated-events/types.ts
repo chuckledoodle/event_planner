@@ -47,6 +47,7 @@ export type FetchOptions = {
   seenExternalIds: Set<string>
   maxPages?: number                 // caps pagination; used by ?test=true
   pageSize?: number                 // overrides adapter's default page size; small in test mode
+  errorSink?: string[]              // adapters push per-event errors (LLM, fetch) here
 }
 
 export type Adapter = (opts: FetchOptions) => Promise<NormalizedEvent[]>

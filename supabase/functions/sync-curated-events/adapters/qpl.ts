@@ -116,6 +116,7 @@ export async function fetchQplEvents(opts: FetchOptions): Promise<NormalizedEven
         },
       }
     },
+    opts.errorSink,
   )
 
   return results.filter((x): x is NormalizedEvent => x !== null)

@@ -157,6 +157,7 @@ export async function fetchBplEvents(opts: FetchOptions): Promise<NormalizedEven
         },
       }
     },
+    opts.errorSink,
   )
 
   return results.filter((x): x is NormalizedEvent => x !== null)

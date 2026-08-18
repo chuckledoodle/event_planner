@@ -54,15 +54,17 @@ export async function runSources(opts: RunOptions): Promise<RunResult> {
     }
     try {
       const seen = await loadSeenExternalIds(supabase, source, windowStart)
+      const stats = emptyStats()
       const fetched = await entry.adapter({
         windowStart,
         windowEnd,
         seenExternalIds: seen,
         maxPages: opts.test ? 1 : undefined,
         pageSize: opts.test ? TEST_PAGE_SIZE : undefined,
+        errorSink: stats.errors,
       })
-      const stats = await processFetched(supabase, fetched)
-      result[source] = stats
+      const finalStats = await processFetched(supabase, fetched, stats)
+      result[source] = finalStats
     } catch (err) {
       result[source] = emptyStats([`adapter '${source}' failed: ${errMessage(err)}`])
     }
@@ -75,8 +77,8 @@ export async function runSources(opts: RunOptions): Promise<RunResult> {
 async function processFetched(
   supabase: ReturnType<typeof createAdminClient>,
   fetched: NormalizedEvent[],
+  stats: SourceStats,
 ): Promise<SourceStats> {
-  const stats = emptyStats()
   stats.fetched = fetched.length
 
   // Structured-source events need a classify pass; HTML-scrape events
