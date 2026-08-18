@@ -2,13 +2,9 @@
 // Listing at /events; detail pages at /events/{slug}. Single venue (Peter
 // Norton Symphony Space on the Upper West Side).
 
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ExtractCandidate, FetchOptions } from '../types.ts'
 import { fetchHtml, htmlToPlain } from '../fetch-html.ts'
-import { extractEvent } from '../extract.ts'
-import { mapWithConcurrency } from '../concurrency.ts'
-import { LLM_CONCURRENCY } from '../concurrency-config.ts'
 import { SYMPHONY_SPACE } from '../venues/single-venue.ts'
-import { parseNyLocalIso } from '../time.ts'
 
 const LISTING_ROOT = 'https://www.symphonyspace.org/events'
 const DETAIL_ROOT = 'https://www.symphonyspace.org'
@@ -57,55 +53,36 @@ async function enumerateSlugs(opts: FetchOptions): Promise<Meta[]> {
   return found
 }
 
-export async function fetchSymphonySpaceEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+export async function fetchSymphonySpaceEvents(opts: FetchOptions): Promise<Candidate[]> {
   const slugs = await enumerateSlugs(opts)
   if (slugs.length === 0) return []
 
-  const results = await mapWithConcurrency(
-    slugs,
-    LLM_CONCURRENCY,
-    async (meta): Promise<NormalizedEvent | null> => {
+  const out: ExtractCandidate[] = []
+  for (const meta of slugs) {
+    try {
       const html = await fetchHtml(meta.url, { minDelayMs: SYM_MIN_DELAY_MS })
-      const text = htmlToPlain(html)
-      const extracted = await extractEvent({
-        sourceDisplayName: SOURCE_DISPLAY_NAME,
-        pageText: text,
-        pageUrl: meta.url,
-        dateHint: null,
-        venueHint: SYMPHONY_SPACE.name,
-      })
-      if (!extracted || !extracted.relevant) return null
-      if (!extracted.dateIso) return null
-
-      const startsAt = parseNyLocalIso(extracted.dateIso)
-      if (!startsAt) return null
-      if (startsAt < opts.windowStart || startsAt > opts.windowEnd) return null
-
-      return {
+      const pageText = htmlToPlain(html)
+      out.push({
+        kind: 'extract',
         source: 'symphony_space',
         external_id: meta.externalId,
-        title: extracted.title,
-        description: extracted.description,
-        date: startsAt.toISOString(),
-        venue_name: extracted.venueName ?? SYMPHONY_SPACE.name,
-        street_address: SYMPHONY_SPACE.street_address,
-        borough: SYMPHONY_SPACE.borough,
-        latitude: SYMPHONY_SPACE.latitude,
-        longitude: SYMPHONY_SPACE.longitude,
-        neighborhood: SYMPHONY_SPACE.neighborhood,
-        admission_type: extracted.admissionType,
-        external_url: meta.url,
-        event_type: null,
-        audience: null,
+        page_url: meta.url,
+        page_text: pageText,
+        date_hint: null,
+        venue_hint: SYMPHONY_SPACE.name,
         source_display_name: SOURCE_DISPLAY_NAME,
-        pre_classified: {
-          category: extracted.suggestedCategory,
-          description: extracted.description,
+        partial: {
+          date: null,
+          venue_name: SYMPHONY_SPACE.name,
+          borough: SYMPHONY_SPACE.borough,
+          latitude: SYMPHONY_SPACE.latitude,
+          longitude: SYMPHONY_SPACE.longitude,
+          neighborhood: SYMPHONY_SPACE.neighborhood,
         },
-      }
-    },
-    opts.errorSink,
-  )
-
-  return results.filter((x): x is NormalizedEvent => x !== null)
+      })
+    } catch (err) {
+      opts.errorSink?.push(`Symphony Space fetch ${meta.slug}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+  return out
 }

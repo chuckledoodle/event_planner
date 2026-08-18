@@ -15,7 +15,7 @@
 // For each event, expand its date children to per-occurrence rows in the
 // requested window and drop kids/teen programming before returning.
 
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from '../types.ts'
 
 const JSONAPI_BASE = 'https://drupal.nypl.org/jsonapi'
 const DEFAULT_PAGE_SIZE = 50
@@ -197,7 +197,7 @@ function boroughFromLocality(locality: string | null | undefined): string | null
 
 // ---------- adapter entry ---------- //
 
-export async function fetchNyplEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+export async function fetchNyplEvents(opts: FetchOptions): Promise<Candidate[]> {
   const libraries = await fetchLibraryLookup()
 
   const pageSize = opts.pageSize ?? DEFAULT_PAGE_SIZE
@@ -250,7 +250,12 @@ export async function fetchNyplEvents(opts: FetchOptions): Promise<NormalizedEve
     url = page.links?.next?.href ?? null
   }
 
-  return out
+  return out.map<ClassifyCandidate>((event) => ({
+    kind: 'classify',
+    source: event.source,
+    external_id: event.external_id,
+    event,
+  }))
 }
 
 // ---------- per-event expansion ---------- //

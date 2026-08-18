@@ -3,13 +3,9 @@
 // (BBG's main campus). Members-only events dropped upstream by the LLM
 // prompt (it treats "members-only" as not relevant for our audience).
 
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ExtractCandidate, FetchOptions } from '../types.ts'
 import { fetchHtml, htmlToPlain } from '../fetch-html.ts'
-import { extractEvent } from '../extract.ts'
-import { mapWithConcurrency } from '../concurrency.ts'
-import { LLM_CONCURRENCY } from '../concurrency-config.ts'
 import { BROOKLYN_BOTANIC_GARDEN } from '../venues/single-venue.ts'
-import { parseNyLocalIso } from '../time.ts'
 
 const LISTING_ROOT = 'https://www.bbg.org/visit/calendar'
 const DETAIL_ROOT = 'https://www.bbg.org'
@@ -55,55 +51,36 @@ async function enumerateSlugs(opts: FetchOptions): Promise<Meta[]> {
   return found
 }
 
-export async function fetchBbgEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+export async function fetchBbgEvents(opts: FetchOptions): Promise<Candidate[]> {
   const slugs = await enumerateSlugs(opts)
   if (slugs.length === 0) return []
 
-  const results = await mapWithConcurrency(
-    slugs,
-    LLM_CONCURRENCY,
-    async (meta): Promise<NormalizedEvent | null> => {
+  const out: ExtractCandidate[] = []
+  for (const meta of slugs) {
+    try {
       const html = await fetchHtml(meta.url, { minDelayMs: BBG_MIN_DELAY_MS })
-      const text = htmlToPlain(html)
-      const extracted = await extractEvent({
-        sourceDisplayName: SOURCE_DISPLAY_NAME,
-        pageText: text,
-        pageUrl: meta.url,
-        dateHint: null,
-        venueHint: BROOKLYN_BOTANIC_GARDEN.name,
-      })
-      if (!extracted || !extracted.relevant) return null
-      if (!extracted.dateIso) return null
-
-      const startsAt = parseNyLocalIso(extracted.dateIso)
-      if (!startsAt) return null
-      if (startsAt < opts.windowStart || startsAt > opts.windowEnd) return null
-
-      return {
+      const pageText = htmlToPlain(html)
+      out.push({
+        kind: 'extract',
         source: 'bbg',
         external_id: meta.externalId,
-        title: extracted.title,
-        description: extracted.description,
-        date: startsAt.toISOString(),
-        venue_name: extracted.venueName ?? BROOKLYN_BOTANIC_GARDEN.name,
-        street_address: BROOKLYN_BOTANIC_GARDEN.street_address,
-        borough: BROOKLYN_BOTANIC_GARDEN.borough,
-        latitude: BROOKLYN_BOTANIC_GARDEN.latitude,
-        longitude: BROOKLYN_BOTANIC_GARDEN.longitude,
-        neighborhood: BROOKLYN_BOTANIC_GARDEN.neighborhood,
-        admission_type: extracted.admissionType,
-        external_url: meta.url,
-        event_type: null,
-        audience: null,
+        page_url: meta.url,
+        page_text: pageText,
+        date_hint: null,
+        venue_hint: BROOKLYN_BOTANIC_GARDEN.name,
         source_display_name: SOURCE_DISPLAY_NAME,
-        pre_classified: {
-          category: extracted.suggestedCategory,
-          description: extracted.description,
+        partial: {
+          date: null,
+          venue_name: BROOKLYN_BOTANIC_GARDEN.name,
+          borough: BROOKLYN_BOTANIC_GARDEN.borough,
+          latitude: BROOKLYN_BOTANIC_GARDEN.latitude,
+          longitude: BROOKLYN_BOTANIC_GARDEN.longitude,
+          neighborhood: BROOKLYN_BOTANIC_GARDEN.neighborhood,
         },
-      }
-    },
-    opts.errorSink,
-  )
-
-  return results.filter((x): x is NormalizedEvent => x !== null)
+      })
+    } catch (err) {
+      opts.errorSink?.push(`BBG fetch ${meta.slug}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+  return out
 }

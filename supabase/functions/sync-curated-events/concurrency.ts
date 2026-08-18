@@ -3,9 +3,7 @@
 // result slot so a single failure never sinks the batch. Errors are collected
 // into `errorSink` so callers can surface them without them being silent.
 //
-// Both the runner (for classify calls on structured sources) and HTML-scrape
-// adapters (for their per-event extract calls) use this so the pool size
-// stays consistent and predictable.
+// The processor uses this to LLM-classify a batch of queue rows in parallel.
 
 export async function mapWithConcurrency<T, R>(
   items: T[],

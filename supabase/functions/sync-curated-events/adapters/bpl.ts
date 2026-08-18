@@ -7,12 +7,8 @@
 // robots.txt asks for Crawl-delay: 30 for generic bots. We honor it here
 // with fetchHtml's per-host delay.
 
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ExtractCandidate, FetchOptions } from '../types.ts'
 import { fetchHtml, htmlToPlain } from '../fetch-html.ts'
-import { extractEvent } from '../extract.ts'
-import { mapWithConcurrency } from '../concurrency.ts'
-import { LLM_CONCURRENCY } from '../concurrency-config.ts'
-import { forwardGeocode } from '../../_shared/neighborhoods.ts'
 import { parseNyLocalIso } from '../time.ts'
 
 const LISTING_ROOT = 'https://www.bklynlibrary.org/bpl-presents/events'
@@ -32,7 +28,7 @@ const SLUG_DATE_RE = /-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(am|pm)$/i
 type SlugMeta = {
   slug: string
   url: string
-  dateHint: string          // "yyyy-MM-ddTHH:mm" NY local, matches extract's date_local
+  dateHint: string          // "yyyy-MM-ddTHH:mm" NY local
   dateUtc: Date             // for window filtering
   externalId: string
 }
@@ -94,73 +90,46 @@ async function enumerateSlugs(opts: FetchOptions): Promise<SlugMeta[]> {
       })
       addedFromPage++
     }
-    // Stop paginating when a page has no new-and-in-window slugs — either
-    // dates have run off the end or we've hit the seenExternalIds wall.
     if (addedFromPage === 0 && page > 1) break
   }
 
   return found
 }
 
-export async function fetchBplEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+// Fetch stage: enumerate slugs, fetch each detail page's plain text, hand
+// off to the queue for later LLM extraction. No LLM calls in this stage —
+// keeps us well inside the Edge Function wall-clock budget even when BPL
+// posts a large batch. Sequential fetches respect the polite BPL_MIN_DELAY_MS.
+export async function fetchBplEvents(opts: FetchOptions): Promise<Candidate[]> {
   const slugs = await enumerateSlugs(opts)
   if (slugs.length === 0) return []
 
-  // For each surviving slug, fetch the detail page and run the extractor.
-  // Discard failures; runner surfaces them via stats.errors on the outer batch.
-  const results = await mapWithConcurrency(
-    slugs,
-    LLM_CONCURRENCY,
-    async (meta): Promise<NormalizedEvent | null> => {
+  const out: ExtractCandidate[] = []
+  for (const meta of slugs) {
+    try {
       const html = await fetchHtml(meta.url, { minDelayMs: BPL_MIN_DELAY_MS })
-      const text = htmlToPlain(html)
-      const extracted = await extractEvent({
-        sourceDisplayName: SOURCE_DISPLAY_NAME,
-        pageText: text,
-        pageUrl: meta.url,
-        dateHint: meta.dateHint,
-        venueHint: null,
-      })
-      if (!extracted || !extracted.relevant) return null
-
-      // Prefer the LLM-parsed date if it matches the slug tail; otherwise
-      // trust the slug (which is authoritative for BPL). Extractor and slug
-      // usually agree; when they don't, slug wins because it's derived from
-      // BPL's own URL scheme.
-      const dateIso = meta.dateUtc.toISOString()
-      const venueName = extracted.venueName ?? 'Brooklyn Public Library'
-
-      // Adapters can leave lat/lng/neighborhood null if geocoding fails or
-      // wasn't attempted — the runner's ensureCoordinates will forward-geocode
-      // the address or reverse-geocode the coords to fill the labels, and
-      // will drop the event if neighborhood still comes back null.
-      const geo = extracted.address ? await forwardGeocode(extracted.address, 'Brooklyn') : null
-
-      return {
+      const pageText = htmlToPlain(html)
+      out.push({
+        kind: 'extract',
         source: 'bpl',
         external_id: meta.externalId,
-        title: extracted.title,
-        description: extracted.description,
-        date: dateIso,
-        venue_name: venueName,
-        street_address: extracted.address,
-        borough: geo?.borough ?? 'Brooklyn',
-        latitude: geo?.lat ?? null,
-        longitude: geo?.lng ?? null,
-        neighborhood: geo?.neighborhood ?? null,
-        admission_type: extracted.admissionType,
-        external_url: meta.url,
-        event_type: null,
-        audience: null,
+        page_url: meta.url,
+        page_text: pageText,
+        date_hint: meta.dateHint,
+        venue_hint: null,
         source_display_name: SOURCE_DISPLAY_NAME,
-        pre_classified: {
-          category: extracted.suggestedCategory,
-          description: extracted.description,
+        partial: {
+          date: meta.dateUtc.toISOString(),
+          venue_name: 'Brooklyn Public Library',
+          borough: 'Brooklyn',
+          latitude: null,
+          longitude: null,
+          neighborhood: null,
         },
-      }
-    },
-    opts.errorSink,
-  )
-
-  return results.filter((x): x is NormalizedEvent => x !== null)
+      })
+    } catch (err) {
+      opts.errorSink?.push(`BPL fetch ${meta.slug}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+  return out
 }

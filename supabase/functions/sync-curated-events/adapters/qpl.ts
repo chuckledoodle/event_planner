@@ -1,21 +1,15 @@
 // Queens Public Library adapter. Drupal-backed site with server-rendered
 // event listings at www.queenslibrary.org/calendar and detail pages at
 // /event/{numeric-id}-{mmdd}. Unlike BPL, the slug doesn't encode the year,
-// so we can't fully parse a date from the URL — the LLM extractor does it
-// off the detail page.
+// so we can't fully parse a date from the URL — the LLM extractor (in the
+// processor stage) does it off the detail page text.
 //
 // The listing is protected by an F5 / BIG-IP WAF that has been flaky under
-// scraper traffic. If the listing fetch fails outright, we return an empty
-// batch and let the outer runner surface the error — better than crashing
-// the whole cron.
+// scraper traffic. If the listing fetch fails outright, we throw so the
+// outer runner surfaces the error — better than silently returning nothing.
 
-import type { NormalizedEvent, FetchOptions } from '../types.ts'
+import type { Candidate, ExtractCandidate, FetchOptions } from '../types.ts'
 import { fetchHtml, htmlToPlain } from '../fetch-html.ts'
-import { extractEvent } from '../extract.ts'
-import { mapWithConcurrency } from '../concurrency.ts'
-import { LLM_CONCURRENCY } from '../concurrency-config.ts'
-import { forwardGeocode } from '../../_shared/neighborhoods.ts'
-import { parseNyLocalIso } from '../time.ts'
 
 const LISTING_ROOT = 'https://www.queenslibrary.org/calendar'
 const DETAIL_ROOT = 'https://www.queenslibrary.org'
@@ -48,8 +42,6 @@ async function enumerateSlugs(opts: FetchOptions): Promise<Meta[]> {
     try {
       html = await fetchHtml(url, { minDelayMs: QPL_MIN_DELAY_MS })
     } catch (err) {
-      // WAF challenge or transient failure — abort listing enumeration,
-      // return what we have. The runner reports the error in stats.
       throw new Error(`QPL listing page ${page} failed: ${err instanceof Error ? err.message : String(err)}`)
     }
     const slugs = collectSlugs(html)
@@ -65,57 +57,36 @@ async function enumerateSlugs(opts: FetchOptions): Promise<Meta[]> {
   return found
 }
 
-export async function fetchQplEvents(opts: FetchOptions): Promise<NormalizedEvent[]> {
+export async function fetchQplEvents(opts: FetchOptions): Promise<Candidate[]> {
   const slugs = await enumerateSlugs(opts)
   if (slugs.length === 0) return []
 
-  const results = await mapWithConcurrency(
-    slugs,
-    LLM_CONCURRENCY,
-    async (meta): Promise<NormalizedEvent | null> => {
+  const out: ExtractCandidate[] = []
+  for (const meta of slugs) {
+    try {
       const html = await fetchHtml(meta.url, { minDelayMs: QPL_MIN_DELAY_MS })
-      const text = htmlToPlain(html)
-      const extracted = await extractEvent({
-        sourceDisplayName: SOURCE_DISPLAY_NAME,
-        pageText: text,
-        pageUrl: meta.url,
-        dateHint: null,
-        venueHint: null,
-      })
-      if (!extracted || !extracted.relevant) return null
-      if (!extracted.dateIso) return null
-
-      const startsAt = parseNyLocalIso(extracted.dateIso)
-      if (!startsAt) return null
-      if (startsAt < opts.windowStart || startsAt > opts.windowEnd) return null
-
-      const geo = extracted.address ? await forwardGeocode(extracted.address, 'Queens') : null
-
-      return {
+      const pageText = htmlToPlain(html)
+      out.push({
+        kind: 'extract',
         source: 'qpl',
         external_id: meta.externalId,
-        title: extracted.title,
-        description: extracted.description,
-        date: startsAt.toISOString(),
-        venue_name: extracted.venueName ?? 'Queens Public Library',
-        street_address: extracted.address,
-        borough: geo?.borough ?? 'Queens',
-        latitude: geo?.lat ?? null,
-        longitude: geo?.lng ?? null,
-        neighborhood: geo?.neighborhood ?? null,
-        admission_type: extracted.admissionType,
-        external_url: meta.url,
-        event_type: null,
-        audience: null,
+        page_url: meta.url,
+        page_text: pageText,
+        date_hint: null,
+        venue_hint: null,
         source_display_name: SOURCE_DISPLAY_NAME,
-        pre_classified: {
-          category: extracted.suggestedCategory,
-          description: extracted.description,
+        partial: {
+          date: null,
+          venue_name: 'Queens Public Library',
+          borough: 'Queens',
+          latitude: null,
+          longitude: null,
+          neighborhood: null,
         },
-      }
-    },
-    opts.errorSink,
-  )
-
-  return results.filter((x): x is NormalizedEvent => x !== null)
+      })
+    } catch (err) {
+      opts.errorSink?.push(`QPL fetch ${meta.slug}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+  return out
 }
