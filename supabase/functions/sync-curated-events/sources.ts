@@ -1,0 +1,32 @@
+// Registry of curated sources → their adapter. Adding a new source is
+// one entry here plus the adapter file. Sources not in this map are
+// unknown to the runner.
+
+import type { EventSource } from '../_shared/types.ts'
+import type { Adapter } from './types.ts'
+import { fetchNyplEvents } from './adapters/nypl.ts'
+import { fetchGreenWoodEvents } from './adapters/green-wood.ts'
+import { fetchNyHistoricalEvents } from './adapters/ny-historical.ts'
+import { fetchBplEvents } from './adapters/bpl.ts'
+import { fetchQplEvents } from './adapters/qpl.ts'
+import { fetchBbgEvents } from './adapters/bbg.ts'
+import { fetchSymphonySpaceEvents } from './adapters/symphony-space.ts'
+
+type SourceEntry = {
+  adapter: Adapter
+  displayName: string       // shown in prompts and stats
+}
+
+export const SOURCES: Partial<Record<EventSource, SourceEntry>> = {
+  nypl: { adapter: fetchNyplEvents, displayName: 'NYPL' },
+  green_wood: { adapter: fetchGreenWoodEvents, displayName: 'Green-Wood Cemetery' },
+  nyhs: { adapter: fetchNyHistoricalEvents, displayName: 'New York Historical' },
+  bpl: { adapter: fetchBplEvents, displayName: 'Brooklyn Public Library' },
+  qpl: { adapter: fetchQplEvents, displayName: 'Queens Public Library' },
+  bbg: { adapter: fetchBbgEvents, displayName: 'Brooklyn Botanic Garden' },
+  symphony_space: { adapter: fetchSymphonySpaceEvents, displayName: 'Symphony Space' },
+}
+
+export function enabledSources(): EventSource[] {
+  return Object.keys(SOURCES) as EventSource[]
+}

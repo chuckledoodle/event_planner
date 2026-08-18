@@ -1,0 +1,151 @@
+// LLM extraction + relevance judgment for HTML-scrape sources (BPL, QPL,
+// BBG, Symphony Space). One call returns the structured fields (title, date,
+// venue, description, admission, category) *and* the relevance verdict —
+// avoids paying for a second call to classify what we just extracted.
+//
+// Adapters pass a plain-text version of the detail page (see fetch-html.ts's
+// htmlToPlain helper). The LLM only sees text; no raw HTML, no scripts.
+
+import { generateObject } from 'npm:ai@6'
+import { z } from 'npm:zod@4'
+import type { EventCategory } from '../_shared/event-categories.ts'
+import type { EventAdmissionType } from '../_shared/types.ts'
+import { FALLBACK_MODELS, isRateLimitError } from './models.ts'
+
+export type ExtractInput = {
+  sourceDisplayName: string       // "BPL", "Brooklyn Botanic Garden", …
+  pageText: string                // htmlToPlain-normalized page body
+  pageUrl: string                 // canonical URL, for context + citation
+  dateHint?: string | null        // adapter-derived hint (e.g. from slug); LLM defers to source text
+  venueHint?: string | null       // known-good venue if the adapter can supply one
+}
+
+export type ExtractOutput = {
+  relevant: boolean
+  reason: string
+  title: string
+  description: string | null
+  dateIso: string | null          // yyyy-MM-ddTHH:mm — America/New_York wall-clock
+  venueName: string | null
+  address: string | null
+  admissionType: EventAdmissionType | null
+  cost: string | null
+  suggestedCategory: EventCategory
+}
+
+const CATEGORY_VALUES = [
+  'music', 'nightlife', 'comedy', 'theater', 'film', 'art',
+  'food', 'sports', 'wellness', 'talk', 'community', 'outdoors',
+  'market', 'kids', 'fashion',
+] as const
+
+const OutputSchema = z.object({
+  relevant: z.boolean().describe(
+    'True if a person in their 20s or 30s would plausibly bring a friend to this event.',
+  ),
+  reason: z.string().describe(
+    'One short sentence justifying the verdict. Must quote a phrase verbatim from the page.',
+  ),
+  title: z.string().describe('Event title as printed on the page.'),
+  description: z.string().nullable().describe(
+    'One tight paragraph describing what the event is. Drop marketing fluff, boilerplate, ' +
+    'and calls to action. Null if the page has no real description.',
+  ),
+  date_local: z.string().nullable().describe(
+    'Start datetime in local New York time in "yyyy-MM-ddTHH:mm" format (no timezone suffix). ' +
+    'Return null if the page does not clearly state a date and start time.',
+  ),
+  venue_name: z.string().nullable().describe(
+    'Short venue name (e.g. "Central Library Dweck", "Peter Jay Sharp Theatre"). ' +
+    'Null if the page does not name one.',
+  ),
+  address: z.string().nullable().describe(
+    'Street address of the venue if present on the page. Null otherwise.',
+  ),
+  admission_type: z.enum(['walk_in', 'reserve', 'ticket_paid']).nullable().describe(
+    '"walk_in" if the page implies just show up; "reserve" if free registration is required; ' +
+    '"ticket_paid" if there is a dollar cost. Null if unclear.',
+  ),
+  cost: z.string().nullable().describe(
+    'Display cost as printed (e.g. "$25", "Free", "PWYW"). Null if not stated.',
+  ),
+  suggested_category: z.enum(CATEGORY_VALUES).describe(
+    'Best-fit category. Use "community" when nothing more specific clearly applies.',
+  ),
+})
+
+const SYSTEM_PROMPT =
+  `You extract event details from a NYC venue's public event listing and decide whether ` +
+  `it should appear in a social discovery app used by adults in their 20s and 30s. ` +
+  `Read the page text carefully — the surrounding navigation and footer may be noisy, ` +
+  `so focus on the specific event content.\n\n` +
+  `INCLUDE events like: author talks, panels, film screenings and series, concerts, comedy shows, ` +
+  `adult workshops, book clubs, guided tours, festivals, twilight/after-hours programs, and open studios.\n\n` +
+  `EXCLUDE events like: children's or teen programming, storytimes, homework help, ESL / literacy classes, ` +
+  `résumé and job-search help, senior center activities, memory-care programs, board meetings, ` +
+  `computer-basics classes, and business services. MEMBERS-ONLY events should be excluded (mark not relevant).\n\n` +
+  `Anti-hallucination: 'reason' must quote a phrase verbatim from the page. Don't invent dates, ` +
+  `addresses, or prices. Return null for any field the page doesn't clearly state.\n\n` +
+  `Category definitions (pick the single best fit; use 'community' when nothing more specific ` +
+  `clearly applies):\n` +
+  `- music: concerts, DJ sets, jazz, chamber, choral, band shows\n` +
+  `- nightlife: late-night parties, clubs, karaoke, cocktail-forward events\n` +
+  `- comedy: stand-up, improv, sketch, open mics\n` +
+  `- theater: live theater, plays, musicals, ballet, opera, dance performances\n` +
+  `- film: screenings, film series, documentaries, festivals with cinema focus\n` +
+  `- art: gallery shows, museum programs, artist talks, open studios\n` +
+  `- food: tastings, pop-ups, cooking classes, chef events\n` +
+  `- sports: pickup games, matches, races, sport-watching parties\n` +
+  `- wellness: yoga, meditation, fitness, wellness workshops\n` +
+  `- talk: author talks, lectures, panels, book clubs, symposia, adult workshops on non-craft topics\n` +
+  `- community: game nights, social play, hobby meetups, mixers — the default when the event is ` +
+  `fundamentally 'come hang out with other people'\n` +
+  `- outdoors: nature walks, hikes, park events, garden tours\n` +
+  `- market: fairs, flea markets, farmers markets, makers markets, bazaars\n` +
+  `- kids: children's programming — you will almost never see these; if unsure, mark not relevant instead\n` +
+  `- fashion: runway shows, designer talks, trunk shows`
+
+const TIMEOUT_MS = 20_000
+
+export async function extractEvent(input: ExtractInput): Promise<ExtractOutput | null> {
+  const promptParts = [
+    `Source: ${input.sourceDisplayName}`,
+    `URL: ${input.pageUrl}`,
+    input.dateHint ? `Adapter's date hint (verify against page text): ${input.dateHint}` : null,
+    input.venueHint ? `Adapter's venue hint: ${input.venueHint}` : null,
+    '',
+    'Page text:',
+    input.pageText,
+  ].filter(Boolean).join('\n')
+
+  let lastError: unknown = null
+  for (const model of FALLBACK_MODELS) {
+    try {
+      const { object } = await generateObject({
+        model,
+        schema: OutputSchema,
+        system: SYSTEM_PROMPT,
+        prompt: promptParts,
+        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+        maxRetries: 0,
+      })
+      return {
+        relevant: object.relevant,
+        reason: object.reason,
+        title: object.title,
+        description: object.description,
+        dateIso: object.date_local,
+        venueName: object.venue_name,
+        address: object.address,
+        admissionType: object.admission_type as EventAdmissionType | null,
+        cost: object.cost,
+        suggestedCategory: object.suggested_category as EventCategory,
+      }
+    } catch (err) {
+      lastError = err
+      if (isRateLimitError(err)) continue
+      break
+    }
+  }
+  throw new Error(`extract failed: ${lastError instanceof Error ? lastError.message : String(lastError)}`)
+}

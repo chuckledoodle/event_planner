@@ -1,4 +1,6 @@
-export type EventSource = 'nyc_gov' | 'ticketmaster' | 'user_created' | 'atlas'
+export type EventSource =
+  | 'nyc_gov' | 'ticketmaster' | 'user_created' | 'atlas'
+  | 'nypl' | 'bpl' | 'qpl' | 'nyhs' | 'bbg' | 'green_wood' | 'symphony_space'
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
