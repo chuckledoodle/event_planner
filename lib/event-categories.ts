@@ -1,13 +1,13 @@
 import {
   Music, Martini, Laugh, Drama, Film, Palette, Utensils, Trophy,
-  Sparkles, BookOpen, Users, Trees, Store, Baby, Shirt,
+  Sparkles, BookOpen, Users, Trees, Store, Baby,
   type LucideIcon,
 } from 'lucide-react'
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
   | 'food' | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
-  | 'market' | 'kids' | 'fashion'
+  | 'market' | 'kids'
 
 export type CategoryMeta = {
   value: EventCategory
@@ -31,7 +31,6 @@ export const CATEGORIES: readonly CategoryMeta[] = [
   { value: 'outdoors',  label: 'Outdoors',        icon: Trees,     color: '#22c55e' },
   { value: 'market',    label: 'Market / Fair',   icon: Store,     color: '#eab308' },
   { value: 'kids',      label: 'Kids / Family',   icon: Baby,      color: '#38bdf8' },
-  { value: 'fashion',   label: 'Fashion',         icon: Shirt,     color: '#d946ef' },
 ] as const
 
 const META_BY_VALUE = new Map(CATEGORIES.map(c => [c.value, c] as const))
@@ -57,7 +56,6 @@ const RULES: readonly { category: EventCategory; keywords: readonly string[] }[]
   { category: 'talk',      keywords: ['talk', 'lecture', 'panel', 'reading', 'book launch', 'book club', 'author', 'symposium', 'workshop'] },
   { category: 'market',    keywords: ['market', 'greenmarket', 'farmers market', "farmer's market", 'farm market', 'fair', 'flea', 'bazaar', 'makers', 'zine', 'vintage', 'craft', 'smorgasburg'] },
   { category: 'outdoors',  keywords: ['outdoor', 'park', 'garden', 'waterfront', 'hike', 'hiking', 'hiker', 'hikers', 'walk', 'walking', 'nature', 'trail', 'beach', 'plaza'] },
-  { category: 'fashion',   keywords: ['fashion', 'runway', 'designer', 'style', 'trunk show'] },
   { category: 'music',     keywords: ['music', 'concert', 'jazz', 'band', 'live', 'symphony', 'chamber', 'recital', 'festival', 'session', 'set', 'music hall', 'jazz club', 'mercury lounge', 'bowery ballroom', 'bowery electric', 'bowery palace', 'sony hall', 'terminal 5', 'brooklyn steel', 'rockwood music hall', 'le poisson rouge', "baby's all right", 'iridium', 'rough trade'] },
 ]
 
