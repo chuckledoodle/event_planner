@@ -15,6 +15,7 @@ import { fetchBrooklynComedyCollectiveEvents } from './adapters/brooklyn-comedy-
 import { fetchFreddysEvents } from './adapters/freddys.ts'
 import { fetchTinyCupboardEvents } from './adapters/tiny-cupboard.ts'
 import { fetchViewcyEvents } from './adapters/viewcy.ts'
+import { fetchScreenSlateEvents } from './adapters/screen-slate.ts'
 
 type SourceEntry = {
   adapter: Adapter
@@ -36,6 +37,7 @@ export const SOURCES: Partial<Record<EventSource, SourceEntry>> = {
   freddys: { adapter: fetchFreddysEvents, displayName: "Freddy's Bar" },
   tiny_cupboard: { adapter: fetchTinyCupboardEvents, displayName: 'The Tiny Cupboard' },
   viewcy: { adapter: fetchViewcyEvents, displayName: 'Viewcy' },
+  screen_slate: { adapter: fetchScreenSlateEvents, displayName: 'Screen Slate' },
 }
 
 export function enabledSources(): EventSource[] {
