@@ -62,9 +62,11 @@ const OutputSchema = z.object({
   address: z.string().nullable().describe(
     'Street address of the venue if present on the page. Null otherwise.',
   ),
-  admission_type: z.enum(['walk_in', 'reserve', 'ticket_paid']).nullable().describe(
-    '"walk_in" if the page implies just show up; "reserve" if free registration is required; ' +
-    '"ticket_paid" if there is a dollar cost. Null if unclear.',
+  admission_type: z.enum(['walk_in', 'reserve', 'ticket_paid', 'pwyw', 'door']).nullable().describe(
+    '"walk_in" if the page implies just show up for free; "reserve" if free but advance registration ' +
+    'is required; "ticket_paid" if a ticket is bought in advance for a set price; "door" if there is a ' +
+    'cover charge collected at the door (no advance ticket); "pwyw" if pay-what-you-want / suggested ' +
+    'donation / tip. Null if unclear.',
   ),
   cost: z.string().nullable().describe(
     'Display cost as printed (e.g. "$25", "Free", "PWYW"). Null if not stated.',
@@ -79,11 +81,19 @@ const SYSTEM_PROMPT =
   `it should appear in a social discovery app used by adults in their 20s and 30s. ` +
   `Read the page text carefully — the surrounding navigation and footer may be noisy, ` +
   `so focus on the specific event content.\n\n` +
-  `INCLUDE events like: author talks, panels, film screenings and series, concerts, comedy shows, ` +
-  `adult workshops, book clubs, guided tours, festivals, twilight/after-hours programs, and open studios.\n\n` +
+  `INCLUDE events like: author talks, panels, film screenings and series, concerts and DJ sets, comedy ` +
+  `shows (stand-up, improv, sketch), open mics, bar/brewery trivia and open jam sessions, dance parties ` +
+  `and after-hours nights, beer/wine festivals and venue parties, adult workshops, book clubs, guided ` +
+  `tours, twilight/after-hours programs, and open studios.\n\n` +
   `EXCLUDE events like: children's or teen programming, storytimes, homework help, ESL / literacy classes, ` +
   `résumé and job-search help, senior center activities, memory-care programs, board meetings, ` +
-  `computer-basics classes, and business services. MEMBERS-ONLY events should be excluded (mark not relevant).\n\n` +
+  `computer-basics classes, business services, and instructional classes (skate lessons, fitness classes, ` +
+  `cooking lessons). MEMBERS-ONLY and livestream/Zoom-only events should be excluded (mark not relevant). ` +
+  `A routine beer/product release with no event around it is not relevant.\n\n` +
+  `Few-shot calls: free improv mic → relevant (comedy); brewery trivia night → relevant (community); ` +
+  `open bluegrass jam → relevant (music); themed 21+ dance night → relevant (nightlife); "Skaterobics" ` +
+  `class or beginner skate lesson → not relevant; routine can release → not relevant; virtual/Zoom ` +
+  `lecture → not relevant.\n\n` +
   `Anti-hallucination: 'reason' must quote a phrase verbatim from the page. Don't invent dates, ` +
   `addresses, or prices. Return null for any field the page doesn't clearly state.\n\n` +
   `Category definitions (pick the single best fit; use 'community' when nothing more specific ` +

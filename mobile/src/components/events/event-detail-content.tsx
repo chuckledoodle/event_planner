@@ -41,7 +41,7 @@ type EventCore = {
   cover_image_url: string | null;
   external_url: string | null;
   source: string;
-  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
   creator: { id: string; name: string; profile_photo_url: string | null } | null;
   series: { id: string; name: string; cadence: string | null } | null;
 };

@@ -20,43 +20,161 @@ const DEFAULT_MIN_DELAY_MS = 2_000     // safe default when robots.txt is unspec
 // hostname → { lastRequestAt (ms), inFlight promise chain for serialization }
 const hostState = new Map<string, { chain: Promise<unknown>; lastAt: number }>()
 
+// ---------- robots.txt ---------- //
+//
+// Honors the standing "robots.txt honored" crawl rule without shipping a full
+// spec parser: per host we fetch /robots.txt once (cached), pick the record
+// for our agent token (falling back to '*'), and apply longest-match
+// Allow/Disallow plus Crawl-delay. Wildcards ('*', '$') are not modeled — a
+// good-enough approximation that errs toward not crawling.
+
+const ROBOT_AGENT_TOKEN = 'eventplannerbot'   // product token inside USER_AGENT
+
+type RobotsRule = { allow: boolean; path: string }
+type RobotsRules = { rules: RobotsRule[]; crawlDelayMs: number | null }
+
+const ALLOW_ALL: RobotsRules = { rules: [], crawlDelayMs: null }
+
+// origin (https://host) → resolved rules for our agent. Promise-cached so
+// concurrent adapters share one fetch.
+const robotsCache = new Map<string, Promise<RobotsRules>>()
+
+function getRobots(origin: string): Promise<RobotsRules> {
+  const cached = robotsCache.get(origin)
+  if (cached) return cached
+  const p = fetchRobots(origin).catch(() => ALLOW_ALL)  // unreachable robots.txt ⇒ allow
+  robotsCache.set(origin, p)
+  return p
+}
+
+async function fetchRobots(origin: string): Promise<RobotsRules> {
+  const res = await fetch(`${origin}/robots.txt`, {
+    headers: { 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(10_000),
+  })
+  // 4xx/5xx or non-text ⇒ treat as "no restrictions".
+  if (!res.ok) return ALLOW_ALL
+  return parseRobots(await res.text())
+}
+
+function parseRobots(txt: string): RobotsRules {
+  // Group directives by the user-agent(s) they apply to (RFC-style: a run of
+  // consecutive User-agent lines shares the rules that follow).
+  const byAgent = new Map<string, RobotsRules>()
+  const ensure = (a: string): RobotsRules => {
+    let g = byAgent.get(a)
+    if (!g) { g = { rules: [], crawlDelayMs: null }; byAgent.set(a, g) }
+    return g
+  }
+  let currentAgents: string[] = []
+  let sawRuleSinceAgent = false
+
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, '').trim()
+    if (!line) continue
+    const idx = line.indexOf(':')
+    if (idx === -1) continue
+    const field = line.slice(0, idx).trim().toLowerCase()
+    const value = line.slice(idx + 1).trim()
+
+    if (field === 'user-agent') {
+      if (sawRuleSinceAgent) { currentAgents = []; sawRuleSinceAgent = false }
+      currentAgents.push(value.toLowerCase())
+    } else if (field === 'disallow' || field === 'allow') {
+      sawRuleSinceAgent = true
+      if (value) for (const a of currentAgents) ensure(a).rules.push({ allow: field === 'allow', path: value })
+    } else if (field === 'crawl-delay') {
+      sawRuleSinceAgent = true
+      const n = Number(value)
+      if (!Number.isNaN(n)) for (const a of currentAgents) ensure(a).crawlDelayMs = n * 1000
+    }
+  }
+
+  // Most specific record for us: a group naming our token, else '*'.
+  for (const [agent, group] of byAgent) {
+    if (agent.includes(ROBOT_AGENT_TOKEN)) return group
+  }
+  return byAgent.get('*') ?? ALLOW_ALL
+}
+
+// Longest-match wins between Allow and Disallow; unmatched ⇒ allowed.
+function pathAllowed(rules: RobotsRule[], path: string): boolean {
+  let best: RobotsRule | null = null
+  for (const r of rules) {
+    if (path.startsWith(r.path) && (!best || r.path.length > best.path.length)) best = r
+  }
+  return !best || best.allow
+}
+
 export type FetchHtmlOptions = {
   minDelayMs?: number     // per-host delay override (e.g. 30_000 for bklynlibrary.org)
   timeoutMs?: number
 }
 
-export async function fetchHtml(url: string, opts: FetchHtmlOptions = {}): Promise<string> {
-  const host = new URL(url).hostname
-  const minDelay = opts.minDelayMs ?? DEFAULT_MIN_DELAY_MS
+// Core polite fetch: robots gate + per-host serialized delay + honest UA.
+// Both fetchHtml and fetchText build on this so JSON/feed sources honor the
+// same crawl rules as HTML scrapes.
+async function politeFetch(
+  url: string,
+  opts: { accept: string; timeoutMs?: number; minDelayMs?: number },
+): Promise<Response> {
+  const parsed = new URL(url)
+  const host = parsed.hostname
   const timeout = opts.timeoutMs ?? PER_REQUEST_TIMEOUT_MS
+
+  const robots = await getRobots(parsed.origin)
+  if (!pathAllowed(robots.rules, parsed.pathname)) {
+    throw new Error(`robots.txt disallows ${parsed.pathname} on ${host}`)
+  }
+  // Respect the stricter of our configured delay and the site's Crawl-delay.
+  const minDelay = Math.max(opts.minDelayMs ?? DEFAULT_MIN_DELAY_MS, robots.crawlDelayMs ?? 0)
 
   const state = hostState.get(host) ?? { chain: Promise.resolve(), lastAt: 0 }
   const next = state.chain.then(async () => {
     const elapsed = Date.now() - state.lastAt
     if (elapsed < minDelay) await sleep(minDelay - elapsed)
-    const html = await fetchOnce(url, timeout)
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: opts.accept,
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: AbortSignal.timeout(timeout),
+    })
     state.lastAt = Date.now()
-    return html
+    return res
   })
   state.chain = next.catch(() => undefined) // don't let one failure poison the chain
   hostState.set(host, state)
-  return next as Promise<string>
+  return next as Promise<Response>
 }
 
-async function fetchOnce(url: string, timeoutMs: number): Promise<string> {
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9',
-    },
-    signal: AbortSignal.timeout(timeoutMs),
+export async function fetchHtml(url: string, opts: FetchHtmlOptions = {}): Promise<string> {
+  const res = await politeFetch(url, {
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    timeoutMs: opts.timeoutMs,
+    minDelayMs: opts.minDelayMs,
   })
   if (!res.ok) throw new Error(`fetchHtml ${res.status} ${res.statusText} — ${url}`)
   const ct = res.headers.get('content-type') ?? ''
   if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
     throw new Error(`fetchHtml non-HTML content-type "${ct}" — ${url}`)
   }
+  return await res.text()
+}
+
+// Polite fetch for non-HTML sources (JSON APIs, Atom/RSS feeds). Same robots +
+// per-host delay + honest UA as fetchHtml, without the text/html assertion.
+export async function fetchText(
+  url: string,
+  opts: { accept?: string; timeoutMs?: number; minDelayMs?: number } = {},
+): Promise<string> {
+  const res = await politeFetch(url, {
+    accept: opts.accept ?? '*/*',
+    timeoutMs: opts.timeoutMs,
+    minDelayMs: opts.minDelayMs,
+  })
+  if (!res.ok) throw new Error(`fetchText ${res.status} ${res.statusText} — ${url}`)
   return await res.text()
 }
 

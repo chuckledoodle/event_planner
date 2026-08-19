@@ -36,7 +36,7 @@ type PlanRow = {
     borough: string | null;
     external_url: string | null;
     source: string;
-    admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+    admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
   } | null;
 };
 

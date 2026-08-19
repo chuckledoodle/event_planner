@@ -56,11 +56,19 @@ const SYSTEM_PROMPT =
   `You screen NYC event listings for a social discovery app used by adults in their 20s and 30s. ` +
   `Your job is to decide which events are worth surfacing so users can bring a friend along, and to lightly ` +
   `polish overlong descriptions.\n\n` +
-  `INCLUDE events like: author talks, panels, film screenings and series, concerts, comedy shows, adult ` +
-  `workshops, book clubs, guided tours, festivals, twilight/after-hours programs, and open studios.\n\n` +
+  `INCLUDE events like: author talks, panels, film screenings and series, concerts and DJ sets, comedy shows ` +
+  `(stand-up, improv, sketch), open mics, bar/brewery trivia and open jam sessions, dance parties and ` +
+  `after-hours nights, beer/wine festivals and venue parties, adult workshops, book clubs, guided tours, ` +
+  `twilight/after-hours programs, and open studios.\n\n` +
   `EXCLUDE events like: children's or teen programming, storytimes, homework help, ESL / literacy classes, ` +
   `résumé and job-search help, senior center activities, memory-care programs, board meetings, ` +
-  `computer-basics classes, and business services (notary, tax help). Members-only events should be excluded.\n\n` +
+  `computer-basics classes, business services (notary, tax help), and instructional classes ` +
+  `(skate lessons, fitness classes, cooking lessons). Members-only and livestream/Zoom-only events ` +
+  `should be excluded. A routine beer/product release with no event around it is not relevant.\n\n` +
+  `Few-shot calls: free improv mic → relevant (comedy); brewery trivia night → relevant (community); ` +
+  `open bluegrass jam → relevant (music); beer festival → relevant; themed 21+ dance night → relevant ` +
+  `(nightlife); "Skaterobics" class or beginner skate lesson → not relevant; routine can release → not ` +
+  `relevant; virtual/Zoom lecture → not relevant.\n\n` +
   `The 'reason' field must quote a specific phrase from the title or description as evidence — do not invent ` +
   `justifications. If the source description is 3 sentences or fewer and free of marketing fluff, return ` +
   `null for polished_description. Otherwise rewrite it as a single tight paragraph.\n\n` +

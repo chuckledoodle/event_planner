@@ -1010,6 +1010,148 @@
         "date": "2026-08-16",
         "note": "verified directly from green-wood.com calendar"
       }
+    },
+    {
+      "id": "ornithology-jazz-club",
+      "name": "Ornithology Jazz Club (Live Jazz Nightly)",
+      "category": "music",
+      "status": "active",
+      "venue": {
+        "name": "Ornithology Jazz Club",
+        "address": "6 Suydam St, Bushwick, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "daily",
+        "time_start": "18:30",
+        "time_note": "nightly sets ~6:30pm & 9pm plus a late jam; earliest set modeled"
+      },
+      "admission": "pwyw",
+      "cost": "pwyw (~$10 suggested)",
+      "url": "https://www.ornithologyjazzclub.com",
+      "blurb_facts": "Intimate Bushwick jazz room with nightly live sets and an after-hours jam; pay-what-you-wish door.",
+      "verify_by": "2027-02-15",
+      "verified": { "date": "2026-08-18", "note": "enabled per sourcing plan v3 §B" }
+    },
+    {
+      "id": "bar-lunatico",
+      "name": "Bar LunÀtico — Live Music",
+      "category": "music",
+      "status": "active",
+      "venue": {
+        "name": "Bar LunÀtico",
+        "address": "486 Halsey St, Bedford-Stuyvesant, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "daily",
+        "time_start": "21:00",
+        "time_note": "nightly music ~9pm (two sets); pay-what-you-wish tip"
+      },
+      "admission": "pwyw",
+      "cost": "pwyw (~$10 tip)",
+      "url": "https://www.barlunatico.com",
+      "blurb_facts": "Bed-Stuy cafe/bar with nightly live music — jazz, Latin and songwriter sets; tip-based admission.",
+      "verify_by": "2027-02-15",
+      "verified": { "date": "2026-08-18", "note": "enabled per sourcing plan v3 §B" }
+    },
+    {
+      "id": "cafe-ornithology",
+      "name": "Cafe Ornithology — Live Music",
+      "category": "music",
+      "status": "disabled",
+      "venue": {
+        "name": "Cafe Ornithology",
+        "address": "588 Willoughby Ave, Bushwick, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": { "freq": "daily", "time_start": "19:00" },
+      "admission": "pwyw",
+      "cost": "pwyw",
+      "notes": "Sister venue to Ornithology Jazz Club. DISABLED pending one schedule/address read (cadence + address unverified).",
+      "verify_by": "2026-12-01"
+    },
+    {
+      "id": "monas-bluegrass-jazz",
+      "name": "Mona's — Bluegrass & Jazz Nights",
+      "category": "music",
+      "status": "disabled",
+      "venue": {
+        "name": "Mona's",
+        "address": "224 Avenue B, New York, NY 10009",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["MO", "TU"],
+        "time_start": "21:00",
+        "note": "Mon bluegrass / Tue jazz; jams after the first set"
+      },
+      "admission": "open",
+      "cost": "free",
+      "notes": "DISABLED pending one direct confirm (call/IG — no primary web source). Geo-guard: 224 Avenue B, East Village (do not match other 'Mona's').",
+      "verify_by": "2026-12-01"
+    },
+    {
+      "id": "moma-ps1-warm-up",
+      "name": "MoMA PS1 Warm Up",
+      "category": "nightlife",
+      "status": "disabled",
+      "venue": {
+        "name": "MoMA PS1",
+        "address": "22-25 Jackson Ave, Long Island City, Queens",
+        "borough": "Queens"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["SA"],
+        "time_start": "15:00",
+        "time_end": "21:00",
+        "active_months": [7, 8, 9]
+      },
+      "season": { "note": "summer season; confirm exact dates each spring before enabling" },
+      "admission": "ticket_paid",
+      "cost": "ticket_paid",
+      "url": "https://www.momaps1.org/warmup",
+      "notes": "DISABLED pending verified season dates (summer Saturday courtyard music series).",
+      "verify_by": "2027-05-01"
+    },
+    {
+      "id": "petes-candy-store-weeklies",
+      "name": "Pete's Candy Store Weeklies",
+      "category": "community",
+      "status": "disabled",
+      "venue": {
+        "name": "Pete's Candy Store",
+        "address": "709 Lorimer St, Williamsburg, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["WE"],
+        "time_start": "19:30",
+        "note": "quizzo / Kweendom / readings / Astronomy on Tap across various nights"
+      },
+      "admission": "open",
+      "cost": "free",
+      "notes": "DISABLED pending one schedule read for exact nights; split into per-night series when confirmed.",
+      "verify_by": "2026-12-01"
+    },
+    {
+      "id": "singlecut-astoria-live",
+      "name": "SingleCut Beersmiths — Live Music",
+      "category": "music",
+      "status": "disabled",
+      "venue": {
+        "name": "SingleCut Beersmiths",
+        "address": "19-33 37th St, Astoria, Queens",
+        "borough": "Queens"
+      },
+      "cadence": { "freq": "weekly", "byday": ["FR"], "time_start": "20:00" },
+      "admission": "open",
+      "cost": "free",
+      "notes": "DISABLED pending one own-site read for cadence (active venue confirmed via Oh My Rockness).",
+      "verify_by": "2026-12-01"
     }
   ],
   "venue_flags": {
