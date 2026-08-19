@@ -176,6 +176,7 @@ export default function DiscoverScreen() {
               onChange={setCustomFrom}
               placeholder="From"
               minimumDate={new Date()}
+              maximumDate={customTo ? new Date(customTo + 'T00:00:00') : undefined}
             />
           </View>
           <View className="flex-1">
