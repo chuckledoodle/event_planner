@@ -18,9 +18,21 @@ const USER_AGENT = 'EventPlannerBot/1.0 (+contact via app)'
 const DEFAULT_PAGE_SIZE = 50
 const MAX_PAGES = 15
 const NYC_CITY = 'New York'
-// Rep cinema is announced close-in and the full 60-day window is very high
-// volume; cap Screen Slate to 30 days so the film category stays balanced.
-const WINDOW_CAP_DAYS = 30
+// Rep cinema is announced close-in and would otherwise dwarf every other
+// category; cap Screen Slate to 14 days so the film shelf stays proportionate.
+const WINDOW_CAP_DAYS = 14
+
+// "2026-09-15T21:15:00-04:00" → "9:15 PM" (field_time is already NY-local).
+function formatTime12(iso: string): string {
+  const m = iso.match(/T(\d{2}):(\d{2})/)
+  if (!m) return ''
+  let h = Number(m[1])
+  const min = m[2]
+  const ampm = h >= 12 ? 'PM' : 'AM'
+  h = h % 12
+  if (h === 0) h = 12
+  return min === '00' ? `${h} ${ampm}` : `${h}:${min} ${ampm}`
+}
 
 // ---------- JSON:API plumbing ---------- //
 
@@ -157,6 +169,9 @@ export async function fetchScreenSlateEvents(opts: FetchOptions): Promise<Candid
       const body = s.attributes.body as { processed?: string; value?: string } | null
       const description = stripHtml(body?.processed ?? body?.value ?? null)
 
+      // Collect this screening's in-window showtimes, grouped by NY-local day
+      // (field_time is already NY-local, so the date prefix is the local day).
+      const byDay = new Map<string, { iso: string; t: Date }[]>()
       for (const ref of allRefs(s.relationships?.field_showtimes)) {
         const st = showtimeById.get(ref.id)
         const time = st?.attributes.field_time as string | undefined
@@ -164,16 +179,31 @@ export async function fetchScreenSlateEvents(opts: FetchOptions): Promise<Candid
         const t = new Date(time)
         if (Number.isNaN(t.getTime())) continue
         if (t < opts.windowStart || t > windowEnd) continue
+        const day = time.slice(0, 10)
+        const arr = byDay.get(day) ?? []
+        arr.push({ iso: time, t })
+        byDay.set(day, arr)
+      }
 
-        const externalId = `screen_slate:${nid}:${time.slice(0, 16)}`
+      // One event per film·venue·day: the earliest showtime is the event time;
+      // any other same-day showtimes are noted in the description. Avoids
+      // triplicate cards for films that screen several times a day.
+      for (const [day, times] of byDay) {
+        times.sort((a, b) => a.t.getTime() - b.t.getTime())
+        const externalId = `screen_slate:${nid}:${day}`
         if (opts.seenExternalIds.has(externalId)) continue
+
+        const showtimeNote = times.length > 1
+          ? `Showtimes: ${times.map((x) => formatTime12(x.iso)).join(', ')}.`
+          : null
+        const fullDescription = [description, showtimeNote].filter(Boolean).join(' ') || null
 
         const event: NormalizedEvent = {
           source: 'screen_slate',
           external_id: externalId,
           title,
-          description,
-          date: t.toISOString(),
+          description: fullDescription,
+          date: times[0].t.toISOString(),
           venue_name: venue.name,
           street_address: venue.address,
           borough: venue.borough,
