@@ -150,7 +150,11 @@ function PushBridge() {
   useEffect(() => {
     return addNotificationTapListener((data) => {
       const type = data.type as string | undefined;
-      if ((type === 'share' || type === 'rsvp') && typeof data.eventId === 'string') {
+      if (type === 'share' && typeof data.eventId === 'string') {
+        // Land on the Shared-with-me list, then open the event sheet over it.
+        router.push({ pathname: '/(app)/my-plans', params: { tab: 'shared' } });
+        openEvent(data.eventId);
+      } else if (type === 'rsvp' && typeof data.eventId === 'string') {
         openEvent(data.eventId);
       } else if (type === 'friend_request') {
         router.push('/(app)/profile');

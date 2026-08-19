@@ -1,7 +1,7 @@
 // My Plans — user's upcoming RSVPs (Calendar) + events shared with them
 // (Shared with me). Second tab in the bottom nav after Atlas.
 
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -73,6 +73,11 @@ export default function MyPlansScreen() {
   const userId = session?.user.id;
 
   const [tab, setTab] = useState<Tab>('calendar');
+  // A share-notification tap deep-links here with ?tab=shared.
+  const params = useLocalSearchParams<{ tab?: string }>();
+  useEffect(() => {
+    if (params.tab === 'shared' || params.tab === 'calendar') setTab(params.tab);
+  }, [params.tab]);
   const [events, setEvents] = useState<MyPlanEvent[] | null>(null);
   const [shared, setShared] = useState<SharedItem[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -161,6 +166,16 @@ export default function MyPlansScreen() {
       supabase.removeChannel(channel);
     };
   }, [userId, loadShared]);
+
+  // The screen's realtime subscription only runs while this tab is mounted,
+  // so shares that arrive while the user is elsewhere (e.g. a push they then
+  // tap through) aren't reflected yet. Refetch on focus so the list is always
+  // current when the user lands here.
+  useFocusEffect(
+    useCallback(() => {
+      loadShared();
+    }, [loadShared]),
+  );
 
   async function onRefresh() {
     setRefreshing(true);
