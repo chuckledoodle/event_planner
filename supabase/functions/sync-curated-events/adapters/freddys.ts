@@ -8,6 +8,7 @@
 
 import type { Candidate, FetchOptions } from '../types.ts'
 import { fetchSquarespaceEvents, type FixedVenue, type SquarespaceItem } from '../squarespace.ts'
+import { classifyEvent, type EventCategory } from '../../_shared/event-categories.ts'
 
 // 627 5th Ave, South Slope, Brooklyn. Neighborhood is left to the processor's
 // reverse-geocode so it matches the rest of the events table.
@@ -24,6 +25,13 @@ function admissionFor(item: SquarespaceItem) {
   return /\bcover\b|\$\d/i.test(text) ? 'door' as const : 'walk_in' as const
 }
 
+// Freddy's is a live-music bar with comedy mics, burlesque and film nights.
+// Keyword-classify the title; fall back to 'music' (its default programming).
+function category(item: SquarespaceItem): EventCategory {
+  const c = classifyEvent({ title: item.title, venueName: "Freddy's Bar" })
+  return c === 'community' ? 'music' : c
+}
+
 export function fetchFreddysEvents(opts: FetchOptions): Promise<Candidate[]> {
   return fetchSquarespaceEvents(
     {
@@ -32,6 +40,7 @@ export function fetchFreddysEvents(opts: FetchOptions): Promise<Candidate[]> {
       collectionUrl: 'https://www.freddysbar.com/events',
       fixedVenue: FREDDYS,
       admissionFor,
+      category,
     },
     opts,
   )

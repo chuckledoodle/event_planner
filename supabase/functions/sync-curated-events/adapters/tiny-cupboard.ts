@@ -8,6 +8,7 @@
 import type { Candidate, FetchOptions } from '../types.ts'
 import { fetchJsonLdEvents, type SchemaEvent } from '../jsonld.ts'
 import type { FixedVenue } from '../venues/fixed-venue.ts'
+import { classifyEvent, type EventCategory } from '../../_shared/event-categories.ts'
 
 // 10 Cooper St, Brooklyn 11207. Neighborhood left to the processor's
 // reverse-geocode for consistency with the rest of the events table.
@@ -31,6 +32,14 @@ function admissionFor(ev: SchemaEvent) {
   const price = firstOfferPrice(ev)
   if (price === null) return null
   return price === 0 ? 'walk_in' as const : 'ticket_paid' as const
+}
+
+// Mostly comedy (titles usually contain "comedy"/"stand-up"/"open mic"), with
+// genuine film and board-game nights too — so we keep the classifier's result
+// as-is rather than forcing unmatched titles to comedy (that would mislabel the
+// game nights).
+function category(ev: SchemaEvent): EventCategory {
+  return classifyEvent({ title: ev.name ?? '' })
 }
 
 export function fetchTinyCupboardEvents(opts: FetchOptions): Promise<Candidate[]> {

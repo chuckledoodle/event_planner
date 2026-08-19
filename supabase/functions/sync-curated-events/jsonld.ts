@@ -10,6 +10,7 @@
 // processor).
 
 import type { EventSource, EventAdmissionType } from '../_shared/types.ts'
+import type { EventCategory } from '../_shared/event-categories.ts'
 import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from './types.ts'
 import { fetchHtml } from './fetch-html.ts'
 import type { FixedVenue } from './venues/fixed-venue.ts'
@@ -41,6 +42,9 @@ export type JsonLdConfig = {
   minDelayMs?: number
   admissionFor?: (ev: SchemaEvent) => EventAdmissionType | null
   fixedVenue?: FixedVenue            // when set, per-event location is ignored
+  // When set, the event is pre-categorized here (curated venue) and the
+  // processor skips the rate-limited LLM via the preClassified fast-path.
+  category?: (ev: SchemaEvent) => EventCategory
 }
 
 function typeIsEvent(t: string | string[] | undefined): boolean {
@@ -184,7 +188,9 @@ export async function fetchJsonLdEvents(cfg: JsonLdConfig, opts: FetchOptions): 
       audience: null,
       source_display_name: cfg.sourceDisplayName,
     }
-    out.push({ kind: 'classify', source: cfg.source, external_id: externalId, event })
+    const candidate: ClassifyCandidate = { kind: 'classify', source: cfg.source, external_id: externalId, event }
+    if (cfg.category) candidate.preClassified = { category: cfg.category(ev) }
+    out.push(candidate)
   }
   return out
 }
