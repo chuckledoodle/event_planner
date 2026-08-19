@@ -12,7 +12,7 @@
 import { generateObject } from 'npm:ai@6'
 import { z } from 'npm:zod@4'
 import type { EventCategory } from '../_shared/event-categories.ts'
-import { FALLBACK_MODELS, isRateLimitError } from './models.ts'
+import { FALLBACK_MODELS, isRetryableModelError } from './models.ts'
 
 export type ClassifyInput = {
   title: string
@@ -124,8 +124,8 @@ export async function classifyEvent(input: ClassifyInput): Promise<ClassifyOutpu
       }
     } catch (err) {
       lastError = err
-      if (isRateLimitError(err)) continue    // try next model in the chain
-      break                                   // schema mismatch, timeout — no point retrying
+      if (isRetryableModelError(err)) continue   // rate-limited or gated → try next model
+      break                                       // schema mismatch, timeout — no point retrying
     }
   }
   throw new Error(`classify failed: ${lastError instanceof Error ? lastError.message : String(lastError)}`)
