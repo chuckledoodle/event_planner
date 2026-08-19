@@ -9,7 +9,7 @@ import * as Sentry from '@sentry/react-native';
 
 import '../global.css';
 
-import AnimatedSplash from '@/components/animated-splash';
+import StartupSplash from '@/components/startup-splash';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { SheetsProvider } from '@/components/sheets-provider';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
@@ -22,7 +22,7 @@ import { useUnreadShareCount } from '@/lib/shared-events';
 
 SplashScreen.preventAutoHideAsync();
 
-// Module-level so the animated splash plays once per cold start only —
+// Module-level so the startup splash shows once per cold start only —
 // backgrounding + resuming should not replay it.
 let didPlaySplash = false;
 
@@ -116,13 +116,13 @@ function AuthGate() {
     }
   }, [session, profile, loading, segments, router]);
 
-  if (loading) return <View className="flex-1 bg-[#080D16]" />;
+  if (loading) return <View className="flex-1 bg-[#0A1522]" />;
   return (
     <>
       <PushBridge />
       <Slot />
       {!splashDone ? (
-        <AnimatedSplash
+        <StartupSplash
           onDone={() => {
             didPlaySplash = true;
             setSplashDone(true);
