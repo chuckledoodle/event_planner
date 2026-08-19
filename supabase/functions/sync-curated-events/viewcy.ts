@@ -151,7 +151,7 @@ function absoluteUrl(ev: ViewcyEvent): string {
 const CATEGORY_BY_VIEWCY: Record<string, EventCategory> = {
   Concerts: 'music',
   Parties: 'nightlife',
-  'Dinner Parties': 'food',
+  'Dinner Parties': 'community',
 }
 
 function resolveCategory(ev: ViewcyEvent, venueName: string): EventCategory {

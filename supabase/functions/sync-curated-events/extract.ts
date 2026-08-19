@@ -35,8 +35,8 @@ export type ExtractOutput = {
 
 const CATEGORY_VALUES = [
   'music', 'nightlife', 'comedy', 'theater', 'film', 'art',
-  'food', 'sports', 'wellness', 'talk', 'community', 'outdoors',
-  'market', 'kids',
+  'sports', 'wellness', 'talk', 'community', 'outdoors',
+  'market', 'volunteer',
 ] as const
 
 const OutputSchema = z.object({
@@ -104,7 +104,6 @@ const SYSTEM_PROMPT =
   `- theater: live theater, plays, musicals, ballet, opera, dance performances\n` +
   `- film: screenings, film series, documentaries, festivals with cinema focus\n` +
   `- art: gallery shows, museum programs, artist talks, open studios\n` +
-  `- food: tastings, pop-ups, cooking classes, chef events\n` +
   `- sports: pickup games, matches, races, sport-watching parties\n` +
   `- wellness: yoga, meditation, fitness, wellness workshops\n` +
   `- talk: author talks, lectures, panels, book clubs, symposia, adult workshops on non-craft topics\n` +
@@ -112,7 +111,7 @@ const SYSTEM_PROMPT =
   `fundamentally 'come hang out with other people'\n` +
   `- outdoors: nature walks, hikes, park events, garden tours\n` +
   `- market: fairs, flea markets, farmers markets, makers markets, bazaars\n` +
-  `- kids: children's programming — you will almost never see these; if unsure, mark not relevant instead`
+  `- volunteer: park cleanups, food banks, mutual aid, stewardship, service days`
 
 const TIMEOUT_MS = 20_000
 
