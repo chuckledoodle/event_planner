@@ -176,6 +176,16 @@ async function processRow(
 // ---------- classify path (structured candidate) ---------- //
 
 async function runClassify(candidate: ClassifyCandidate) {
+  // Fast-path: trusted, pre-categorized sources skip the rate-limited LLM.
+  // The adapter has already dropped non-events, so relevance is assumed and
+  // the category comes straight from the candidate. Description is kept as-is.
+  if (candidate.preClassified) {
+    return {
+      event: candidate.event,
+      category: candidate.preClassified.category,
+      description: candidate.event.description,
+    }
+  }
   const verdict = await classifyEvent({
     title: candidate.event.title,
     description: candidate.event.description,

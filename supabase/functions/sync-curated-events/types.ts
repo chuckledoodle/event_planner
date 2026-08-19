@@ -39,6 +39,11 @@ export type ClassifyCandidate = {
   source: EventSource
   external_id: string
   event: NormalizedEvent
+  // Fast-path for trusted, pre-categorized sources (e.g. Viewcy): when set,
+  // the processor skips the rate-limited LLM relevance/category call and uses
+  // this category directly. Relevance is assumed — the adapter is responsible
+  // for dropping non-events before emitting the candidate.
+  preClassified?: { category: EventCategory }
 }
 
 // HTML-scrape candidate: adapter fetched the detail page's plain text but
