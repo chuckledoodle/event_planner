@@ -13,6 +13,7 @@
 // assigns a label consistent with the rest of the events table.
 
 import type { EventSource, EventAdmissionType } from '../_shared/types.ts'
+import type { EventCategory } from '../_shared/event-categories.ts'
 import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from './types.ts'
 import { fetchText } from './fetch-html.ts'
 import type { FixedVenue } from './venues/fixed-venue.ts'
@@ -45,6 +46,10 @@ export type SquarespaceConfig = {
   minDelayMs?: number
   admissionFor?: (item: SquarespaceItem) => EventAdmissionType | null
   fixedVenue?: FixedVenue                 // when set, per-item location is ignored
+  // When set, the event is pre-categorized here (curated single-venue source)
+  // and the processor skips the rate-limited LLM — see the preClassified
+  // fast-path. Relevance is assumed.
+  category?: (item: SquarespaceItem) => EventCategory
 }
 
 function stripHtml(s: string | null | undefined): string | null {
@@ -154,7 +159,9 @@ export async function fetchSquarespaceEvents(
       audience: null,
       source_display_name: cfg.sourceDisplayName,
     }
-    out.push({ kind: 'classify', source: cfg.source, external_id: externalId, event })
+    const candidate: ClassifyCandidate = { kind: 'classify', source: cfg.source, external_id: externalId, event }
+    if (cfg.category) candidate.preClassified = { category: cfg.category(item) }
+    out.push(candidate)
   }
   return out
 }
