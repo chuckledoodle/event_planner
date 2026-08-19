@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check:functions": "deno check 'supabase/functions/**/*.ts'",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
