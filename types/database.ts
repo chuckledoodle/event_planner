@@ -3,7 +3,7 @@ export type EventSource =
   | 'nypl' | 'bpl' | 'qpl' | 'nyhs' | 'bbg' | 'green_wood' | 'symphony_space'
   | 'tiny_cupboard' | 'brooklyn_comedy_collective' | 'ucb' | 'xanadu'
   | 'house_of_yes' | 'littlefield' | 'secret_science_club' | 'freddys'
-  | 'other_half' | 'threes' | 'bohemian_hall' | 'barbes' | 'viewcy'
+  | 'other_half' | 'threes' | 'bohemian_hall' | 'barbes' | 'viewcy' | 'screen_slate'
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
