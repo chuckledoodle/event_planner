@@ -15,6 +15,9 @@
 import type { EventSource, EventAdmissionType } from '../_shared/types.ts'
 import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from './types.ts'
 import { fetchText } from './fetch-html.ts'
+import type { FixedVenue } from './venues/fixed-venue.ts'
+
+export type { FixedVenue }
 
 type SquarespaceLocation = {
   mapLat?: number
@@ -33,16 +36,6 @@ export type SquarespaceItem = {
   excerpt?: string
   body?: string
   location?: SquarespaceLocation
-}
-
-// A single fixed venue. Coordinates pin the map; neighborhood is intentionally
-// omitted and filled by the processor's reverse-geocode.
-export type FixedVenue = {
-  name: string
-  street_address: string
-  borough: string
-  latitude: number
-  longitude: number
 }
 
 export type SquarespaceConfig = {
