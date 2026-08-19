@@ -1,6 +1,9 @@
 export type EventSource =
   | 'nyc_gov' | 'ticketmaster' | 'user_created' | 'atlas'
   | 'nypl' | 'bpl' | 'qpl' | 'nyhs' | 'bbg' | 'green_wood' | 'symphony_space'
+  | 'tiny_cupboard' | 'brooklyn_comedy_collective' | 'ucb' | 'xanadu'
+  | 'house_of_yes' | 'littlefield' | 'secret_science_club' | 'freddys'
+  | 'other_half' | 'threes' | 'bohemian_hall' | 'barbes'
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
@@ -46,7 +49,7 @@ export type InviteLink = {
   created_at: string
 }
 
-export type EventAdmissionType = 'walk_in' | 'reserve' | 'ticket_paid'
+export type EventAdmissionType = 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door'
 export type EventVisibility = 'friends_only' | 'friends_of_friends' | 'public'
 
 export type Event = {

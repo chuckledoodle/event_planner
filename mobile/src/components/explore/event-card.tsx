@@ -30,7 +30,7 @@ export type CardEvent = {
   external_url: string | null;
   cover_image_url: string | null;
   source: string;
-  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+  admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
   category?: EventCategory | null;
 };
 

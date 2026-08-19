@@ -14,7 +14,7 @@ export type MyPlanEvent = {
   borough: string | null
   externalUrl: string | null
   source: string
-  admissionType: 'walk_in' | 'reserve' | 'ticket_paid' | null
+  admissionType: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null
   status: 'going' | 'interested'
 }
 

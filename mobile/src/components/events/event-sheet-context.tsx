@@ -15,7 +15,7 @@ export type EventSheetHint = {
   venueName?: string | null;
   externalUrl?: string | null;
   source?: string | null;
-  admissionType?: 'walk_in' | 'reserve' | 'ticket_paid' | null;
+  admissionType?: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
   myInterest?: 'going' | 'interested' | null;
   friends?: PinFriend[];
 };
