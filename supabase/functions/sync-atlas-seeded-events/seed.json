@@ -1152,6 +1152,99 @@
       "cost": "free",
       "notes": "DISABLED pending one own-site read for cadence (active venue confirmed via Oh My Rockness).",
       "verify_by": "2026-12-01"
+    },
+    {
+      "id": "slavic-soul-party-barbes",
+      "name": "Slavic Soul Party! at Barbès",
+      "category": "nightlife",
+      "status": "active",
+      "venue": {
+        "name": "Barbès",
+        "address": "376 9th St, Park Slope, Brooklyn",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["TU"],
+        "time_start": "21:00",
+        "time_end": "23:55",
+        "time_note": "9pm–midnight Tuesday Balkan brass-funk dance party (18-year residency)"
+      },
+      "admission": "door",
+      "cost": "cover at door (~$15)",
+      "url": "https://www.barbesbrooklyn.com/events",
+      "blurb_facts": "Long-running Tuesday Balkan brass-funk dance party at Barbès in Park Slope.",
+      "verify_by": "2027-02-15",
+      "verified": { "date": "2026-08-18", "note": "verified via Wikipedia + BrooklynVegan weekly listing + slavicsoulparty.com" }
+    },
+    {
+      "id": "roots-n-ruckus-jalopy",
+      "name": "Roots n Ruckus (Old-Time & Folk Music)",
+      "category": "music",
+      "status": "active",
+      "venue": {
+        "name": "Jalopy Theatre",
+        "address": "315 Columbia St, Red Hook, Brooklyn, NY 11231",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["WE"],
+        "time_start": "21:00",
+        "time_note": "weekly free old-time/folk showcase hosted by Feral Foster; ~9pm start (confirm exact time)"
+      },
+      "admission": "walk_in",
+      "cost": "free",
+      "url": "https://jalopytheatre.org",
+      "blurb_facts": "Free weekly old-time, folk and blues showcase — a Red Hook institution for 10+ years.",
+      "verify_by": "2027-02-15",
+      "verified": { "date": "2026-08-18", "note": "verified via Brooklyn Paper + Gothamist + Brooklyn Rail" }
+    },
+    {
+      "id": "sunnys-bluegrass-jam",
+      "name": "Bluegrass Jam — Live Music at Sunny's Bar",
+      "category": "music",
+      "status": "active",
+      "venue": {
+        "name": "Sunny's Bar",
+        "address": "253 Conover St, Red Hook, Brooklyn, NY 11231",
+        "borough": "Brooklyn"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["SA"],
+        "time_start": "21:00",
+        "time_note": "Tone's legendary Saturday bluegrass jam in the back room, ~9pm"
+      },
+      "admission": "pwyw",
+      "cost": "free (tip the musicians)",
+      "url": "https://www.sunnysredhook.com",
+      "blurb_facts": "Historic Red Hook waterfront bar (since 1890); long-running Saturday-night bluegrass/old-time jam.",
+      "verify_by": "2027-02-15",
+      "verified": { "date": "2026-08-18", "note": "verified via Sunny's Bar official Facebook + Yelp/Wikipedia" }
+    },
+    {
+      "id": "sid-golds-piano-karaoke",
+      "name": "Live Piano Karaoke at Sid Gold's Request Room",
+      "category": "nightlife",
+      "status": "active",
+      "venue": {
+        "name": "Sid Gold's Request Room",
+        "address": "165 W 26th St, New York, NY 10001",
+        "borough": "Manhattan"
+      },
+      "cadence": {
+        "freq": "weekly",
+        "byday": ["MO", "TU", "WE", "TH", "FR", "SA"],
+        "time_start": "21:00",
+        "time_note": "live-pianist karaoke Mon–Sat; ~9pm start (earlier Thu/Fri)"
+      },
+      "admission": "walk_in",
+      "cost": "free (no cover)",
+      "url": "https://sidgolds.com/new-york/new-york-events/",
+      "blurb_facts": "Chelsea request room where a live pianist backs your karaoke six nights a week.",
+      "verify_by": "2027-02-15",
+      "verified": { "date": "2026-08-18", "note": "verified via sidgolds.com official calendar + Yelp/Washingtonian" }
     }
   ],
   "venue_flags": {
