@@ -1157,7 +1157,8 @@
       "id": "slavic-soul-party-barbes",
       "name": "Slavic Soul Party! at Barbès",
       "category": "nightlife",
-      "status": "active",
+      "status": "disabled",
+      "notes": "Covered comprehensively by the Viewcy source (/o/barbes); disabled to avoid duplicate occurrences.",
       "venue": {
         "name": "Barbès",
         "address": "376 9th St, Park Slope, Brooklyn",
@@ -1181,7 +1182,8 @@
       "id": "roots-n-ruckus-jalopy",
       "name": "Roots n Ruckus (Old-Time & Folk Music)",
       "category": "music",
-      "status": "active",
+      "status": "disabled",
+      "notes": "Covered by the Viewcy source (/o/jalopytheatre lists 'Roots n' Ruckus!'); disabled to avoid duplicates.",
       "venue": {
         "name": "Jalopy Theatre",
         "address": "315 Columbia St, Red Hook, Brooklyn, NY 11231",
