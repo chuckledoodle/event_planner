@@ -12,7 +12,7 @@
 import { createAdminClient } from '../_shared/supabase.ts'
 import { forwardGeocode } from '../_shared/neighborhoods.ts'
 import { classifyEvent } from '../_shared/event-categories.ts'
-import type { EventInsert, EventSource } from '../_shared/types.ts'
+import type { EventInsert, EventSource, EventAdmissionType } from '../_shared/types.ts'
 import seed from './seed.json' with { type: 'json' }
 import {
   generateOccurrences,
@@ -24,10 +24,12 @@ import {
 const WINDOW_DAYS = 90
 const TEST_LIMIT = 3
 
-const ADMISSION_MAP: Record<AtlasSeries['admission'], 'walk_in' | 'reserve' | 'ticket_paid'> = {
+const ADMISSION_MAP: Record<AtlasSeries['admission'], EventAdmissionType> = {
   open: 'walk_in',
   reserve: 'reserve',
   ticket_paid: 'ticket_paid',
+  pwyw: 'pwyw',
+  door: 'door',
 }
 
 // ---------- human-readable cadence formatter ---------- //

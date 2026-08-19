@@ -41,7 +41,7 @@ export type AtlasSeries = {
   venue: AtlasVenue
   cadence: AtlasCadence
   season?: AtlasSeason
-  admission: 'open' | 'reserve' | 'ticket_paid'
+  admission: 'open' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door'
   cost?: string
   url?: string
   blurb_facts?: string
