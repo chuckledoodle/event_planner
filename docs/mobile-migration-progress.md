@@ -226,13 +226,57 @@ Commits `c043c0b`, `7476b01`, `b9736e5`, `94c7128` on main.
 - **eas.json `env` block does not do `$VAR` substitution.** Values are literal strings. Use `eas env:set --environment {env}` to set variables that get injected at build time; do not use `$VAR` references in the `env` block. Long debug loop paid the tuition here.
 - **Preview/production builds are stricter than dev-client.** A JS error that dev-client tolerates (or shows in Metro logs) will silently `abort()` a standalone build. The `RootBoundary` in `_layout.tsx` catches render-time errors; module-init errors need Console.app or Xcode Devices to see. If you have a mysterious crash-on-launch, always: (1) full uninstall/reinstall to clear stale state, (2) Console.app with the phone connected to see the actual JS error text.
 
-### To do (Chuck's side — nothing more to code before submission)
-- Rebuild `preview` profile to activate `expo-updates` + include `datetimepicker` native module + carry all the JS changes queued up. This is the last full rebuild for a while unless another native change lands.
-- Smoke test the preview build. Verify: RSVP round-trip from the event sheet (opened via a map pin), create event via datetime picker, category chip multi-select, Explore mode + Explore search, friend detail with Chart tab, share sheet, deep-link invite. (Note: standalone Explore card + custom date range are gone — collapsed into the map in the 2026-08-07 pass above.)
-- Capture 6 screenshots per `docs/app-store-screenshots.md`.
+### Done 2026-08-16 (Discover redesign + push/sharing/blocking backend) — commits `499d8d6`, `2599da4`
+- ✅ **New Discover tab** (replaces the map's "Explore mode"). Own tab with search, list/map view toggle, time-range chips, category strip, compact 3-row horizontal grid. Inline RSVP on cards (icon variant). Recommender surfaces personal signals when available, degrades to popularity for new users. Per-session cache for the network-exclusion + past-interest queries; chunked interest/RSVP queries parallelized. Client-side "Show more" pagination (24/page). Time-range fix: "This Week"/"Weekend" roll forward on Sunday so the chips stop collapsing.
+- ✅ **Atlas is friends-only now** — removed Public mode, search bar, and explore-mode toggle from the map. Realtime `friendships` subscription so newly accepted friends' pins appear immediately. One-time welcome modal (AsyncStorage).
+- ✅ **Push infra (backend)** — `expo_push_tokens` + `notification_preferences` tables; edge functions `notify-friend-request`, `notify-rsvp`, `notify-share` + shared push helper. Client: `expo-notifications` + push-token registration.
+- ✅ **Event sharing** — `event_shares` table (read/dismissed state) + realtime broadcast + recipient delete. Client shares-badge with realtime unread count; friend-requests badge on Profile tab.
+- ✅ **Blocking** — `user_blocks` table + RLS + block-aware filters across events, friends, shares.
+- ✅ **Discoverability** — `is_discoverable` flag on `users` + profile toggle.
+- ✅ **Neighborhoods unified** — single `NEIGHBORHOODS` registry shared by client + edge functions (centroids consolidated); `geocode` updated.
+- ✅ **Tabs → 5**: Atlas / Discover / Create (stub route that opens the create sheet on focus) / My Plans / Profile. App icon + splash refresh. Version → **1.0.1** (push rebuild). Project migrated to `chuckledoodles-team`.
+
+### Done 2026-08-17 (ticketed events + curated-events pipeline + Discover series)
+- ✅ **Ticketed events** (`05586e4`) — `admission_type` enum (walk_in / reserve / ticket_paid) + `visibility` enum (friends_only / friends_of_friends / public) on `events`; backfilled; dropped unused price_min/max/currency. RSVP UX keys off `admission_type` not source; per-event visibility + RLS.
+- ✅ **Category persisted server-side** — `event.category` written at ingest and read directly (no live client classification); Discover filter moved server-side.
+- ✅ **Curated-events HTML-scrape infra** — shared ingester + adapters: NYPL, Green-Wood, New York Historical, BPL, QPL, Brooklyn Botanic, Symphony Space. Model fallback chain, SDK retries off, LLM → Gemini 2.5 Flash Lite, cron moved to 10:00 UTC (after Gemini quota reset), extract errors surfaced via `stats.errors`.
+- ✅ **Atlas seed series** — schema + edge function + monthly pg_cron cadence generator; `series_id` populated on generated rows; 20 series deep-linked to booking/free-day pages; PWYW cadence re-verified.
+- ✅ **Discover series grouping** — collapse multi-occurrence series into one card + sheet; heuristic grouping; series card routes to the existing event sheet.
+- ✅ Tab bar pinned to dark theme.
+
+### Done 2026-08-18 (nightlife sourcing + async ingest queue + geocode swap)
+- ✅ **Nightlife sourcing** — `admission_type` extended with door/pwyw; Squarespace + JSON-LD ingesters; adapters for BCC, Freddy's, Tiny Cupboard; Viewcy source (5 acoustic/jazz/world venues) with LLM fast-path for pre-categorized sources; seed adds (Ornithology, Bar LunÀtico, 4 recurring music/nightlife series); robots.txt + gate few-shots.
+- ✅ **Async ingest queue** (Path C) for curated events + daily cron to purge stale `failed_permanent` rows.
+- ✅ **Geocoding → Mapbox** (`4097f6a`) — deleted the local polygon file; neighborhood + borough now resolved via Mapbox context.
+
+### Done 2026-08-19 (more sources + category taxonomy change + polish)
+- ✅ **Screen Slate** film source (Drupal JSON:API) — 14-day window + per-day dedup to keep film proportionate.
+- ✅ **NYC Parks source** (volunteer + must-see) + cross-source dedup vs nyc_gov.
+- ✅ **Fast-path curated scrape sources** (BCC, Freddy's, Tiny Cupboard) — skip the LLM.
+- ✅ **Pipeline fixes** — cron fan-out, BPL hang, model fallback.
+- ✅ **Category taxonomy change** — dropped `food`/`kids`, added `volunteer`, removed `fashion`; kid/family excluded at ingest; guardrails + stale-ref fixes + test hygiene. **NOTE: mobile category strip, pin palette, and classifier all touched — re-verify on device.**
+- ✅ **Discover custom date-range fix** (`60db9a3`) — From can't be after To.
+- ✅ **Mobile static startup splash** — removed the pop animation.
+
+### Done 2026-08-19 (push notifications fix + share UX) — branch stack, then merged to main
+- ✅ **Push registration was a silent no-op on iOS** — `push-notifications.ts` guarded on `Constants.isDevice`, which expo-constants dropped in SDK 50, so it returned `null` before ever calling `requestPermissionsAsync()` (no permission popup, no Settings entry, no `notification_tokens` row). Fixed to `Device.isDevice` (`expo-device`). Shipped via `eas update` (JS-only, no rebuild). **Validated end-to-end on device**: popup fires, token registers, real `ExponentPushToken` in `notification_tokens` — so APNs credential is good too.
+- ✅ **`notify-share` names the sender** — push body now `"<name> shared an event with you."` (was vague "A friend…"); falls back if name missing. Deployed to **dev only** — still needs prod deploy.
+- ✅ **Share notification tap → Shared-with-me** — tapping a share push deep-links to My Plans' Shared-with-me tab (`?tab=shared`) then opens the event sheet, instead of opening the sheet over whatever screen showed.
+- ✅ **Shared-with-me reloads on focus** — the list's realtime subscription only runs while the tab is mounted, so shares arriving while away weren't shown until an app restart. Now refetches on `useFocusEffect`.
+- ✅ **Dismiss-share "don't ask again"** — first dismiss still confirms, with a third button that persists the choice (AsyncStorage, per user); later dismisses skip the prompt.
+- **Still deferred:** `notify-rsvp` + `notify-friend-request` bodies are still vague (could get the same sender-name treatment). Push tested only via manual `event_shares` inserts as a second account (Alice Test) — not yet through the app's own share UI end-to-end.
+
+### TestFlight status (as of 2026-08-19)
+- ❌ **Not on TestFlight yet.** No `production` build, no `eas submit` has run. All EAS builds to date are `preview` / `internal` distribution (sideloaded to Chuck's device).
+- Latest preview build: `50b68015` (runtime 1.0.1, build number 1, commit `61a8806`), finished 2026-08-19 11:54.
+- App Store Connect record exists (`Our Atlas`, bundle `com.chuckgerard.atlas`, created 2026-08-06). Listing/screenshot/guide docs ready. Legal pages live.
+
+### To do (Chuck's side — to reach TestFlight)
+- ⚠️ **Smoke test the current preview build** against the two-week feature churn above, not the 08-07 checklist. Priority: new **Discover** tab (search, list/map toggle, time-range chips, inline RSVP, series grouping, custom date range), category strip after the taxonomy change (dropped food/kids/fashion, added volunteer), Atlas friends-only map, push-token registration + shares/requests badges, blocking, ticketed-event RSVP UX, and the much larger pin/card volume from the new sources.
+- Capture 6 screenshots per `docs/app-store-screenshots.md` (re-shoot — UI changed materially since 08-07).
 - Fill in App Store Connect metadata using `docs/app-store-listing.md`.
-- `eas build --profile production --platform ios`, then `eas submit`.
-- TestFlight → invite testers per `docs/testflight-guide.md`.
+- `eas build --profile production --platform ios`, then `eas submit --profile production --platform ios --latest` (App-Specific Password flow; Team ID `9XERV27879`).
+- TestFlight → Export Compliance ("No") + "What to Test" + invite internal testers, per `docs/testflight-guide.md`.
 
 ---
 
