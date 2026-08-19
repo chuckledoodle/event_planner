@@ -1,5 +1,5 @@
 import type { Event, EventSource } from '@/types/database'
-import { classifyEvent } from '@/lib/event-categories'
+import { classifyEvent, isKidFamilyEvent } from '@/lib/event-categories'
 import { reverseGeocode } from '@/lib/neighborhoods'
 
 type TmImage = {
@@ -106,6 +106,7 @@ export async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAG
       if (item.dates.status?.code === 'canceled') continue
       if (item.dates.start.dateTBD || item.dates.start.dateTBA) continue
       seen.add(item.id)
+      if (isKidFamilyEvent(item.name)) continue   // kids/family out of scope
 
       const venue = item._embedded?.venues?.[0]
       const date = item.dates.start.dateTime ?? `${item.dates.start.localDate}T00:00:00Z`

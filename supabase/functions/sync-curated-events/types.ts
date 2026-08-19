@@ -92,6 +92,7 @@ export type ProcessStats = {
   rate_limited: number              // deferred to next run
   geocode_dropped: number           // no neighborhood after Mapbox
   failed_permanent: number          // exceeded max retries
+  deduped: number                   // dropped as a cross-source duplicate
   errors: string[]                  // per-row unrecoverable errors
 }
 

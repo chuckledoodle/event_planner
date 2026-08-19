@@ -1,6 +1,6 @@
 import type { Event, EventSource } from '@/types/database'
 import { forwardGeocode } from '@/lib/neighborhoods'
-import { classifyEvent } from '@/lib/event-categories'
+import { classifyEvent, isKidFamilyEvent } from '@/lib/event-categories'
 
 type NycItem = {
   id: number
@@ -84,6 +84,7 @@ export async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promi
     for (const item of data.items) {
       if (item.canceled || seen.has(item.guid)) continue
       seen.add(item.guid)
+      if (isKidFamilyEvent(item.name)) continue   // kids/family out of scope
       const borough = BOROUGH_MAP[item.boroughs?.[0]]
       if (!borough) continue
 

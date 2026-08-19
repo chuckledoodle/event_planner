@@ -4,11 +4,12 @@ export type EventSource =
   | 'tiny_cupboard' | 'brooklyn_comedy_collective' | 'ucb' | 'xanadu'
   | 'house_of_yes' | 'littlefield' | 'secret_science_club' | 'freddys'
   | 'other_half' | 'threes' | 'bohemian_hall' | 'barbes' | 'viewcy' | 'screen_slate'
+  | 'nyc_parks'
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
-  | 'food' | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
-  | 'market' | 'kids'
+  | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
+  | 'market' | 'volunteer'
 
 export type Series = {
   id: string
