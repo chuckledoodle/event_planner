@@ -7,8 +7,8 @@ export type EventSource =
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
-  | 'food' | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
-  | 'market' | 'kids'
+  | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
+  | 'market' | 'volunteer'
 
 export type Series = {
   id: string

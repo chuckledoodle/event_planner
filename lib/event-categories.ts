@@ -1,13 +1,13 @@
 import {
-  Music, Martini, Laugh, Drama, Film, Palette, Utensils, Trophy,
-  Sparkles, BookOpen, Users, Trees, Store, Baby,
+  Music, Martini, Laugh, Drama, Film, Palette, Trophy,
+  Sparkles, BookOpen, Users, Trees, Store, HeartHandshake,
   type LucideIcon,
 } from 'lucide-react'
 
 export type EventCategory =
   | 'music' | 'nightlife' | 'comedy' | 'theater' | 'film' | 'art'
-  | 'food' | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
-  | 'market' | 'kids'
+  | 'sports' | 'wellness' | 'talk' | 'community' | 'outdoors'
+  | 'market' | 'volunteer'
 
 export type CategoryMeta = {
   value: EventCategory
@@ -23,14 +23,13 @@ export const CATEGORIES: readonly CategoryMeta[] = [
   { value: 'theater',   label: 'Theater',         icon: Drama,     color: '#dc2626' },
   { value: 'film',      label: 'Film',            icon: Film,      color: '#6366f1' },
   { value: 'art',       label: 'Art',             icon: Palette,   color: '#f97316' },
-  { value: 'food',      label: 'Food & Drink',    icon: Utensils,  color: '#ef4444' },
   { value: 'sports',    label: 'Sports',          icon: Trophy,    color: '#0ea5e9' },
   { value: 'wellness',  label: 'Wellness',        icon: Sparkles,  color: '#14b8a6' },
   { value: 'talk',      label: 'Talk / Books',    icon: BookOpen,  color: '#8b5cf6' },
   { value: 'community', label: 'Community',       icon: Users,     color: '#64748b' },
+  { value: 'volunteer', label: 'Volunteer',       icon: HeartHandshake, color: '#10b981' },
   { value: 'outdoors',  label: 'Outdoors',        icon: Trees,     color: '#22c55e' },
   { value: 'market',    label: 'Market / Fair',   icon: Store,     color: '#eab308' },
-  { value: 'kids',      label: 'Kids / Family',   icon: Baby,      color: '#38bdf8' },
 ] as const
 
 const META_BY_VALUE = new Map(CATEGORIES.map(c => [c.value, c] as const))
@@ -43,13 +42,12 @@ export function getCategoryMeta(cat: EventCategory): CategoryMeta {
 // (e.g. "yoga" → wellness) win over broader terms (e.g. "class" → community).
 const RULES: readonly { category: EventCategory; keywords: readonly string[] }[] = [
   { category: 'wellness',  keywords: ['yoga', 'meditation', 'wellness', 'spa', 'mindfulness', 'breathwork', 'reiki', 'sound bath', 'fitness', 'zumba', 'pilates', 'spin class', 'hiit', 'tai chi', 'cardio', 'barre', 'bootcamp', 'boot camp', 'crossfit', 'swim', 'swimming', 'lap swim', 'dance class', 'dance lesson', 'dance lessons'] },
-  { category: 'kids',      keywords: ['kids', 'family', 'child', 'children', 'toddler', 'storytime', 'story time', 'playground'] },
+  { category: 'volunteer', keywords: ['volunteer', 'volunteering', 'volunteers', 'cleanup', 'clean-up', 'stewardship', 'food bank', 'food drive', 'mutual aid', 'blood drive', 'give back', "it's my park", 'its my park'] },
   { category: 'nightlife', keywords: ['nightlife', 'nightclub', 'night club', 'dj set', 'dj night', 'party', 'rave', 'warehouse', 'late night', 'bar takeover', 'karaoke', 'cocktail'] },
   { category: 'comedy',    keywords: ['comedy', 'stand-up', 'stand up', 'improv', 'sketch', 'open mic'] },
   { category: 'theater',   keywords: ['theater', 'theatre', 'theaters', 'theatres', 'play', 'musical', 'ballet', 'opera', 'dance performance', 'broadway', 'off-broadway', 'off broadway', 'lincoln center', 'new york city center', 'new world stages'] },
   { category: 'film',      keywords: ['film', 'screening', 'cinema', 'movie', 'documentary'] },
   { category: 'art',       keywords: ['art', 'gallery', 'exhibit', 'exhibition', 'museum', 'painting', 'sculpture', 'open studios', 'frick', 'icp'] },
-  { category: 'food',      keywords: ['food', 'dinner', 'brunch', 'tasting', 'pop-up', 'supper', 'chef', 'restaurant', 'eat', 'menu', 'cook', 'cooking', 'bake', 'baker', 'bakers', 'bakery', 'baking'] },
   // Sits above sports so board / trivia game nights don't get classified as sports.
   { category: 'community', keywords: ['board game', 'board games', 'game night', 'game nights'] },
   { category: 'sports',    keywords: ['sports', 'game', 'match', 'race', 'marathon', 'basketball', 'soccer', 'football', 'baseball', 'tennis', 'run', 'running', 'runner', 'runners', 'racing'] },
@@ -99,4 +97,18 @@ export function classifyEvent(input: {
     }
   }
   return 'community'
+}
+
+// Kid / family / youth programming to throw out at ingest — this app targets
+// 20s–30s "bring a friend" events. High-precision title match; applied by the
+// nyc_gov + ticketmaster syncs.
+const KID_FAMILY_RE =
+  /\b(kids?|children'?s?|child|toddlers?|babies|baby|infants?|preschool|pre-?k|kindergarten|story ?time|story hour|family|families|family-friendly|kid-friendly|youth|teens?|tweens?)\b/i
+// Common branded children's shows (mostly Ticketmaster) that carry no generic
+// keyword.
+const KID_BRAND_RE =
+  /disney on ice|disney junior|paw patrol|cocomelon|bluey|sesame street|peppa pig|gabby'?s dollhouse|wiggles/i
+
+export function isKidFamilyEvent(text: string): boolean {
+  return KID_FAMILY_RE.test(text) || KID_BRAND_RE.test(text)
 }

@@ -4,7 +4,7 @@
 
 import { createAdminClient } from '../_shared/supabase.ts'
 import { forwardGeocode } from '../_shared/neighborhoods.ts'
-import { classifyEvent } from '../_shared/event-categories.ts'
+import { classifyEvent, isKidFamilyEvent } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
 type NycItem = {
@@ -85,6 +85,7 @@ async function fetchNycEvents(apiKey: string, maxPages = Infinity): Promise<Even
     for (const item of data.items) {
       if (item.canceled || seen.has(item.guid)) continue
       seen.add(item.guid)
+      if (isKidFamilyEvent(item.name)) continue   // kids/family out of scope
       const borough = BOROUGH_MAP[item.boroughs?.[0]]
       if (!borough) continue
 

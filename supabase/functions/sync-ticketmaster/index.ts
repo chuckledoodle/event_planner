@@ -4,7 +4,7 @@
 
 import { createAdminClient } from '../_shared/supabase.ts'
 import { reverseGeocode } from '../_shared/neighborhoods.ts'
-import { classifyEvent } from '../_shared/event-categories.ts'
+import { classifyEvent, isKidFamilyEvent } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
 type TmImage = {
@@ -109,6 +109,7 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
       if (item.dates.status?.code === 'canceled') continue
       if (item.dates.start.dateTBD || item.dates.start.dateTBA) continue
       seen.add(item.id)
+      if (isKidFamilyEvent(item.name)) continue   // kids/family out of scope
 
       const venue = item._embedded?.venues?.[0]
       const date = item.dates.start.dateTime ?? `${item.dates.start.localDate}T00:00:00Z`
