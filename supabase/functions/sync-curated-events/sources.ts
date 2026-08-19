@@ -11,6 +11,8 @@ import { fetchBplEvents } from './adapters/bpl.ts'
 import { fetchQplEvents } from './adapters/qpl.ts'
 import { fetchBbgEvents } from './adapters/bbg.ts'
 import { fetchSymphonySpaceEvents } from './adapters/symphony-space.ts'
+import { fetchBrooklynComedyCollectiveEvents } from './adapters/brooklyn-comedy-collective.ts'
+import { fetchFreddysEvents } from './adapters/freddys.ts'
 
 type SourceEntry = {
   adapter: Adapter
@@ -25,6 +27,11 @@ export const SOURCES: Partial<Record<EventSource, SourceEntry>> = {
   qpl: { adapter: fetchQplEvents, displayName: 'Queens Public Library' },
   bbg: { adapter: fetchBbgEvents, displayName: 'Brooklyn Botanic Garden' },
   symphony_space: { adapter: fetchSymphonySpaceEvents, displayName: 'Symphony Space' },
+  brooklyn_comedy_collective: {
+    adapter: fetchBrooklynComedyCollectiveEvents,
+    displayName: 'Brooklyn Comedy Collective',
+  },
+  freddys: { adapter: fetchFreddysEvents, displayName: "Freddy's Bar" },
 }
 
 export function enabledSources(): EventSource[] {

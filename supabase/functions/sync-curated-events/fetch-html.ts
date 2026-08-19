@@ -111,7 +111,13 @@ export type FetchHtmlOptions = {
   timeoutMs?: number
 }
 
-export async function fetchHtml(url: string, opts: FetchHtmlOptions = {}): Promise<string> {
+// Core polite fetch: robots gate + per-host serialized delay + honest UA.
+// Both fetchHtml and fetchText build on this so JSON/feed sources honor the
+// same crawl rules as HTML scrapes.
+async function politeFetch(
+  url: string,
+  opts: { accept: string; timeoutMs?: number; minDelayMs?: number },
+): Promise<Response> {
   const parsed = new URL(url)
   const host = parsed.hostname
   const timeout = opts.timeoutMs ?? PER_REQUEST_TIMEOUT_MS
@@ -127,29 +133,48 @@ export async function fetchHtml(url: string, opts: FetchHtmlOptions = {}): Promi
   const next = state.chain.then(async () => {
     const elapsed = Date.now() - state.lastAt
     if (elapsed < minDelay) await sleep(minDelay - elapsed)
-    const html = await fetchOnce(url, timeout)
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: opts.accept,
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: AbortSignal.timeout(timeout),
+    })
     state.lastAt = Date.now()
-    return html
+    return res
   })
   state.chain = next.catch(() => undefined) // don't let one failure poison the chain
   hostState.set(host, state)
-  return next as Promise<string>
+  return next as Promise<Response>
 }
 
-async function fetchOnce(url: string, timeoutMs: number): Promise<string> {
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9',
-    },
-    signal: AbortSignal.timeout(timeoutMs),
+export async function fetchHtml(url: string, opts: FetchHtmlOptions = {}): Promise<string> {
+  const res = await politeFetch(url, {
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    timeoutMs: opts.timeoutMs,
+    minDelayMs: opts.minDelayMs,
   })
   if (!res.ok) throw new Error(`fetchHtml ${res.status} ${res.statusText} — ${url}`)
   const ct = res.headers.get('content-type') ?? ''
   if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
     throw new Error(`fetchHtml non-HTML content-type "${ct}" — ${url}`)
   }
+  return await res.text()
+}
+
+// Polite fetch for non-HTML sources (JSON APIs, Atom/RSS feeds). Same robots +
+// per-host delay + honest UA as fetchHtml, without the text/html assertion.
+export async function fetchText(
+  url: string,
+  opts: { accept?: string; timeoutMs?: number; minDelayMs?: number } = {},
+): Promise<string> {
+  const res = await politeFetch(url, {
+    accept: opts.accept ?? '*/*',
+    timeoutMs: opts.timeoutMs,
+    minDelayMs: opts.minDelayMs,
+  })
+  if (!res.ok) throw new Error(`fetchText ${res.status} ${res.statusText} — ${url}`)
   return await res.text()
 }
 
