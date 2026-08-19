@@ -6,6 +6,7 @@
 // the user can enable later in iOS Settings.
 
 import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -34,7 +35,8 @@ Notifications.setNotificationHandler({
  */
 export async function registerPushToken(userId: string): Promise<string | null> {
   // Push doesn't work in the iOS simulator or web.
-  if (!Constants.isDevice && Platform.OS === 'ios') return null;
+  // NB: expo-constants dropped `isDevice` in SDK 50; use expo-device.
+  if (!Device.isDevice && Platform.OS === 'ios') return null;
   if (Platform.OS === 'web') return null;
 
   try {
