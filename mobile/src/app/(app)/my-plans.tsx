@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AtlasBackground from '@/components/atlas-background';
@@ -75,6 +76,16 @@ export default function MyPlansScreen() {
   const [events, setEvents] = useState<MyPlanEvent[] | null>(null);
   const [shared, setShared] = useState<SharedItem[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Whether to skip the "Dismiss share?" confirmation. Persisted per user
+  // once they choose "Dismiss & don't ask again".
+  const [skipDismissConfirm, setSkipDismissConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    AsyncStorage.getItem(`share_dismiss_confirm_skip:${userId}`).then((v) => {
+      if (v === 'true') setSkipDismissConfirm(true);
+    });
+  }, [userId]);
 
   const loadEvents = useCallback(async () => {
     if (!userId) return;
@@ -170,6 +181,34 @@ export default function MyPlansScreen() {
     bumpRefresh();
   }
 
+  // First time, confirm the dismiss and offer to stop asking. After the user
+  // opts out, dismiss immediately with no prompt.
+  function confirmDismissShare(shareId: string, senderName: string) {
+    if (skipDismissConfirm) {
+      dismissShare(shareId);
+      return;
+    }
+    Alert.alert(
+      'Dismiss share?',
+      `You won't see this shared event from ${senderName} again. You can still find the event on the map or via search.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Dismiss', style: 'destructive', onPress: () => dismissShare(shareId) },
+        {
+          text: "Dismiss & don't ask again",
+          style: 'destructive',
+          onPress: () => {
+            setSkipDismissConfirm(true);
+            if (userId) {
+              AsyncStorage.setItem(`share_dismiss_confirm_skip:${userId}`, 'true').catch(() => {});
+            }
+            dismissShare(shareId);
+          },
+        },
+      ],
+    );
+  }
+
   async function markShareRead(shareId: string) {
     // Optimistic flip locally, then persist. Roll back on error so the
     // badge count stays accurate.
@@ -231,16 +270,7 @@ export default function MyPlansScreen() {
                 externalUrl: item.event.external_url,
               });
             }}
-            onDismiss={(shareId, name) =>
-              Alert.alert(
-                'Dismiss share?',
-                `You won't see this shared event from ${name} again. You can still find the event on the map or via search.`,
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Dismiss', style: 'destructive', onPress: () => dismissShare(shareId) },
-                ],
-              )
-            }
+            onDismiss={confirmDismissShare}
           />
         )}
       </ScrollView>
