@@ -49,6 +49,7 @@ export async function runProcess(): Promise<RunProcessResult> {
     rate_limited: 0,
     geocode_dropped: 0,
     failed_permanent: 0,
+    deduped: 0,
     errors: [],
   }
 
@@ -94,6 +95,7 @@ type Outcome =
   | { kind: 'llm_dropped' }
   | { kind: 'rate_limited' }
   | { kind: 'geocode_dropped' }
+  | { kind: 'deduped' }
   | { kind: 'failed_permanent'; error: string }
 
 async function processRow(
@@ -136,6 +138,15 @@ async function processRow(
   }
 
   const { event, category, description } = normalizedish
+
+  // Cross-source dedup: NYC Parks events are also NYC-gov public events; skip
+  // one that the nyc_gov source already covers the same day with a matching
+  // title, so we don't show the same event twice.
+  if (event.source === 'nyc_parks' && (await isDupeOfNycGov(supabase, event))) {
+    await completeCandidate(supabase, row.id)
+    return { kind: 'deduped' }
+  }
+
   const pinned = await ensureCoordinates(event, geoCache)
   if (!pinned) {
     await markPermanentFail(supabase, row.id, 'no neighborhood after geocode')
@@ -310,6 +321,7 @@ function applyOutcome(stats: ProcessStats, outcome: Outcome): void {
     case 'llm_dropped': stats.llm_dropped++; break
     case 'rate_limited': stats.rate_limited++; break
     case 'geocode_dropped': stats.geocode_dropped++; break
+    case 'deduped': stats.deduped++; break
     case 'failed_permanent':
       stats.failed_permanent++
       stats.errors.push(outcome.error)
@@ -323,4 +335,41 @@ async function queueDepth(supabase: ReturnType<typeof createAdminClient>): Promi
     .select('id', { count: 'exact', head: true })
     .eq('status', 'pending')
   return count ?? 0
+}
+
+// ---------- cross-source dedup (NYC Parks × nyc_gov) ---------- //
+
+function normalizeTitle(t: string): string {
+  return t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+// Same-ish title: normalized equality, or one clearly contains the other
+// (guards against trivially-short substrings).
+function titlesMatch(a: string, b: string): boolean {
+  if (!a || !b) return false
+  if (a === b) return true
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a]
+  return short.length >= 8 && long.includes(short)
+}
+
+// True when an nyc_gov event exists within ±12h of this event with a matching
+// title — i.e. the same NYC-gov happening from the other source.
+async function isDupeOfNycGov(
+  supabase: ReturnType<typeof createAdminClient>,
+  event: NormalizedEvent,
+): Promise<boolean> {
+  const d = new Date(event.date)
+  const lo = new Date(d.getTime() - 12 * 3_600_000)
+  const hi = new Date(d.getTime() + 12 * 3_600_000)
+  const { data } = await supabase
+    .from('events')
+    .select('title')
+    .eq('source', 'nyc_gov')
+    .gte('date', lo.toISOString())
+    .lte('date', hi.toISOString())
+  const norm = normalizeTitle(event.title)
+  for (const r of data ?? []) {
+    if (titlesMatch(norm, normalizeTitle((r as { title: string }).title))) return true
+  }
+  return false
 }
