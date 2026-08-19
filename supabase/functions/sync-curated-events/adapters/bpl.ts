@@ -19,6 +19,11 @@ const DETAIL_ROOT = 'https://www.bklynlibrary.org'
 // is well within reasonable-scraper norms. Bump back up if BPL objects.
 const BPL_MIN_DELAY_MS = 3_000
 const DEFAULT_MAX_LISTING_PAGES = 4
+// Cap detail-page fetches per run. Measured ~4.4s/page (3s delay + fetch), so
+// 25 ≈ 110s — safely under the 150s wall-clock with margin. Any overflow is
+// picked up on the next run (already-queued slugs are skipped via
+// seenExternalIds).
+const MAX_DETAIL_FETCHES = 25
 const SOURCE_DISPLAY_NAME = 'Brooklyn Public Library'
 
 // Slug tail encodes date + time in local NY wall-clock:
@@ -101,7 +106,7 @@ async function enumerateSlugs(opts: FetchOptions): Promise<SlugMeta[]> {
 // keeps us well inside the Edge Function wall-clock budget even when BPL
 // posts a large batch. Sequential fetches respect the polite BPL_MIN_DELAY_MS.
 export async function fetchBplEvents(opts: FetchOptions): Promise<Candidate[]> {
-  const slugs = await enumerateSlugs(opts)
+  const slugs = (await enumerateSlugs(opts)).slice(0, MAX_DETAIL_FETCHES)
   if (slugs.length === 0) return []
 
   const out: ExtractCandidate[] = []

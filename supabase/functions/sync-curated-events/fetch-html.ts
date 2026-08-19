@@ -126,8 +126,14 @@ async function politeFetch(
   if (!pathAllowed(robots.rules, parsed.pathname)) {
     throw new Error(`robots.txt disallows ${parsed.pathname} on ${host}`)
   }
-  // Respect the stricter of our configured delay and the site's Crawl-delay.
-  const minDelay = Math.max(opts.minDelayMs ?? DEFAULT_MIN_DELAY_MS, robots.crawlDelayMs ?? 0)
+  // Delay policy: an explicit per-adapter minDelayMs is a deliberate override —
+  // the adapter author has judged a polite rate for that host (e.g. BPL uses 3s
+  // for a few dozen requests/day with an honest UA), so honor it as given.
+  // Otherwise fall back to the site's robots Crawl-delay, capped so a
+  // pathological value (BPL's robots asks 30s) can't blow the 150s wall-clock.
+  const ROBOTS_DELAY_CAP_MS = 10_000
+  const minDelay = opts.minDelayMs
+    ?? Math.max(DEFAULT_MIN_DELAY_MS, Math.min(robots.crawlDelayMs ?? 0, ROBOTS_DELAY_CAP_MS))
 
   const state = hostState.get(host) ?? { chain: Promise.resolve(), lastAt: 0 }
   const next = state.chain.then(async () => {

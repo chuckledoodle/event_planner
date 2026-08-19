@@ -10,7 +10,7 @@ import { generateObject } from 'npm:ai@6'
 import { z } from 'npm:zod@4'
 import type { EventCategory } from '../_shared/event-categories.ts'
 import type { EventAdmissionType } from '../_shared/types.ts'
-import { FALLBACK_MODELS, isRateLimitError } from './models.ts'
+import { FALLBACK_MODELS, isRetryableModelError } from './models.ts'
 
 export type ExtractInput = {
   sourceDisplayName: string       // "BPL", "Brooklyn Botanic Garden", …
@@ -152,7 +152,7 @@ export async function extractEvent(input: ExtractInput): Promise<ExtractOutput |
       }
     } catch (err) {
       lastError = err
-      if (isRateLimitError(err)) continue
+      if (isRetryableModelError(err)) continue   // rate-limited or gated → try next model
       break
     }
   }
