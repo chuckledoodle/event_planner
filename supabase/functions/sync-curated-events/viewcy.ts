@@ -9,6 +9,8 @@
 import type { EventAdmissionType } from '../_shared/types.ts'
 import type { ClassifyCandidate, NormalizedEvent, FetchOptions } from './types.ts'
 import { fetchText } from './fetch-html.ts'
+import { classifyEvent } from '../_shared/event-categories.ts'
+import type { EventCategory } from '../_shared/event-categories.ts'
 
 const ORIGIN = 'https://www.viewcy.com'
 const VIEWCY_MIN_DELAY_MS = 2_000
@@ -143,6 +145,20 @@ function absoluteUrl(ev: ViewcyEvent): string {
   return ev.shareUrl ?? ORIGIN
 }
 
+// Viewcy's own category labels → our EventCategory. Anything unmapped falls
+// back to the deterministic keyword classifier on the title. This drives the
+// fast-path (no LLM) since these venues are curated and pre-filtered.
+const CATEGORY_BY_VIEWCY: Record<string, EventCategory> = {
+  Concerts: 'music',
+  Parties: 'nightlife',
+  'Dinner Parties': 'food',
+}
+
+function resolveCategory(ev: ViewcyEvent, venueName: string): EventCategory {
+  const mapped = ev.categoryName ? CATEGORY_BY_VIEWCY[ev.categoryName] : undefined
+  return mapped ?? classifyEvent({ title: ev.name ?? '', venueName, source: 'viewcy' })
+}
+
 // Fetch one Viewcy org page and normalize its in-window events.
 export async function fetchViewcyOrg(handle: string, opts: FetchOptions): Promise<ClassifyCandidate[]> {
   const html = await fetchText(`${ORIGIN}/o/${handle}`, { minDelayMs: VIEWCY_MIN_DELAY_MS })
@@ -182,7 +198,13 @@ export async function fetchViewcyOrg(handle: string, opts: FetchOptions): Promis
       audience: null,
       source_display_name: venueName,
     }
-    out.push({ kind: 'classify', source: 'viewcy', external_id: externalId, event })
+    out.push({
+      kind: 'classify',
+      source: 'viewcy',
+      external_id: externalId,
+      event,
+      preClassified: { category: resolveCategory(ev, venueName) },
+    })
   }
   return out
 }
