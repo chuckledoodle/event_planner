@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CategoryFilterStrip from './category-filter-strip';
 import EventPinMap from './event-pin-map';
+import FriendScopeToggle, { FriendScope } from './friend-scope-toggle';
 import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
@@ -55,6 +56,9 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   const [focusRegion, setFocusRegion] = useState<Region | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(0);
   const [pinMode, setPinMode] = useState<PinMode>('category');
+  // 'network' (default) shows friends + friends-of-friends; 'friends' narrows
+  // to events at least one direct friend is interested/going to.
+  const [friendScope, setFriendScope] = useState<FriendScope>('network');
   const [categoryFilter, setCategoryFilter] = useState<Set<EventCategory>>(() => new Set());
   // Welcome modal state — persistent per user via AsyncStorage. Undefined
   // while the flag is loading (don't flash the modal for a returning user);
@@ -146,12 +150,21 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
     return start > now ? start : now;
   }, [start]);
 
+  // Event ids that at least one *direct* friend is interested/going to. Used
+  // to narrow the map when friendScope is 'friends' (excludes FoF-only events).
+  const friendAttendedEventIds = useMemo(
+    () => new Set((feed?.activityEvents ?? []).filter((e) => e.isFriend).map((e) => e.eventId)),
+    [feed]
+  );
+
   const weekEvents = useMemo(
     () => (feed?.activityEvents ?? []).filter((e) => {
       const d = new Date(e.date);
-      return d >= effectiveStart && d < end;
+      if (d < effectiveStart || d >= end) return false;
+      if (friendScope === 'friends' && !friendAttendedEventIds.has(e.eventId)) return false;
+      return true;
     }),
-    [feed, effectiveStart, end]
+    [feed, effectiveStart, end, friendScope, friendAttendedEventIds]
   );
 
   const weekMyOwn = useMemo(
@@ -184,7 +197,8 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
 
       <View
         style={{ position: 'absolute', left: 12, right: 12, top: topChromeOffset }}
-        className="flex-row items-center justify-end">
+        className="flex-row items-center justify-between">
+        <FriendScopeToggle value={friendScope} onChange={setFriendScope} />
         <PinModeToggle value={pinMode} onChange={setPinMode} />
       </View>
 
