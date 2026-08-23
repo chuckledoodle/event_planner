@@ -6,7 +6,7 @@ export type EventSource =
   | 'tiny_cupboard' | 'brooklyn_comedy_collective' | 'ucb' | 'xanadu'
   | 'house_of_yes' | 'littlefield' | 'secret_science_club' | 'freddys'
   | 'other_half' | 'threes' | 'bohemian_hall' | 'barbes' | 'viewcy' | 'screen_slate'
-  | 'nyc_parks'
+  | 'nyc_parks' | 'elsewhere' | 'public_records'
 
 export type EventAdmissionType = 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door'
 export type EventVisibility = 'friends_only' | 'friends_of_friends' | 'public'

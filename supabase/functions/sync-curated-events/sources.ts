@@ -17,6 +17,9 @@ import { fetchTinyCupboardEvents } from './adapters/tiny-cupboard.ts'
 import { fetchViewcyEvents } from './adapters/viewcy.ts'
 import { fetchScreenSlateEvents } from './adapters/screen-slate.ts'
 import { fetchNycParksEvents } from './adapters/nyc-parks.ts'
+import { fetchElsewhereEvents } from './adapters/elsewhere.ts'
+import { fetchPublicRecordsEvents } from './adapters/public-records.ts'
+import { fetchHouseOfYesEvents } from './adapters/house-of-yes.ts'
 
 type SourceEntry = {
   adapter: Adapter
@@ -40,6 +43,9 @@ export const SOURCES: Partial<Record<EventSource, SourceEntry>> = {
   viewcy: { adapter: fetchViewcyEvents, displayName: 'Viewcy' },
   screen_slate: { adapter: fetchScreenSlateEvents, displayName: 'Screen Slate' },
   nyc_parks: { adapter: fetchNycParksEvents, displayName: 'NYC Parks' },
+  elsewhere: { adapter: fetchElsewhereEvents, displayName: 'Elsewhere' },
+  public_records: { adapter: fetchPublicRecordsEvents, displayName: 'Public Records' },
+  house_of_yes: { adapter: fetchHouseOfYesEvents, displayName: 'House of Yes' },
 }
 
 export function enabledSources(): EventSource[] {
