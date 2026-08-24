@@ -131,15 +131,27 @@ Follow this order — each item below is the Apple category → what to declare.
 - Linked to identity: **No**
 - Used for tracking: **No**
 - Purposes: **App Functionality**
-- (Sentry crash reports.)
+- (Sentry crash reports. `Sentry.setUser` is never called, so reports carry no account identity.)
 
-### Usage Data → Product Interaction
+### Diagnostics → Performance Data
+- Linked to identity: **No**
+- Used for tracking: **No**
+- Purposes: **App Functionality**
+- (Sentry performance tracing — `tracesSampleRate: 0.2` in production. Must be declared; the old label missed this.)
+
+### Identifiers → Device ID
 - Linked to identity: **Yes**
 - Used for tracking: **No**
-- Purposes: **Analytics**
-- (PostHog product usage.)
+- Purposes: **App Functionality**
+- (The Expo push token stored in `notification_tokens`, keyed to the user, so notifications can be delivered. Device-level identifier → declare it.)
 
-**Do NOT declare**: Location, Contacts, Health, Financial Info, Sensitive Info, Purchases, Search History, Browsing History. Our Atlas doesn't collect any of those.
+### Usage Data → Product Interaction
+- Linked to identity: **No**
+- Used for tracking: **No**
+- Purposes: **Analytics**
+- (PostHog product usage. `identify()` is never called, so events are tied only to an anonymous device id, not the account — hence "No". If you ever call `posthog.identify(userId)`, flip this to **Yes**.)
+
+**Do NOT declare**: Location, Contacts, Health, Financial Info, Sensitive Info, Purchases, Search History, Browsing History. Verified in code — the app requests no device location (no `expo-location`, no `showsUserLocation`), uses no IDFA/advertising, and has no App Tracking Transparency prompt. Event pins are venue locations the user enters (User Content), not the user's own device location.
 
 ## App Review Information (for Apple reviewers, private)
 
@@ -151,7 +163,7 @@ Follow this order — each item below is the Apple category → what to declare.
 | Contact email | cngerard1@gmail.com |
 | Demo account username | *(create a test account, put email here)* |
 | Demo account password | *(the password)* |
-| Notes | Our Atlas is a shared event-planning app for NYC. Use the demo account to sign in via email/password. Try: (1) tap the "+" on the map to create an event, (2) tap any pin on the map to see event details + RSVP, (3) tap the Friends/Explore toggle in the top-left of the map to browse suggested events beyond your network. The pre-populated demo account has some friend connections and past RSVPs so Chart and social features are visible. |
+| Notes | Our Atlas is a shared event-planning app for NYC. Sign in with the demo account (email/password). Try: (1) on the **Our Atlas** map tab, tap the "+" floating button to create an event; (2) tap any pin to open the event sheet and RSVP Going/Interested; (3) open the **Discover** tab (bottom nav) to browse events pulled from public sources; (4) the top-left **Friends / Extended** toggle on the map switches between direct-friend events and friends-of-friends. The pre-populated demo account has friend connections and past RSVPs so the **Chart** (Profile → Chart) and social features are visible. |
 
 ## What's New (release notes — 4000 chars)
 
@@ -168,7 +180,15 @@ Welcome to Our Atlas. This is v1.0.
 Made in NYC. cngerard1@gmail.com
 ```
 
-## Placeholder to fix before submission
+## Placeholders / must-fix before submission
 
-- Support email is currently `cngerard1@gmail.com` (personal). Fine for launch; consider setting up a dedicated support inbox later.
-- Fill in the Demo Account section — create a fresh account, populate it with 2-3 friend connections and 5+ past RSVPs so reviewers can see the Chart tab and social features working.
+**Hard blockers (App Review will reject without these):**
+- **Contact phone** — still `*(add your phone)*` in App Review Information.
+- **Demo account username + password** — still placeholders. Reviewers WILL sign in; use the account you recovered, confirm it logs in on the **prod** build, and make sure it has friend connections + past RSVPs so Chart/social are visible.
+
+**Nice-to-have (not blocking):**
+- Support email is `cngerard1@gmail.com` (personal) — fine for launch; a dedicated inbox is cleaner later.
+
+**Already fixed in this pass:**
+- Reviewer Notes rewritten to match the current UI (was referencing a removed "Friends/Explore" map toggle).
+- Privacy Nutrition Label corrected: added Diagnostics → Performance Data and Identifiers → Device ID; set Usage Data "Linked to identity" to No (no `identify()` in code).
