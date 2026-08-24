@@ -1,112 +1,111 @@
-import {
-  Tabs,
-  TabList,
-  TabTrigger,
-  TabSlot,
-  TabTriggerSlotProps,
-  TabListProps,
-} from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+// Web tab bar (Expo Web target). The native app-tabs.tsx uses NativeTabs
+// (expo-router/unstable-native-tabs), which is iOS/Android-only — so web needs
+// its own shell. Mirrors the native tab set (Atlas / Discover / My Plans /
+// Profile) using expo-router/ui's headless Tabs, styled as a dark bottom bar.
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { type Href } from 'expo-router';
+import { Tabs, TabList, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
+import { Calendar, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
+import { useUnreadShareCount } from '@/lib/shared-events';
+
+const BG = '#080D16';
+const BORDER = 'rgba(255,255,255,0.08)';
+const ACTIVE = '#F2F2F5';
+const INACTIVE = '#8E8E98';
+const BADGE = '#3B7DD8';
+
+type TabDef = { name: string; href: Href; label: string; icon: LucideIcon };
+
+const TAB_DEFS: TabDef[] = [
+  { name: 'atlas', href: '/', label: 'Atlas', icon: Users },
+  { name: 'discover', href: '/discover', label: 'Discover', icon: Sparkles },
+  { name: 'my-plans', href: '/my-plans', label: 'My Plans', icon: Calendar },
+  { name: 'profile', href: '/profile', label: 'Profile', icon: User },
+];
 
 export default function AppTabs() {
+  const unreadShares = useUnreadShareCount();
+  const pendingFriendReqs = useIncomingFriendRequestCount();
+  const badgeFor = (name: string): string | undefined => {
+    const n = name === 'my-plans' ? unreadShares : name === 'profile' ? pendingFriendReqs : 0;
+    return n > 0 ? (n > 99 ? '99+' : String(n)) : undefined;
+  };
+
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
-      <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+      <TabList style={styles.bar}>
+        {TAB_DEFS.map((t) => (
+          <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
+            <TabButton def={t} badge={badgeFor(t.name)} />
           </TabTrigger>
-        </CustomTabList>
+        ))}
       </TabList>
     </Tabs>
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+function TabButton({
+  def,
+  badge,
+  isFocused,
+  ...props
+}: TabTriggerSlotProps & { def: TabDef; badge?: string }) {
+  const color = isFocused ? ACTIVE : INACTIVE;
+  const Icon = def.icon;
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable {...props} style={styles.tab}>
+      <View>
+        <Icon size={22} color={color} strokeWidth={isFocused ? 2.4 : 2} />
+        {badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={[styles.label, { color }]}>{def.label}</Text>
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
-
-  return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
-
-        {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  tabListContainer: {
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: BG,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: BORDER,
+    paddingBottom: 6,
+    paddingTop: 8,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    paddingVertical: 2,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  badge: {
     position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
+    top: -5,
+    right: -10,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: BADGE,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
   },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
-  },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
+  badgeText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: '700',
   },
 });
