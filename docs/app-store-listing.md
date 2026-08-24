@@ -163,7 +163,37 @@ Follow this order — each item below is the Apple category → what to declare.
 | Contact email | cngerard1@gmail.com |
 | Demo account username | *(create a test account, put email here)* |
 | Demo account password | *(the password)* |
-| Notes | Our Atlas is a shared event-planning app for NYC. Sign in with the demo account (email/password). Try: (1) on the **Our Atlas** map tab, tap the "+" floating button to create an event; (2) tap any pin to open the event sheet and RSVP Going/Interested; (3) open the **Discover** tab (bottom nav) to browse events pulled from public sources; (4) the top-left **Friends / Extended** toggle on the map switches between direct-friend events and friends-of-friends. The pre-populated demo account has friend connections and past RSVPs so the **Chart** (Profile → Chart) and social features are visible. |
+| Notes | See **Review Notes** below — paste-ready. |
+
+### Review Notes (paste into the App Review Notes box)
+
+```
+Our Atlas is a shared event map for New York City. An account is required to
+use the app; demo credentials are provided in the Sign-In Information fields
+above. You can also sign in with Apple or Google.
+
+To review the core features after signing in with the demo account:
+1. "Our Atlas" tab (map): tap the "+" floating button to create an event
+   (try "Describe it" — e.g. "drinks in Williamsburg this Friday at 8pm").
+2. Tap any map pin to open the event sheet and RSVP (Going / Interested).
+3. "Discover" tab: browse events pulled from public sources (Ticketmaster,
+   NYC Parks, and others), filtered to NYC neighborhoods.
+4. Top-left "Friends / Extended" toggle on the map switches between events a
+   direct friend is attending vs. also including friends-of-friends.
+5. Profile → Chart shows a personal summary (top neighborhoods, venues, crew).
+
+The demo account is pre-populated with friend connections and past RSVPs so the
+map, Chart, and social features are visibly working.
+
+Permissions: notifications are optional (used to tell you when a friend shares
+an event or sends a friend request); photo-library access is only used if you
+choose a profile picture. The app does not collect device location — event pins
+are locations the user enters. No third-party tracking or ads.
+
+Account deletion: Profile → Settings → Delete account (immediate and permanent).
+
+Contact: cngerard1@gmail.com
+```
 
 ## What's New (release notes — 4000 chars)
 
@@ -179,6 +209,36 @@ Welcome to Our Atlas. This is v1.0.
 
 Made in NYC. cngerard1@gmail.com
 ```
+
+## Export compliance
+
+- Encryption question → **"No"** (uses only standard HTTPS/exempt encryption). `app.json` already sets `ios.infoPlist.ITSAppUsesNonExemptEncryption: false`, so App Store Connect should auto-answer; if it re-asks, choose the exempt option.
+
+## Content rights & third-party content
+
+- The "Content Rights" question asks if the app contains third-party content. Answer **Yes** — Our Atlas surfaces publicly listed events (Ticketmaster, NYC.gov/Parks, and public venue calendars). It links out to the original source/ticketing for each; it does not host media or claim ownership. Keep the description's "from public sources" wording consistent with this.
+
+## App Store submission — order of operations
+
+1. `eas submit --profile production --platform ios --latest` → wait ~15–30 min for processing.
+2. App Store tab → 1.0.1 version → **attach the processed build**.
+3. Upload **screenshots** (required — see below) + paste description / promo / keywords / URLs.
+4. Complete **App Privacy** questionnaire (matches the Nutrition Label section above).
+5. Fill **App Review Information** (phone + demo account + Review Notes above).
+6. Set **Age rating** (12+) and **Pricing** (Free).
+7. **Add for Review → Submit to App Store.**
+
+## Screenshots — required
+
+- App Store requires screenshots for at least the **6.9" iPhone** display size (App Store Connect up-scales it to smaller sizes, or provide 6.5" too). 3 minimum, 10 max — ship ~6. Storyboard + capture steps in `docs/app-store-screenshots.md`. Capture from the demo account so no real friends' names/photos appear.
+
+## Rejection-risk pre-checks (confirm before submitting)
+
+- ✅ **Sign in with Apple** offered (required since Google login is offered — Guideline 4.8).
+- ✅ **Account deletion** in-app (Profile → Settings → Delete account — Guideline 5.1.1(v)).
+- ⬜ **Demo account logs in on the prod build** and shows friends + RSVPs (empty account = common rejection).
+- ⬜ **Privacy label matches reality** (no Location, no tracking; Performance Data + Device ID declared).
+- ⬜ **No crashes / placeholder content** in the core flows (create, RSVP, share, deep link) — the store review is stricter than TestFlight's.
 
 ## Placeholders / must-fix before submission
 
