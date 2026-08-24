@@ -56,9 +56,9 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   const [focusRegion, setFocusRegion] = useState<Region | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(0);
   const [pinMode, setPinMode] = useState<PinMode>('category');
-  // 'network' (default) shows friends + friends-of-friends; 'friends' narrows
-  // to events at least one direct friend is interested/going to.
-  const [friendScope, setFriendScope] = useState<FriendScope>('network');
+  // 'friends' (default) narrows to events at least one direct friend is
+  // interested/going to; 'network' also includes friends-of-friends.
+  const [friendScope, setFriendScope] = useState<FriendScope>('friends');
   const [categoryFilter, setCategoryFilter] = useState<Set<EventCategory>>(() => new Set());
   // Welcome modal state — persistent per user via AsyncStorage. Undefined
   // while the flag is loading (don't flash the modal for a returning user);
