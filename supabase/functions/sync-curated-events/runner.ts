@@ -24,6 +24,9 @@ const TEST_PAGE_SIZE = 5
 export type RunFetchOptions = {
   sources: EventSource[]
   test?: boolean            // limits adapters to first page + tighter page size
+  refresh?: boolean         // ignore already-seen ids so existing rows re-ingest
+                            // (processor upserts DO UPDATE → category corrected
+                            // in place, row id + RSVPs preserved)
 }
 
 export type RunFetchResult = Record<string, FetchStats>
@@ -43,7 +46,9 @@ export async function runFetch(opts: RunFetchOptions): Promise<RunFetchResult> {
     }
     const stats = emptyStats()
     try {
-      const seen = await fetchSeenExternalIds(supabase, source, windowStart)
+      const seen = opts.refresh
+        ? new Set<string>()
+        : await fetchSeenExternalIds(supabase, source, windowStart)
       const candidates = await entry.adapter({
         windowStart,
         windowEnd,

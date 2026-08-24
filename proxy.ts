@@ -33,13 +33,12 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   const isAuthRoute = request.nextUrl.pathname.startsWith('/auth')
-  const isCronRoute = request.nextUrl.pathname.startsWith('/api/cron')
   // Legal / support pages must be reachable unauthenticated — App Store
   // reviewers open them without an account, and the app links to them
   // from Settings.
   const isLegalRoute = ['/privacy', '/terms', '/support'].includes(request.nextUrl.pathname)
 
-  if (!user && !isAuthRoute && !isCronRoute && !isLegalRoute) {
+  if (!user && !isAuthRoute && !isLegalRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     url.searchParams.set('next', request.nextUrl.pathname)

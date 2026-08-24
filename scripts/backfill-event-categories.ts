@@ -19,6 +19,21 @@ import { classifyEvent, type EventCategory } from '@/lib/event-categories'
 const PAGE = 1000
 const UPDATE_CHUNK = 100
 
+// Only these sources derive their category from the keyword classifier, so
+// only they may be recomputed here. Every other source sets category from
+// source truth at ingest (Ticketmaster genre — self-heals via its daily
+// re-upsert; curated adapters' preClassified/LLM; user picks), and keyword
+// reclassification would CLOBBER it. Add a source here only if it genuinely
+// keyword-classifies at ingest.
+const KEYWORD_SOURCES = new Set(['nyc_gov'])
+
+// Single-category sources: every event is this category regardless of title/
+// venue. The backfill enforces it — this both repairs drift and covers rows
+// outside an adapter's re-ingest window (e.g. Screen Slate's 14-day fetch).
+const SOURCE_FIXED: Record<string, EventCategory> = {
+  screen_slate: 'film',
+}
+
 async function main() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -46,7 +61,15 @@ async function main() {
 
     for (const row of data) {
       scanned++
-      const next = classifyEvent({ title: row.title, venueName: row.venue_name, source: row.source })
+      const fixed = SOURCE_FIXED[row.source]
+      let next: EventCategory
+      if (fixed) {
+        next = fixed                                     // single-category source: enforce
+      } else if (KEYWORD_SOURCES.has(row.source)) {
+        next = classifyEvent({ title: row.title, venueName: row.venue_name, source: row.source })
+      } else {
+        continue                                         // source-truth: never overwrite
+      }
       if (row.category !== next) pending.push({ id: row.id, category: next })
     }
 

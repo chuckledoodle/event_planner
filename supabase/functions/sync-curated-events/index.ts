@@ -16,6 +16,7 @@ import type { EventSource } from '../_shared/types.ts'
 Deno.serve(async (req) => {
   const url = new URL(req.url)
   const test = url.searchParams.get('test') === 'true'
+  const refresh = url.searchParams.get('refresh') === 'true'
   const sourceParam = url.searchParams.get('source')
 
   const all = enabledSources()
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const result: RunFetchResult = await runFetch({ sources, test })
+    const result: RunFetchResult = await runFetch({ sources, test, refresh })
     return json(result)
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500)

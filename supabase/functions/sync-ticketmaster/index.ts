@@ -4,7 +4,7 @@
 
 import { createAdminClient } from '../_shared/supabase.ts'
 import { reverseGeocode } from '../_shared/neighborhoods.ts'
-import { classifyEvent, isKidFamilyEvent } from '../_shared/event-categories.ts'
+import { classifyEvent, isKidFamilyEvent, type EventCategory } from '../_shared/event-categories.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
 type TmImage = {
@@ -22,6 +22,11 @@ type TmVenue = {
   location?: { latitude?: string; longitude?: string }
 }
 
+type TmClassification = {
+  segment?: { name?: string }
+  genre?: { name?: string }
+}
+
 type TmEvent = {
   id: string
   name: string
@@ -36,7 +41,48 @@ type TmEvent = {
     status?: { code: string }
   }
   images?: TmImage[]
+  classifications?: TmClassification[]
   _embedded?: { venues?: TmVenue[] }
+}
+
+// Map Ticketmaster's own segment/genre to our category — far more reliable than
+// keyword-guessing for the ~75% of TM events that carry a genre. Returns 'drop'
+// for events to exclude, or null to fall back to the keyword classifier
+// (Undefined / Miscellaneous segments, or ambiguous Arts & Theatre genres we
+// deliberately don't force into theater).
+function tmCategory(item: TmEvent): EventCategory | 'drop' | null {
+  const c = item.classifications?.[0]
+  const seg = c?.segment?.name
+  const gen = c?.genre?.name
+  switch (seg) {
+    case 'Music':
+      return gen === 'Dance/Electronic' ? 'nightlife' : 'music'
+    case 'Film':
+      return 'film'
+    case 'Sports':
+      return 'sports'
+    case 'Arts & Theatre':
+      switch (gen) {
+        case 'Theatre':
+        case 'Musical':
+        case 'Opera':
+        case 'Ballet':
+        case 'Dance':
+          return 'theater'
+        case 'Fine Art':
+          return 'art'
+        case 'Comedy':
+          return 'comedy'
+        case "Children's Theatre":
+          return 'drop'   // kids/family — out of scope
+        // Performance Art, Magic & Illusion, Circus & Specialty Acts,
+        // Spectacular, Variety, Miscellaneous → let the title decide.
+        default:
+          return null
+      }
+    default:  // Miscellaneous, Undefined, or no classification
+      return null
+  }
 }
 
 type TmResponse = {
@@ -111,6 +157,11 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
       seen.add(item.id)
       if (isKidFamilyEvent(item.name)) continue   // kids/family out of scope
 
+      // Prefer Ticketmaster's own genre; 'drop' excludes (e.g. Children's
+      // Theatre), null falls back to the keyword classifier below.
+      const tmCat = tmCategory(item)
+      if (tmCat === 'drop') continue
+
       const venue = item._embedded?.venues?.[0]
       const date = item.dates.start.dateTime ?? `${item.dates.start.localDate}T00:00:00Z`
 
@@ -144,7 +195,7 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
         street_address: null,
         admission_type: 'ticket_paid',
         visibility: 'public',
-        category: classifyEvent({ title: item.name, venueName, source: 'ticketmaster' }),
+        category: tmCat ?? classifyEvent({ title: item.name, venueName, source: 'ticketmaster' }),
       })
     }
 

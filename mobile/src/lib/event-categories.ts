@@ -47,8 +47,12 @@ const RULES: readonly { category: EventCategory; keywords: readonly string[] }[]
   { category: 'volunteer', keywords: ['volunteer', 'volunteering', 'volunteers', 'cleanup', 'clean-up', 'stewardship', 'food bank', 'food drive', 'mutual aid', 'blood drive', 'give back', "it's my park", 'its my park'] },
   { category: 'nightlife', keywords: ['nightlife', 'nightclub', 'night club', 'dj set', 'dj night', 'party', 'rave', 'warehouse', 'late night', 'bar takeover', 'karaoke', 'cocktail', 'techno', 'electronic', 'edm', 'disco', 'house music', 'tech house', 'deep house', 'boiler room', 'b2b', 'dance party', 'club night', 'nowadays', 'good room', 'public records', 'house of yes', 'knockdown center', 'avant gardner', 'brooklyn mirage', 'bossa nova civic club'] },
   { category: 'comedy',    keywords: ['comedy', 'stand-up', 'stand up', 'improv', 'sketch', 'open mic'] },
-  { category: 'theater',   keywords: ['theater', 'theatre', 'theaters', 'theatres', 'play', 'musical', 'ballet', 'opera', 'dance performance', 'broadway', 'off-broadway', 'off broadway', 'lincoln center', 'new york city center', 'new world stages'] },
-  { category: 'film',      keywords: ['film', 'screening', 'cinema', 'movie', 'documentary'] },
+  // Bare "theater/theatre" is intentionally NOT a keyword: too many NYC music/
+  // film/comedy venues carry it (Beacon, Birdland, Paris, Kings). Match real
+  // theater venues by name instead; the specific music/film rooms live in those
+  // categories below.
+  { category: 'theater',   keywords: ['play', 'musical', 'ballet', 'opera', 'dance performance', 'broadway', 'off-broadway', 'off broadway', 'new york city center', 'new world stages', 'longacre', 'nederlander', 'neil simon', 'minskoff', 'schoenfeld', 'richard rodgers', 'shubert theatre', 'winter garden theatre', 'gershwin theatre', 'lyceum theatre', 'booth theatre', 'imperial theatre', 'majestic theatre', 'st. james theatre', 'hudson theatre', 'circle in the square', 'vivian beaumont', 'lunt-fontanne', 'walter kerr', 'august wilson theatre', 'ethel barrymore', 'belasco theatre', 'palace theatre', 'stephen sondheim theatre'] },
+  { category: 'film',      keywords: ['film', 'screening', 'cinema', 'movie', 'documentary', 'paris theater', 'film at lincoln center', 'ifc center', 'film forum', 'angelika', 'metrograph', 'quad cinema', 'nitehawk', 'anthology film archives', 'village east'] },
   { category: 'art',       keywords: ['art', 'gallery', 'exhibit', 'exhibition', 'museum', 'painting', 'sculpture', 'open studios', 'frick', 'icp'] },
   // Sits above sports so board / trivia game nights don't get classified as sports.
   { category: 'community', keywords: ['board game', 'board games', 'game night', 'game nights'] },
@@ -56,7 +60,7 @@ const RULES: readonly { category: EventCategory; keywords: readonly string[] }[]
   { category: 'talk',      keywords: ['talk', 'lecture', 'panel', 'reading', 'book launch', 'book club', 'author', 'symposium', 'workshop'] },
   { category: 'market',    keywords: ['market', 'greenmarket', 'farmers market', "farmer's market", 'farm market', 'fair', 'flea', 'bazaar', 'makers', 'zine', 'vintage', 'craft', 'smorgasburg'] },
   { category: 'outdoors',  keywords: ['outdoor', 'park', 'garden', 'waterfront', 'hike', 'hiking', 'hiker', 'hikers', 'walk', 'walking', 'nature', 'trail', 'beach', 'plaza'] },
-  { category: 'music',     keywords: ['music', 'concert', 'jazz', 'band', 'live', 'symphony', 'chamber', 'recital', 'festival', 'session', 'set', 'music hall', 'jazz club', 'mercury lounge', 'bowery ballroom', 'bowery electric', 'bowery palace', 'sony hall', 'terminal 5', 'brooklyn steel', 'rockwood music hall', 'le poisson rouge', "baby's all right", 'iridium', 'rough trade'] },
+  { category: 'music',     keywords: ['music', 'concert', 'jazz', 'band', 'live', 'symphony', 'chamber', 'recital', 'festival', 'session', 'set', 'music hall', 'jazz club', 'mercury lounge', 'bowery ballroom', 'bowery electric', 'bowery palace', 'sony hall', 'terminal 5', 'brooklyn steel', 'rockwood music hall', 'le poisson rouge', "baby's all right", 'iridium', 'rough trade', 'kings theatre', 'beacon theatre', 'apollo theater', 'united palace', 'brooklyn paramount', 'birdland'] },
 ];
 
 // Word-boundary matching so short keywords like "run" don't match inside
