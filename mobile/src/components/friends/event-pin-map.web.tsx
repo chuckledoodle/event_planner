@@ -252,7 +252,12 @@ export default function EventPinMap({
   );
 
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+    // `isolation: isolate` traps Leaflet's internal pane/control z-indexes
+    // (tiles 200, controls 1000, …) inside this stacking context, so the
+    // absolutely-positioned overlay controls rendered as siblings of this
+    // map (toggles, slider, category strip, FAB) always paint above it.
+    // Without this they get covered once a zoom animation settles.
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative', zIndex: 0, isolation: 'isolate' }}>
       <MapContainer
         center={NYC_CENTER}
         zoom={NYC_ZOOM}
