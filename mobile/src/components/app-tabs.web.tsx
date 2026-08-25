@@ -1,10 +1,18 @@
 // Web tab bar (Expo Web target). The native app-tabs.tsx uses NativeTabs
-// (expo-router/unstable-native-tabs), which is iOS/Android-only — so web needs
-// its own shell. Mirrors the native tab set (Atlas / Discover / My Plans /
-// Profile) using expo-router/ui's headless Tabs, styled as a dark bottom bar.
+// (expo-router/unstable-native-tabs), iOS/Android only — so web gets its own
+// shell. On web the tabs live at the TOP (standard web paradigm) as a
+// horizontal nav; the screen fills below via a flex column so the map/content
+// gets a definite height (Leaflet needs one to size correctly).
+//
+// TabList + TabSlot must be DIRECT children of <Tabs> (the navigator discovers
+// screens from them) — so the top bar is built with TabList `asChild` + a
+// custom container, not by wrapping TabList/TabSlot in a View.
 
 import { type Href } from 'expo-router';
-import { Tabs, TabList, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
+import {
+  Tabs, TabList, TabSlot, TabTrigger,
+  type TabListProps, type TabTriggerSlotProps,
+} from 'expo-router/ui';
 import { Calendar, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -35,16 +43,29 @@ export default function AppTabs() {
   };
 
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
-      <TabList style={styles.bar}>
-        {TAB_DEFS.map((t) => (
-          <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
-            <TabButton def={t} badge={badgeFor(t.name)} />
-          </TabTrigger>
-        ))}
+    <Tabs style={styles.root}>
+      <TabList asChild>
+        <TopBar>
+          {TAB_DEFS.map((t) => (
+            <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
+              <TabButton def={t} badge={badgeFor(t.name)} />
+            </TabTrigger>
+          ))}
+        </TopBar>
       </TabList>
+      <TabSlot style={styles.slot} />
     </Tabs>
+  );
+}
+
+// Custom top-nav container. Receives the TabTriggers as `children` (via
+// TabList asChild) and lays them out in a horizontal bar with a brand mark.
+function TopBar({ children, ...props }: TabListProps) {
+  return (
+    <View {...props} style={styles.bar}>
+      <Text style={styles.brand}>ATLAS</Text>
+      <View style={styles.tabRow}>{children}</View>
+    </View>
   );
 }
 
@@ -57,9 +78,9 @@ function TabButton({
   const color = isFocused ? ACTIVE : INACTIVE;
   const Icon = def.icon;
   return (
-    <Pressable {...props} style={styles.tab}>
+    <Pressable {...props} style={[styles.tab, isFocused && styles.tabActive]}>
       <View>
-        <Icon size={22} color={color} strokeWidth={isFocused ? 2.4 : 2} />
+        <Icon size={18} color={color} strokeWidth={isFocused ? 2.4 : 2} />
         {badge ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge}</Text>
@@ -72,28 +93,53 @@ function TabButton({
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    minHeight: 0,
+  },
   bar: {
     flexDirection: 'row',
+    alignItems: 'center',
+    height: 54,
+    paddingHorizontal: 16,
+    gap: 20,
     backgroundColor: BG,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: BORDER,
-    paddingBottom: 6,
-    paddingTop: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: BORDER,
+  },
+  brand: {
+    color: ACTIVE,
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 3,
+  },
+  tabRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  slot: {
+    flex: 1,
+    minHeight: 0,
   },
   tab: {
-    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 2,
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  tabActive: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   label: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
   },
   badge: {
     position: 'absolute',
-    top: -5,
+    top: -6,
     right: -10,
     minWidth: 16,
     height: 16,

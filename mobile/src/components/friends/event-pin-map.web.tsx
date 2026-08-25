@@ -185,6 +185,25 @@ function MapEventBridge({
   return null;
 }
 
+// Leaflet computes its size once at init; inside a flex layout the container
+// can still be settling then, leaving the map mis-sized until the user pans
+// (a classic Leaflet bug). Force a recompute after mount and on window resize.
+function InvalidateOnResize() {
+  const map = useMap();
+  useEffect(() => {
+    const fix = () => map.invalidateSize();
+    const t0 = setTimeout(fix, 0);
+    const t1 = setTimeout(fix, 250);
+    window.addEventListener('resize', fix);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(t1);
+      window.removeEventListener('resize', fix);
+    };
+  }, [map]);
+  return null;
+}
+
 // Flies the map when focusRegion changes (Explore search zoom-to-fit).
 function FocusController({ focusRegion }: { focusRegion?: Region | null }) {
   const map = useMap();
@@ -244,6 +263,7 @@ export default function EventPinMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
+        <InvalidateOnResize />
         <MapEventBridge onLongPress={onLongPress} onRegionChangeComplete={onRegionChangeComplete} />
         <FocusController focusRegion={focusRegion} />
 
