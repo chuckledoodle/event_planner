@@ -4,13 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import WebNavBar from '@/components/web-nav-bar';
-
-// TODO: swap in the real App Store URL once the app is published (the numeric
-// App ID is assigned by App Store Connect). Until then the QR/link target is a
-// placeholder and won't resolve to a live listing.
-const APP_STORE_URL = 'https://apps.apple.com/app/our-atlas/id0000000000';
-
-const IS_PLACEHOLDER = APP_STORE_URL.includes('id0000000000');
+import { APP_STORE_IS_PLACEHOLDER as IS_PLACEHOLDER, APP_STORE_URL } from '@/lib/app-store';
 
 export default function GetAppScreen() {
   const [qr, setQr] = useState<string | null>(null);

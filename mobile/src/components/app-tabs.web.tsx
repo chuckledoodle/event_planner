@@ -6,11 +6,13 @@
 import { Slot } from 'expo-router';
 import { View } from 'react-native';
 
+import InstallBanner from './install-banner';
 import WebNavBar from './web-nav-bar';
 
 export default function AppTabs() {
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
+      <InstallBanner />
       <WebNavBar />
       <View style={{ flex: 1, minHeight: 0 }}>
         <Slot />
