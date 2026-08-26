@@ -1,3 +1,21 @@
 {
-  "framework": "nextjs"
+  "installCommand": "cd mobile && npm install",
+  "buildCommand": "cd mobile && EXPO_PUBLIC_SUPABASE_URL=\"$NEXT_PUBLIC_SUPABASE_URL\" EXPO_PUBLIC_SUPABASE_ANON_KEY=\"$NEXT_PUBLIC_SUPABASE_ANON_KEY\" npx expo export --platform web --output-dir dist",
+  "outputDirectory": "mobile/dist",
+  "framework": null,
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/.well-known/apple-app-site-association", "destination": "/apple-app-site-association" },
+    { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" }
+  ],
+  "headers": [
+    {
+      "source": "/apple-app-site-association",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
+    },
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
+    }
+  ]
 }

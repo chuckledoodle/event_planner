@@ -26,6 +26,11 @@ SplashScreen.preventAutoHideAsync();
 // backgrounding + resuming should not replay it.
 let didPlaySplash = false;
 
+// Top-level route segments reachable without authentication. 'auth' covers the
+// web OAuth landing route (/auth/callback), which must not be bounced to /login
+// while the PKCE code exchange is in flight.
+const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth'];
+
 // Hardened init: if Sentry or PostHog throw at startup, the app should still
 // launch. Standalone (preview / production) builds are much stricter than the
 // dev client — an unhandled exception during a native-module init call kills
@@ -95,11 +100,14 @@ function AuthGate() {
 
     const inAuthGroup = segments[0] === '(auth)';
     const onOnboarding = segments[1] === 'onboarding';
+    // Public routes reachable without a session (App Store reviewer visits the
+    // legal URLs without an account).
+    const isPublic = inAuthGroup || PUBLIC_SEGMENTS.includes(segments[0] ?? '');
     const email = session?.user.email ?? '';
     const complete = profile ? isProfileComplete(profile.name, email) : false;
 
     if (!session) {
-      if (!inAuthGroup) router.replace('/(auth)/login');
+      if (!isPublic) router.replace('/(auth)/login');
       return;
     }
 
@@ -107,7 +115,7 @@ function AuthGate() {
     // deciding whether to route to onboarding.
     if (!profile) return;
 
-    if (!complete && !onOnboarding) {
+    if (!complete && !onOnboarding && !isPublic) {
       router.replace('/(auth)/onboarding');
     } else if (complete && inAuthGroup) {
       // Always default to Atlas after login regardless of friend count. The

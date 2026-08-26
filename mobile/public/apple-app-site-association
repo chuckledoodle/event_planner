@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9XERV27879.com.chuckgerard.atlas"],
+        "components": [
+          { "/": "/auth/callback*", "comment": "OAuth PKCE callback" },
+          { "/": "/events/*", "comment": "Event detail deep links" },
+          { "/": "/friends/*", "comment": "Friend profile deep links" },
+          { "/": "/invite/*", "comment": "Invite redemption deep links" }
+        ]
+      }
+    ]
+  }
+}

@@ -68,8 +68,23 @@ export default function LoginScreen() {
     setError(null);
     setInfo(null);
     setLoading(true);
-    // atlas://auth/callback — Supabase redirects the browser here after Google
-    // finishes; openAuthSessionAsync catches the redirect and returns the URL.
+    if (Platform.OS === 'web') {
+      // Web: full-page redirect. Supabase sends the browser to Google, which
+      // returns to /auth/callback?code=… — the PKCE code is auto-exchanged by
+      // detectSessionInUrl on load (see lib/supabase). The page navigates away,
+      // so nothing after this runs on success.
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+      }
+      return;
+    }
+    // Native: atlas://auth/callback — Supabase redirects the browser here after
+    // Google finishes; openAuthSessionAsync catches the redirect, returns the URL.
     const redirectTo = Linking.createURL('auth/callback');
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

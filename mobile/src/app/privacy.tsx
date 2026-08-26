@@ -1,0 +1,60 @@
+// Public privacy policy. Submitted as the Privacy Policy URL in App Store
+// Connect + linked from Settings. Public route (see AuthGate exemption) so
+// reviewers can reach it without an account. Ported from the Next.js app.
+
+import { Bullet, H2, LegalScreen, MailLink, P } from '@/components/legal/legal-screen';
+
+const SUPPORT_EMAIL = 'cngerard1@gmail.com';
+
+export default function PrivacyScreen() {
+  return (
+    <LegalScreen title="Privacy Policy" lastUpdated="August 5, 2026">
+      <P>
+        Our Atlas is an event-planning app for New York City. This policy explains what
+        personal data we collect, why we collect it, and who we share it with.
+      </P>
+
+      <H2>What we collect</H2>
+      <Bullet label="Account:">email address, display name, optional bio, optional profile photo.</Bullet>
+      <Bullet label="Events you create or RSVP to:">title, date, venue, description, coordinates.</Bullet>
+      <Bullet label="Friend graph:">who you&apos;ve added, whose invites you accepted.</Bullet>
+      <Bullet label="Diagnostics:">crash reports (Sentry) and product analytics (PostHog) for app quality.</Bullet>
+
+      <H2>What we do not collect</H2>
+      <Bullet>Device location. Our Atlas never asks for or records your GPS position.</Bullet>
+      <Bullet>Contacts. We don&apos;t read your address book.</Bullet>
+      <Bullet>Advertising identifiers. We don&apos;t track you across other apps or websites.</Bullet>
+
+      <H2>Who processes your data</H2>
+      <Bullet label="Supabase">— auth, database, storage (US region).</Bullet>
+      <Bullet label="Mapbox">— geocoding lookups when you create an event.</Bullet>
+      <Bullet label="Vercel AI Gateway (Google Gemini)">— natural-language event descriptions you paste are sent for parsing.</Bullet>
+      <Bullet label="Apple / Google">— sign-in providers, if you use them.</Bullet>
+      <Bullet label="Sentry, PostHog">— error monitoring and product analytics.</Bullet>
+      <Bullet label="Vercel">— web hosting.</Bullet>
+
+      <H2>Your rights</H2>
+      <P>
+        You can delete your account at any time from the app&apos;s Profile → Settings tab.
+        Deletion removes your account, your RSVPs, your friend graph, and any events you
+        created. This is immediate and permanent.
+      </P>
+      <P>
+        For any other request — data export, correction, or questions — email{' '}
+        <MailLink email={SUPPORT_EMAIL} />.
+      </P>
+
+      <H2>Children</H2>
+      <P>
+        Our Atlas is not directed at children under 13 and we do not knowingly collect data
+        from them.
+      </P>
+
+      <H2>Changes</H2>
+      <P>
+        We&apos;ll update the “Last updated” date above when this policy changes. Material
+        changes will be surfaced in the app.
+      </P>
+    </LegalScreen>
+  );
+}
