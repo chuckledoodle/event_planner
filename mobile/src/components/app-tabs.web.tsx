@@ -1,19 +1,21 @@
 // Web tab bar (Expo Web target). The native app-tabs.tsx uses NativeTabs
 // (expo-router/unstable-native-tabs), iOS/Android only — so web gets its own
-// shell. On web the tabs live at the TOP (standard web paradigm) as a
-// horizontal nav; the screen fills below via a flex column so the map/content
-// gets a definite height (Leaflet needs one to size correctly).
+// shell. Tabs live at the TOP (standard web paradigm); the screen fills below
+// via a flex column so the map/content gets a definite height.
 //
-// TabList + TabSlot must be DIRECT children of <Tabs> (the navigator discovers
-// screens from them) — so the top bar is built with TabList `asChild` + a
-// custom container, not by wrapping TabList/TabSlot in a View.
+// Far right holds two web-only affordances: a prominent "Get the iOS App!"
+// button (we steer web users to the native app) and a Legal dropdown linking
+// the public policy pages. TabList + TabSlot must be DIRECT children of <Tabs>
+// (the navigator discovers screens from them), so the bar is built with
+// TabList `asChild` + a custom container.
 
-import { type Href } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import {
   Tabs, TabList, TabSlot, TabTrigger,
   type TabListProps, type TabTriggerSlotProps,
 } from 'expo-router/ui';
-import { Calendar, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
+import { Apple, Calendar, ChevronDown, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
@@ -23,6 +25,7 @@ const BG = '#080D16';
 const BORDER = 'rgba(255,255,255,0.08)';
 const ACTIVE = '#F2F2F5';
 const INACTIVE = '#8E8E98';
+const BRAND = '#3B7DD8';
 const BADGE = '#3B7DD8';
 
 type TabDef = { name: string; href: Href; label: string; icon: LucideIcon };
@@ -32,6 +35,12 @@ const TAB_DEFS: TabDef[] = [
   { name: 'discover', href: '/discover', label: 'Discover', icon: Sparkles },
   { name: 'my-plans', href: '/my-plans', label: 'My Plans', icon: Calendar },
   { name: 'profile', href: '/profile', label: 'Profile', icon: User },
+];
+
+const LEGAL_LINKS = [
+  { label: 'Privacy Policy', path: '/privacy' },
+  { label: 'Terms of Service', path: '/terms' },
+  { label: 'Support', path: '/support' },
 ];
 
 export default function AppTabs() {
@@ -58,13 +67,55 @@ export default function AppTabs() {
   );
 }
 
-// Custom top-nav container. Receives the TabTriggers as `children` (via
-// TabList asChild) and lays them out in a horizontal bar with a brand mark.
+// Custom top-nav container. Receives the TabTriggers as `children` (TabList
+// asChild); adds the brand, a spacer, the Get-the-app CTA and Legal dropdown.
 function TopBar({ children, ...props }: TabListProps) {
   return (
     <View {...props} style={styles.bar}>
       <Text style={styles.brand}>ATLAS</Text>
       <View style={styles.tabRow}>{children}</View>
+      <View style={{ flex: 1 }} />
+      <GetAppButton />
+      <LegalDropdown />
+    </View>
+  );
+}
+
+function GetAppButton() {
+  const router = useRouter();
+  return (
+    <Pressable onPress={() => router.push('/get-app')} style={styles.iosBtn}>
+      <Apple size={16} color="#fff" strokeWidth={0} fill="#fff" />
+      <Text style={styles.iosBtnText}>Get the iOS App!</Text>
+    </Pressable>
+  );
+}
+
+function LegalDropdown() {
+  const [open, setOpen] = useState(false);
+  const go = (path: string) => {
+    if (typeof window !== 'undefined') window.open(path, '_blank', 'noopener,noreferrer');
+    setOpen(false);
+  };
+  return (
+    <View style={{ position: 'relative' }}>
+      <Pressable onPress={() => setOpen((o) => !o)} style={styles.legalBtn}>
+        <Text style={styles.legalBtnText}>Legal</Text>
+        <ChevronDown size={15} color={INACTIVE} />
+      </Pressable>
+      {open ? (
+        <>
+          {/* Full-viewport catcher closes the menu on any outside click. */}
+          <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+          <View style={styles.menu}>
+            {LEGAL_LINKS.map((item) => (
+              <Pressable key={item.path} onPress={() => go(item.path)} style={styles.menuItem}>
+                <Text style={styles.menuItemText}>{item.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -93,10 +144,7 @@ function TabButton({
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    minHeight: 0,
-  },
+  root: { flex: 1, minHeight: 0 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -106,22 +154,11 @@ const styles = StyleSheet.create({
     backgroundColor: BG,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: BORDER,
+    zIndex: 30, // keep the bar (and the Legal menu) above the screen below
   },
-  brand: {
-    color: ACTIVE,
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 3,
-  },
-  tabRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  slot: {
-    flex: 1,
-    minHeight: 0,
-  },
+  brand: { color: ACTIVE, fontSize: 15, fontWeight: '800', letterSpacing: 3 },
+  tabRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  slot: { flex: 1, minHeight: 0 },
   tab: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -130,13 +167,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
-  tabActive: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  tabActive: { backgroundColor: 'rgba(255,255,255,0.06)' },
+  label: { fontSize: 14, fontWeight: '600' },
   badge: {
     position: 'absolute',
     top: -6,
@@ -149,9 +181,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: {
-    color: '#fff',
-    fontSize: 9,
-    fontWeight: '700',
+  badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+
+  // Prominent "Get the iOS App!" CTA — the only filled element in the bar, with
+  // a glow so it stands out from the ghost tabs.
+  iosBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: BRAND,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+    boxShadow: '0 0 0 3px rgba(59,125,216,0.25), 0 2px 10px rgba(59,125,216,0.45)',
   },
+  iosBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+
+  legalBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8 },
+  legalBtnText: { color: INACTIVE, fontSize: 14, fontWeight: '600' },
+  menu: {
+    position: 'absolute',
+    top: 42,
+    right: 0,
+    minWidth: 180,
+    backgroundColor: '#0F1523',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
+    paddingVertical: 6,
+    zIndex: 50,
+    boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+  },
+  menuItem: { paddingHorizontal: 14, paddingVertical: 10 },
+  menuItemText: { color: '#E5E7EB', fontSize: 13, fontWeight: '500' },
 });
