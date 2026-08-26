@@ -3,18 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:functions": "deno check 'supabase/functions/**/*.ts'",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "seed": "tsx tests/e2e/seed.ts",
-    "teardown": "tsx tests/e2e/teardown.ts",
     "backfill:categories": "tsx scripts/backfill-event-categories.ts",
     "mobile": "npm --prefix mobile start",
     "mobile:web": "npm --prefix mobile run web",
@@ -22,28 +14,14 @@
     "mobile:android": "npm --prefix mobile run android"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.0",
-    "@types/leaflet": "^1.9.21",
-    "ai": "^7.0.47",
-    "leaflet": "^1.9.4",
     "lucide-react": "^1.27.0",
-    "next": "16.2.6",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "react-leaflet": "^5.0.0",
-    "zod": "^4.4.3"
+    "react": "19.2.4"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
-    "@types/react-dom": "^19",
     "dotenv": "^17.4.2",
-    "eslint": "^9",
-    "eslint-config-next": "16.2.6",
-    "playwright": "^1.60.0",
-    "tailwindcss": "^4",
     "tsx": "^4.22.3",
     "typescript": "^5",
     "vitest": "^4.1.7"

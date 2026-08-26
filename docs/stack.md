@@ -1,9 +1,11 @@
 # Stack & Workflow
 
 ## Framework
-- Next.js 16 (App Router) + React 19
+- **Universal Expo app in `mobile/`** (Expo Router + React Native + NativeWind) is the product on **all three targets** — iOS + Android (EAS Build) and **Web** (`expo export --platform web`).
+- **The web app is the Expo Web build**, served at `event-planner-plum-chi.vercel.app` (Next.js was removed in the Phase 4 cutover, 2026-08-26; see `docs/mobile-migration-progress.md`).
+- Web-specific splits live in `.web.tsx` files (e.g. `event-pin-map.web.tsx` = react-leaflet, `web-nav-bar.web.tsx` = top nav). Native uses `react-native-maps` / `NativeTabs`.
+- Repo root now holds only: `mobile/`, `supabase/`, shared `lib/{event-categories,calendar-utils,venues}.ts` + `types/` used by `scripts/` and Vitest unit tests, and `vercel.json` (the Expo Web build config).
 - TypeScript strict, `resolveJsonModule: true`
-- Tailwind CSS 4
 
 ## Backend
 - Supabase (Postgres + Auth + Storage)
@@ -27,9 +29,9 @@
 - `point-in-polygon` for offline neighborhood lookup
 
 ## Testing
-- Vitest: `npm run test` / `npm run test:watch`
-- Playwright e2e: `npm run test:e2e` / `npm run test:e2e:ui`
-- Seed dev DB: `npm run seed` / `npm run teardown`
+- Vitest (root, pure `lib/` logic): `npm run test` / `npm run test:watch`
+- Mobile: `cd mobile && npx tsc --noEmit` (+ `expo lint`)
+- (Playwright e2e was removed with the Next.js app in the Phase 4 cutover.)
 
 ## Deployment (Vercel)
 - Main branch → auto-deploy to Production
@@ -51,9 +53,11 @@ Gotcha: `vercel env pull` returns `[SENSITIVE]` for any var marked encrypted in 
 
 ## Common commands
 ```
-npm run dev                       # Next.js dev server on :3000
-npm run build                     # Prod build
-npm run lint                      # eslint
+npm run mobile                    # Expo dev server (mobile/) — iOS/Android/Web
+npm run mobile:web                # Expo web dev server
+cd mobile && npx expo export --platform web   # Build the web app (same as Vercel does)
+npm run test                      # Vitest unit tests (root lib/)
+npm run backfill:categories       # tsx script (still uses root lib/)
 supabase db push                  # Apply migrations to currently-linked project
 supabase link --project-ref <ref> # Switch dev <-> prod
 vercel env ls                     # Inspect Vercel env vars

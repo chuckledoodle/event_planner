@@ -166,10 +166,16 @@ Phase 3 (screens rebuild) blocked until Phase 2 is fully done.
 - **RSVP button is plain RN `Pressable`, not gorhom `TouchableOpacity`** — Pressable inside `BottomSheetScrollView` fires `onPress` correctly here despite documentation suggesting otherwise. If a tap "doesn't work," add `console.log` at both the caller and the context callee before theorizing.
 - Root layout wraps everything in `GestureHandlerRootView` (required by gorhom) + `SheetsProvider`. The sheets are portals — present over any screen.
 
-## Phase 4 — Cutover ⏳
-Not started. Skipping ahead to Phase 5 first (ship mobile) so the App Store / TestFlight flow can begin battle-testing while the web app keeps working. Web cutover can happen after TestFlight is live and validated.
+## Phase 4 — Cutover ✅ (2026-08-26)
+Done ahead of TestFlight. `event-planner-plum-chi.vercel.app` now serves the **Expo Web** build (same codebase as iOS/Android), not the Next.js app.
 
-**Extra cleanup queued for Phase 4** (identified 2026-08-07): dupe sync pipelines. Vercel cron routes + `lib/nyc-events.ts` are now dead weight — Supabase pg_cron is authoritative. Files to remove: `vercel.json` `crons` array, `app/api/cron/sync-nyc-gov-events/route.ts`, `app/api/cron/sync-ticketmaster-events/route.ts`, `lib/nyc-events.ts`. Decision needed on `scripts/sync-events.ts` (keep for local backfills, or delete).
+- ✅ **4a — Expo Web renders + desktop-usable**: react-leaflet map (replaces native-only react-native-maps that crashed the web bundle), web slider, top-nav tab bar (`WebNavBar`), map overlay controls (isolated stacking context), legal + `/get-app` routes. Web tabs at top; nav also renders on legal + get-app pages.
+- ✅ **Build switch (no domain move)**: repurposed the existing `event-planner` Vercel project via committed `vercel.json` — `buildCommand` runs `cd mobile && expo export --platform web`, remapping `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY` → `EXPO_PUBLIC_*` at build time (no secret handling). `cleanUrls` + Universal/App Links rewrites; AASA + assetlinks now static in `mobile/public/` (served byte-identical at `/.well-known/*`, `application/json`).
+- ✅ **Web Google OAuth**: full-page redirect + `/auth/callback` route (native flow unchanged); prod Supabase already allow-listed the callback.
+- ✅ **Next.js deleted**: removed `app/`, `components/`, `public/`, `proxy.ts`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `tests/e2e/`, `lib/supabase/`, and the app-only `lib/*` files. Kept `lib/{event-categories,calendar-utils,venues}.ts`, `scripts/`, unit tests, `types/`. Root `package.json` pruned to Supabase/scripts/vitest deps only; `tsconfig` de-nextified. `npm test` (41) + typecheck green.
+- Dupe sync pipelines (Vercel crons) were already gone before cutover; pg_cron authoritative.
+
+Rollback: Vercel Instant Rollback to the last Next.js production deployment remains available; after the delete commit, rollback = revert it.
 
 ## Phase 5 — Ship mobile 🟡
 **Started 2026-08-05**
