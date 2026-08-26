@@ -8,10 +8,9 @@
 - TypeScript strict, `resolveJsonModule: true`
 
 ## Backend
-- Supabase (Postgres + Auth + Storage)
-  - Server: `@supabase/ssr`
-  - Client: `@supabase/supabase-js`
-  - Admin (bypasses RLS): `lib/supabase/admin.ts`, uses service role key
+- Supabase (Postgres + Auth + Storage + Edge Functions + pg_cron)
+  - Client (`@supabase/supabase-js`): `mobile/src/lib/supabase.ts` (SecureStore on native, localStorage on web; PKCE + `detectSessionInUrl` for web OAuth)
+  - Admin (bypasses RLS): service-role key, used only inside Edge Functions
 - Two projects:
   - dev: `ikakeopprtfcvoyyxxkn`
   - prod: `pctwlpxzqyyxwqearegz` (aka `atlas_prod`)
@@ -24,9 +23,9 @@
 - Google OAuth (sign-in; separate OAuth client per env)
 - NYC NTA polygon data is bundled offline at `lib/data/nyc-neighborhoods.json` (no runtime call)
 
-## UI libs
-- Leaflet + react-leaflet (`components/friends/neighborhood-map.tsx`)
-- `point-in-polygon` for offline neighborhood lookup
+## Maps / UI
+- Native: `react-native-maps`; Web: `leaflet` + `react-leaflet` (platform-split `event-pin-map.web.tsx` etc.)
+- NativeWind (Tailwind syntax) for styling across all targets
 
 ## Testing
 - Vitest (root, pure `lib/` logic): `npm run test` / `npm run test:watch`
@@ -34,13 +33,10 @@
 - (Playwright e2e was removed with the Next.js app in the Phase 4 cutover.)
 
 ## Deployment (Vercel)
-- Main branch → auto-deploy to Production
-- Any other branch/PR → Preview deploy
-- Prod URL: `event-planner-plum-chi.vercel.app`
-- Crons defined in `vercel.json`, run 8am UTC daily:
-  - `/api/cron/sync-nyc-gov-events`
-  - `/api/cron/sync-ticketmaster-events`
-  - Both auth-check `Authorization: Bearer $CRON_SECRET`
+- Main branch → auto-deploy to Production; other branches/PRs → Preview.
+- Prod URL: `event-planner-plum-chi.vercel.app` (project `event-planner`).
+- `vercel.json` builds the **Expo Web** export: `installCommand` + `buildCommand` `cd mobile && expo export --platform web`, `outputDirectory: mobile/dist`, `cleanUrls`, and `/.well-known/*` rewrites for Universal/App Links.
+- **Build-time env remap (important):** the build sets `EXPO_PUBLIC_SUPABASE_URL/ANON_KEY` from the project's existing `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY`. **Do not delete those `NEXT_PUBLIC_*` Vercel vars** — the web build reads them. (Other legacy Vercel vars — `CRON_SECRET`, `TICKETMASTER_API_KEY`, etc. — are now unused by the web build; cron/sync runs on Supabase pg_cron + Edge Functions.)
 
 ## Env var scoping
 | Var | Local `.env.local` | Vercel Preview | Vercel Production |
@@ -73,16 +69,12 @@ vercel logs <deployment-url>      # Live logs
 6. Commit migration file
 
 ## Deploy workflow
-- Commit + `git push origin main` triggers Vercel prod build (~1–2 min)
-- Env var changes require redeploy: `vercel redeploy <prod-url>` or push any commit
-- Manual cron trigger (test mode):
-  ```
-  curl -H "Authorization: Bearer $CRON_SECRET" \
-    "https://event-planner-plum-chi.vercel.app/api/cron/sync-ticketmaster-events?test=true"
-  ```
+- **Web**: commit + `git push origin main` → Vercel builds the Expo Web export (~4–7 min; slower than the old Next.js build because it installs `mobile/` deps + runs `expo export`). Rollback = Vercel Instant Rollback.
+- **Mobile**: JS-only changes ship via `eas update`; native changes need `eas build`.
+- Event syncs run on Supabase **pg_cron** → Edge Functions (`supabase/functions/sync-*`); trigger/test locally with `supabase functions serve` or invoke via the Supabase dashboard (no more Vercel cron endpoints).
 
 ## Known conventions
 - Types over interfaces
 - Smaller components over larger
-- Avatar uploads use admin client via server action
+- Avatar uploads use the regular client + RLS-scoped storage path (`${auth.uid()}/*`); bucket enforces size + MIME (changed from admin-client/server-action on 2026-08-03)
 - Docs kept terse — see `CLAUDE.md`

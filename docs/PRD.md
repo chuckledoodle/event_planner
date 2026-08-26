@@ -25,9 +25,9 @@ People 20s–30s in NYC who want to know what their friends and extended network
 
 ## Tech stack
 
-- **Frontend/backend:** Next.js 16 App Router (web only, MVP)
-- **Database, auth, storage:** Supabase (Postgres + RLS + Storage)
-- **Deployment:** Vercel
+- **App:** universal Expo (Expo Router + React Native + NativeWind) → iOS + Android + Web (Next.js web retired in the 2026-08-26 cutover)
+- **Database, auth, storage, backend:** Supabase (Postgres + RLS + Storage + Edge Functions + pg_cron)
+- **Deployment:** Vercel (Expo Web build) + EAS (mobile)
 - **Event sources:** NYC.gov Events API, Ticketmaster API, user-created events
 - **Auth:** Google OAuth (primary), email/password fallback
 - **Geocoding:** Nominatim (OpenStreetMap) — 1 req/sec, used at sync time only

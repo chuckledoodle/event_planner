@@ -10,10 +10,10 @@ Mental models for how the pieces work. `stack.md` has the *what*; this file has 
 
 **`package.json` is the recipe.** It lists which packages the project depends on and pins their versions. `npm install` reads it and produces `node_modules/` (giant, gitignored, regeneratable).
 
-**What `npm run dev` actually does:**
+**What `npm run mobile` actually does** (this repo is now Expo, not Next.js):
 
-1. Reads the `scripts` block in `package.json`. `"dev": "next dev"` means the alias `dev` maps to `next dev`.
-2. Finds the `next` binary in `node_modules/.bin/` (not your global PATH — this is why different projects can use different Next.js versions without conflict).
+1. Reads the `scripts` block in `package.json`. `"mobile": "npm --prefix mobile start"` runs the Expo dev server in `mobile/`.
+2. Expo/Metro resolves the local binaries in `mobile/node_modules/.bin/` (not your global PATH — this is why different projects can pin different tool versions without conflict).
 3. Executes it in the project directory with your env inherited (plus `.env.local`).
 
 Same pattern for `npm run build`, `npm run test`, `npm run seed`, etc. — all just aliases defined in `package.json`.
@@ -35,7 +35,7 @@ Three places env vars live, three different runtime contexts:
 
 | Where set | Read at runtime by |
 |---|---|
-| `.env.local` (gitignored) | Local `npm run dev` |
+| `.env.local` (gitignored) | Local `npm run mobile` / Expo dev |
 | Vercel → Preview scope | Any deploy from a non-main branch/PR |
 | Vercel → Production scope | Any deploy from `main` |
 
@@ -143,5 +143,5 @@ Every non-main branch/PR gets its own unique preview URL. Production uses Produc
 - External:
   - [npm CLI docs](https://docs.npmjs.com/cli/v10/commands)
   - [Supabase local development & CLI](https://supabase.com/docs/guides/local-development)
-  - [Next.js App Router docs](https://nextjs.org/docs)
+  - [Expo docs](https://docs.expo.dev/) · [Expo Router](https://docs.expo.dev/router/introduction/)
   - [Vercel platform docs](https://vercel.com/docs)
