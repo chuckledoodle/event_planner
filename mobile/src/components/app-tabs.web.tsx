@@ -3,11 +3,10 @@
 // shell. Tabs live at the TOP (standard web paradigm); the screen fills below
 // via a flex column so the map/content gets a definite height.
 //
-// Far right holds two web-only affordances: a prominent "Get the iOS App!"
-// button (we steer web users to the native app) and a Legal dropdown linking
-// the public policy pages. TabList + TabSlot must be DIRECT children of <Tabs>
-// (the navigator discovers screens from them), so the bar is built with
-// TabList `asChild` + a custom container.
+// Layout: [Our Atlas wordmark] [tab triggers] [Get-the-app CTA] …spacer…
+// [Legal dropdown]. TabList + TabSlot must be DIRECT children of <Tabs> (the
+// navigator discovers screens from them), so the bar is built with TabList
+// `asChild` + a custom container.
 
 import { type Href, useRouter } from 'expo-router';
 import {
@@ -16,7 +15,7 @@ import {
 } from 'expo-router/ui';
 import { Apple, Calendar, ChevronDown, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
 import { useUnreadShareCount } from '@/lib/shared-events';
@@ -37,7 +36,7 @@ const TAB_DEFS: TabDef[] = [
   { name: 'profile', href: '/profile', label: 'Profile', icon: User },
 ];
 
-const LEGAL_LINKS = [
+const LEGAL_LINKS: { label: string; path: Href }[] = [
   { label: 'Privacy Policy', path: '/privacy' },
   { label: 'Terms of Service', path: '/terms' },
   { label: 'Support', path: '/support' },
@@ -68,15 +67,39 @@ export default function AppTabs() {
 }
 
 // Custom top-nav container. Receives the TabTriggers as `children` (TabList
-// asChild); adds the brand, a spacer, the Get-the-app CTA and Legal dropdown.
+// asChild). The Get-the-app CTA sits immediately after the tabs; the Legal
+// dropdown is pushed to the far right by the spacer.
 function TopBar({ children, ...props }: TabListProps) {
   return (
     <View {...props} style={styles.bar}>
-      <Text style={styles.brand}>ATLAS</Text>
+      <Brand />
       <View style={styles.tabRow}>{children}</View>
-      <View style={{ flex: 1 }} />
       <GetAppButton />
+      <View style={{ flex: 1 }} />
       <LegalDropdown />
+    </View>
+  );
+}
+
+// Playful gradient wordmark + app icon.
+function Brand() {
+  return (
+    <View style={styles.brandRow}>
+      <Image source={require('@/assets/images/icon.png')} style={styles.brandIcon} />
+      <span
+        style={{
+          fontSize: 18,
+          fontWeight: 800,
+          letterSpacing: 0.3,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          backgroundImage: 'linear-gradient(92deg, #5b9bf0 0%, #a855f7 52%, #ec4899 100%)',
+          WebkitBackgroundClip: 'text',
+          backgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          whiteSpace: 'nowrap',
+        }}>
+        Our Atlas
+      </span>
     </View>
   );
 }
@@ -92,10 +115,11 @@ function GetAppButton() {
 }
 
 function LegalDropdown() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const go = (path: string) => {
-    if (typeof window !== 'undefined') window.open(path, '_blank', 'noopener,noreferrer');
+  const go = (path: Href) => {
     setOpen(false);
+    router.push(path);
   };
   return (
     <View style={{ position: 'relative' }}>
@@ -109,7 +133,7 @@ function LegalDropdown() {
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
           <View style={styles.menu}>
             {LEGAL_LINKS.map((item) => (
-              <Pressable key={item.path} onPress={() => go(item.path)} style={styles.menuItem}>
+              <Pressable key={String(item.path)} onPress={() => go(item.path)} style={styles.menuItem}>
                 <Text style={styles.menuItemText}>{item.label}</Text>
               </Pressable>
             ))}
@@ -150,13 +174,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 54,
     paddingHorizontal: 16,
-    gap: 20,
+    gap: 18,
     backgroundColor: BG,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: BORDER,
     zIndex: 30, // keep the bar (and the Legal menu) above the screen below
   },
-  brand: { color: ACTIVE, fontSize: 15, fontWeight: '800', letterSpacing: 3 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  brandIcon: { width: 26, height: 26, borderRadius: 7 },
   tabRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   slot: { flex: 1, minHeight: 0 },
   tab: {
