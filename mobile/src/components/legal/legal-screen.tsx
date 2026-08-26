@@ -4,6 +4,8 @@
 
 import { Linking, ScrollView, Text, View, type TextStyle } from 'react-native';
 
+import WebNavBar from '@/components/web-nav-bar';
+
 const BRAND = '#3B7DD8';
 
 export function LegalScreen({
@@ -15,18 +17,23 @@ export function LegalScreen({
   lastUpdated?: string;
   children: React.ReactNode;
 }) {
+  // WebNavBar renders the app's top nav on web (so users can navigate away
+  // from a legal page) and is a no-op on native.
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: '#0A1522' }}
-      contentContainerStyle={{ paddingVertical: 48, paddingHorizontal: 24 }}>
-      <View className="w-full max-w-2xl self-center">
-        <Text className="text-3xl font-bold text-[#F2F2F5]">{title}</Text>
-        {lastUpdated ? (
-          <Text className="mt-2 text-xs text-[#52525C]">Last updated {lastUpdated}</Text>
-        ) : null}
-        <View className="mt-8">{children}</View>
-      </View>
-    </ScrollView>
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <WebNavBar />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: '#0A1522' }}
+        contentContainerStyle={{ paddingVertical: 48, paddingHorizontal: 24 }}>
+        <View className="w-full max-w-2xl self-center">
+          <Text className="text-3xl font-bold text-[#F2F2F5]">{title}</Text>
+          {lastUpdated ? (
+            <Text className="mt-2 text-xs text-[#52525C]">Last updated {lastUpdated}</Text>
+          ) : null}
+          <View className="mt-8">{children}</View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
