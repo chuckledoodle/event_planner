@@ -29,7 +29,7 @@ let didPlaySplash = false;
 // Top-level route segments reachable without authentication. 'auth' covers the
 // web OAuth landing route (/auth/callback), which must not be bounced to /login
 // while the PKCE code exchange is in flight.
-const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth'];
+const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app'];
 
 // Hardened init: if Sentry or PostHog throw at startup, the app should still
 // launch. Standalone (preview / production) builds are much stricter than the
