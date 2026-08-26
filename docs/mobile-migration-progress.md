@@ -272,17 +272,15 @@ Commits `c043c0b`, `7476b01`, `b9736e5`, `94c7128` on main.
 - ✅ **Dismiss-share "don't ask again"** — first dismiss still confirms, with a third button that persists the choice (AsyncStorage, per user); later dismisses skip the prompt.
 - **Still deferred:** `notify-rsvp` + `notify-friend-request` bodies are still vague (could get the same sender-name treatment). Push tested only via manual `event_shares` inserts as a second account (Alice Test) — not yet through the app's own share UI end-to-end.
 
-### TestFlight status (as of 2026-08-19)
-- ❌ **Not on TestFlight yet.** No `production` build, no `eas submit` has run. All EAS builds to date are `preview` / `internal` distribution (sideloaded to Chuck's device).
-- Latest preview build: `50b68015` (runtime 1.0.1, build number 1, commit `61a8806`), finished 2026-08-19 11:54.
-- App Store Connect record exists (`Our Atlas`, bundle `com.chuckgerard.atlas`, created 2026-08-06). Listing/screenshot/guide docs ready. Legal pages live.
+### App Store status (as of 2026-08-26)
+- ✅ **On TestFlight.** A `production` build was built + `eas submit`ed. Chuck has NOT added external TestFlight testers — deliberately skipping the TestFlight-tester step and going **straight to public App Store release** (easier for friends to install once it's live).
+- 🟡 **Submitted to the App Store — "Waiting for Review"** in the App Store Connect **Distribution** tab (v1.0). This is the real public-release review, in Apple's queue (not yet assigned to a reviewer). Next states: In Review → Ready for Sale / Pending Developer Release (or Rejected).
+- App Store Connect record: `Our Atlas`, bundle `com.chuckgerard.atlas`, Team ID `9XERV27879`. Listing/screenshots/legal pages done.
 
-### To do (Chuck's side — to reach TestFlight)
-- ⚠️ **Smoke test the current preview build** against the two-week feature churn above, not the 08-07 checklist. Priority: new **Discover** tab (search, list/map toggle, time-range chips, inline RSVP, series grouping, custom date range), category strip after the taxonomy change (dropped food/kids/fashion, added volunteer), Atlas friends-only map, push-token registration + shares/requests badges, blocking, ticketed-event RSVP UX, and the much larger pin/card volume from the new sources.
-- Capture 6 screenshots per `docs/app-store-screenshots.md` (re-shoot — UI changed materially since 08-07).
-- Fill in App Store Connect metadata using `docs/app-store-listing.md`.
-- `eas build --profile production --platform ios`, then `eas submit --profile production --platform ios --latest` (App-Specific Password flow; Team ID `9XERV27879`).
-- TestFlight → Export Compliance ("No") + "What to Test" + invite internal testers, per `docs/testflight-guide.md`.
+### After approval
+- Release setting decides go-live: automatic ("Ready for Sale") vs manual ("Pending Developer Release" → tap Release).
+- If rejected: address the note, resubmit (usually fast).
+- App Store review is stricter than TestFlight Beta review — common snags for this app are covered in `docs/app-store-listing.md` (account deletion, privacy label, sign-in-with-Apple, reachable legal URLs — all in place).
 
 ---
 
