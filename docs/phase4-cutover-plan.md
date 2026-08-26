@@ -1,6 +1,6 @@
 # Phase 4b — Web Cutover Plan
 
-Status: **not started** (saved 2026-08-25). Prereq work (Phase 4a: Expo Web renders) done on branch `phase4a-expo-web-render`. Preview: `atlas-web-preview.vercel.app`.
+Status: ✅ **COMPLETE — executed 2026-08-26.** Web now serves the Expo Web build; Next.js deleted (PRs #2–#4). The `atlas-web-preview` throwaway project has been removed. Plan kept below as the record of what was done.
 
 **Principle:** switch the build, don't move the domain. Delete Next.js only after the switch is verified live. Keep instant rollback available throughout.
 

@@ -28,9 +28,9 @@ This is not meant to be a dating app with profiles and swiping and messaging bet
 
 
 ## Tech stack preferences
-- Next.js
+- Expo (Expo Router; one universal codebase → iOS + Android + Web). Migrated from Next.js in the 2026-08-26 cutover.
 - Supabase (handles database, auth, real-time, and storage all in one)
-- Vercel
+- Vercel (hosts the Expo Web build)
 
 
 ## My background

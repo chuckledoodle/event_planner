@@ -2,7 +2,7 @@
 
 Migration from Next.js + Vercel web app → universal Expo (iOS + Android + Web) with Supabase-only backend.
 
-**Status:** in progress. Live progress log → [`mobile-migration-progress.md`](mobile-migration-progress.md).
+**Status:** ✅ web cutover complete (2026-08-26) — web now serves the Expo Web build; Next.js deleted. Mobile not yet on TestFlight (Phase 5). Live progress log → [`mobile-migration-progress.md`](mobile-migration-progress.md). (Plan below kept as the historical record.)
 
 ## Goal
 
