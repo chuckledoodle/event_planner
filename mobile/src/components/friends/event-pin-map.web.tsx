@@ -56,6 +56,25 @@ type Grouped = {
 const NYC_CENTER: [number, number] = [40.742, -73.972];
 const NYC_ZOOM = 12;
 
+// Basemap: Mapbox Light (muted, so the event pins stay salient) when a public
+// token is configured; otherwise fall back to keyless OpenStreetMap so the map
+// always renders. EXPO_PUBLIC_MAPBOX_TOKEN is inlined at build time.
+const MAPBOX_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+const BASEMAP = MAPBOX_TOKEN
+  ? {
+      url: `https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`,
+      attribution:
+        '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      tileSize: 512,
+      zoomOffset: -1,
+    }
+  : {
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      tileSize: 256,
+      zoomOffset: 0,
+    };
+
 // closeness desc → photo-having first → name asc. Same as native sortFriends.
 function sortFriends(a: PinFriend, b: PinFriend): number {
   if (b.closeness !== a.closeness) return b.closeness - a.closeness;
@@ -265,8 +284,10 @@ export default function EventPinMap({
         scrollWheelZoom
         style={{ height: '100%', width: '100%', background: '#e8e0d2' }}>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={BASEMAP.attribution}
+          url={BASEMAP.url}
+          tileSize={BASEMAP.tileSize}
+          zoomOffset={BASEMAP.zoomOffset}
           maxZoom={19}
         />
         <InvalidateOnResize />
