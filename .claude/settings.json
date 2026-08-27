@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // empty' | { read -r f; case \"$f\" in *.ts|*.tsx) ;; *) exit 0 ;; esac; r=$(cd \"$(dirname \"$f\")\" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null) || exit 0; cd \"$r\" || exit 0; case \"$f\" in \"$r\"/mobile/*) p=mobile/tsconfig.json ;; *) p=tsconfig.json ;; esac; out=$(npx tsc --noEmit -p \"$p\" 2>&1) || { printf \"%s\\n\" \"$out\" | head -30 >&2; exit 2; }; }",
+            "timeout": 120,
+            "statusMessage": "Typechecking..."
+          }
+        ]
+      }
+    ]
+  }
+}
