@@ -1,0 +1,151 @@
+// Match a caller's hashed contact book against Atlas users.
+//
+// The client normalizes each contact phone to E.164, SHA-256 hashes it
+// on-device, and posts only the hex digests. This function answers which
+// of those digests belong to a user the caller is allowed to discover.
+//
+// Privacy invariants (docs/specs/add-friends-from-contacts.md):
+//   - Input hashes are never persisted or logged.
+//   - Non-matching hashes are never echoed back; the caller learns nothing
+//     about numbers that aren't on Atlas.
+//   - A match reveals only what the caller could already see by searching
+//     the same person by email: id, name, profile photo.
+//
+// Cannot run client-side: matching requires reading user_phones rows the
+// caller has no RLS access to, so it needs the service role.
+
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+
+import { createAdminClient } from '../_shared/supabase.ts'
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+// A full address book is chunked by the client; this bounds one request.
+const MAX_HASHES_PER_REQUEST = 1000
+// Lowercase hex SHA-256.
+const SHA256_HEX = /^[0-9a-f]{64}$/
+
+// Crude per-user rate limit. In-memory, so it's per-isolate rather than
+// global -- enough to stop a client looping the whole number space, not a
+// hard guarantee. Tighten with a persisted counter if abuse shows up.
+const RATE_LIMIT_WINDOW_MS = 60_000
+const RATE_LIMIT_MAX_REQUESTS = 10
+const recentRequests = new Map<string, number[]>()
+
+function isRateLimited(userId: string, now: number): boolean {
+  const cutoff = now - RATE_LIMIT_WINDOW_MS
+  const hits = (recentRequests.get(userId) ?? []).filter((t) => t > cutoff)
+  hits.push(now)
+  recentRequests.set(userId, hits)
+  return hits.length > RATE_LIMIT_MAX_REQUESTS
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, 'content-type': 'application/json' },
+  })
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) return json({ error: 'Missing Authorization header' }, 401)
+
+  const url = Deno.env.get('SUPABASE_URL')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!url || !anonKey) return json({ error: 'Server misconfigured' }, 500)
+
+  // Verify the JWT via the anon client before touching anything privileged.
+  const jwt = authHeader.replace(/^Bearer\s+/i, '')
+  const anon = createClient(url, anonKey)
+  const { data: userData, error: userErr } = await anon.auth.getUser(jwt)
+  if (userErr || !userData.user) return json({ error: 'Invalid token' }, 401)
+  const callerId = userData.user.id
+
+  if (isRateLimited(callerId, Date.now())) {
+    return json({ error: 'Too many requests' }, 429)
+  }
+
+  let body: { hashes?: unknown }
+  try {
+    body = await req.json()
+  } catch {
+    return json({ error: 'Invalid JSON body' }, 400)
+  }
+
+  if (!Array.isArray(body.hashes)) {
+    return json({ error: 'Expected { hashes: string[] }' }, 400)
+  }
+  if (body.hashes.length > MAX_HASHES_PER_REQUEST) {
+    return json({ error: `At most ${MAX_HASHES_PER_REQUEST} hashes per request` }, 400)
+  }
+
+  // Drop anything that isn't a well-formed digest rather than 400ing the
+  // whole batch -- one malformed contact shouldn't sink the sync.
+  const hashes = [...new Set(body.hashes.filter(
+    (h: unknown): h is string => typeof h === 'string' && SHA256_HEX.test(h),
+  ))]
+  if (hashes.length === 0) return json({ matches: [] })
+
+  const admin = createAdminClient()
+
+  const { data: phoneRows, error: phoneErr } = await admin
+    .from('user_phones')
+    .select('user_id')
+    .in('phone_sha256', hashes)
+  if (phoneErr) return json({ error: 'Lookup failed' }, 500)
+
+  const candidateIds = [...new Set((phoneRows ?? []).map((r) => r.user_id as string))]
+    .filter((id) => id !== callerId)
+  if (candidateIds.length === 0) return json({ matches: [] })
+
+  // Exclude anyone the caller already has a friendship row with, in either
+  // direction: accepted (already friends) or pending (a request is already
+  // outstanding one way or the other). friendship_status has no 'declined'
+  // -- declining deletes the row -- so a declined pair can resurface here,
+  // which matches how email search behaves today.
+  const { data: friendshipRows, error: friendshipErr } = await admin
+    .from('friendships')
+    .select('requester_id, addressee_id')
+    .or(`requester_id.eq.${callerId},addressee_id.eq.${callerId}`)
+  if (friendshipErr) return json({ error: 'Lookup failed' }, 500)
+
+  const connected = new Set(
+    (friendshipRows ?? []).map((f) =>
+      f.requester_id === callerId ? (f.addressee_id as string) : (f.requester_id as string),
+    ),
+  )
+
+  // Blocks are bidirectional in effect, same as the friend-graph traversal
+  // in get_friend_and_fof_user_ids.
+  const { data: blockRows, error: blockErr } = await admin
+    .from('user_blocks')
+    .select('blocker_id, blocked_id')
+    .or(`blocker_id.eq.${callerId},blocked_id.eq.${callerId}`)
+  if (blockErr) return json({ error: 'Lookup failed' }, 500)
+
+  for (const b of blockRows ?? []) {
+    connected.add(b.blocker_id === callerId ? (b.blocked_id as string) : (b.blocker_id as string))
+  }
+
+  const visibleIds = candidateIds.filter((id) => !connected.has(id))
+  if (visibleIds.length === 0) return json({ matches: [] })
+
+  // is_discoverable is the same opt-out that governs friend-of-friend
+  // visibility. Someone who turned it off isn't findable this way either.
+  const { data: matches, error: matchErr } = await admin
+    .from('users')
+    .select('id, name, profile_photo_url')
+    .in('id', visibleIds)
+    .eq('is_discoverable', true)
+  if (matchErr) return json({ error: 'Lookup failed' }, 500)
+
+  return json({ matches: matches ?? [] })
+})
