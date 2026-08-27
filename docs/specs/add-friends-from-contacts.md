@@ -60,6 +60,12 @@ ever do.
 after an OTP, so with no provider no user can register a number and phone matching returns nothing
 for everyone. This is why email matching exists — see below.
 
+**Gated off in the app.** `PHONE_VERIFICATION_ENABLED` in `mobile/src/lib/features.ts` is `false`,
+so the phone field is hidden in Settings and onboarding and the client doesn't collect or transmit
+contact phone hashes at all (they could only match an empty table). Everything native ships now, so
+enabling it later is: provision provider → `supabase config push` → flip the constant → `eas update`.
+No migration, no rebuild, no App Store review.
+
 **Blocked on:** no SMS provider is provisioned. `supabase/config.toml` has the Twilio block stubbed
 plus an `[auth.sms.test_otp]` map for testing. Real US sends additionally need **A2P 10DLC**
 brand/campaign registration (days, business details). Until then the flow is code-complete but

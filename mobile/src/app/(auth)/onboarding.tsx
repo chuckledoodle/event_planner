@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession } from '@/lib/auth';
+import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
 // One-time name entry for new signups. handle_new_user seeds name to the email
@@ -20,7 +21,9 @@ import { supabase } from '@/lib/supabase';
 //
 // Phone is collected here too, but strictly optionally and only after the name
 // is saved -- it powers contact matching later (see the spec) and gating entry
-// on it would cost signups for a feature the user hasn't met yet.
+// on it would cost signups for a feature the user hasn't met yet. When
+// PHONE_VERIFICATION_ENABLED is off there's no provider to send a code, so
+// that step is skipped and this collapses back to a single name screen.
 export default function OnboardingScreen() {
   const { session, profile, refreshProfile } = useSession();
   const [name, setName] = useState('');
@@ -53,6 +56,10 @@ export default function OnboardingScreen() {
     if (error) {
       setError(error.message);
       setLoading(false);
+      return;
+    }
+    if (!PHONE_VERIFICATION_ENABLED) {
+      await refreshProfile(); // AuthGate then routes to (app)
       return;
     }
     setLoading(false);

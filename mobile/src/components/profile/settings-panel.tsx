@@ -20,6 +20,7 @@ import {
 
 import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession } from '@/lib/auth';
+import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -181,17 +182,17 @@ export default function SettingsPanel() {
           <Text className="mt-1 text-base text-[#F2F2F5]">{email}</Text>
         </View>
 
-        <View className="mt-4 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
-          <Text className="text-xs uppercase tracking-wider text-[#52525C]">Phone</Text>
-          <View className="mt-2">
-            {session ? (
+        {PHONE_VERIFICATION_ENABLED && session ? (
+          <View className="mt-4 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Phone</Text>
+            <View className="mt-2">
               <PhoneNumberField
                 userId={session.user.id}
                 helpText="Optional. We'll text you a code to confirm it's yours. Once verified, friends who have your number can find you from their contacts. Never shown on your profile and never shared."
               />
-            ) : null}
+            </View>
           </View>
-        </View>
+        ) : null}
 
         <View className="mt-4 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
           <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>

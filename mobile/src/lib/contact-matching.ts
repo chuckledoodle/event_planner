@@ -23,6 +23,7 @@ import {
 } from 'expo-contacts';
 
 import { hashEmail, normalizeEmail } from './email';
+import { PHONE_VERIFICATION_ENABLED } from './features';
 import { hashPhone, toE164 } from './phone';
 import { supabase } from './supabase';
 
@@ -65,15 +66,22 @@ export async function collectIdentifiers(contacts: Contact[]): Promise<Identifie
       // A contact can disappear between getAll() and these reads; one bad
       // contact shouldn't abort the whole scan.
       batch.map(async (contact) => ({
-        phones: await contact.getPhones().catch(() => []),
+        phones: PHONE_VERIFICATION_ENABLED
+          ? await contact.getPhones().catch(() => [])
+          : [],
         emails: await contact.getEmails().catch(() => []),
       })),
     );
 
     for (const entry of perContact) {
-      for (const phone of entry.phones) {
-        const e164 = phone.number ? toE164(phone.number) : null;
-        if (e164) phones.add(e164);
+      // With phone verification off, user_phones is necessarily empty, so a
+      // phone hash cannot match anything. Don't collect or transmit what
+      // can't be used.
+      if (PHONE_VERIFICATION_ENABLED) {
+        for (const phone of entry.phones) {
+          const e164 = phone.number ? toE164(phone.number) : null;
+          if (e164) phones.add(e164);
+        }
       }
       for (const email of entry.emails) {
         // expo-contacts calls the field `address`, not `email`.
