@@ -10,15 +10,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
 // One-time name entry for new signups. handle_new_user seeds name to the email
 // prefix; this screen lets the user replace it with something real. Once saved,
 // AuthGate lets them into the app shell.
+//
+// Phone is collected here too, but strictly optionally and only after the name
+// is saved -- it powers contact matching later (see the spec) and gating entry
+// on it would cost signups for a feature the user hasn't met yet.
 export default function OnboardingScreen() {
   const { session, profile, refreshProfile } = useSession();
   const [name, setName] = useState('');
+  const [step, setStep] = useState<'name' | 'phone'>('name');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +55,14 @@ export default function OnboardingScreen() {
       setLoading(false);
       return;
     }
-    await refreshProfile(); // AuthGate then routes to (app)
+    setLoading(false);
+    setStep('phone');
+  }
+
+  // Leaving onboarding is what triggers AuthGate to route into (app).
+  async function handleFinish() {
+    setLoading(true);
+    await refreshProfile();
   }
 
   return (
@@ -60,33 +73,67 @@ export default function OnboardingScreen() {
       >
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-5xl font-bold tracking-widest text-[#F2F2F5]">ATLAS</Text>
-          <Text className="mt-3 text-sm text-[#8E8E98]">Welcome. What should friends call you?</Text>
+          <Text className="mt-3 text-sm text-[#8E8E98]">
+            {step === 'name'
+              ? 'Welcome. What should friends call you?'
+              : 'Want friends to find you?'}
+          </Text>
 
-          <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
-            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="Your name"
-              placeholderTextColor="#52525C"
-              autoCapitalize="words"
-              autoFocus
-              maxLength={100}
-              className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
-            />
+          {step === 'name' ? (
+            <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
+              <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Your name"
+                placeholderTextColor="#52525C"
+                autoCapitalize="words"
+                autoFocus
+                maxLength={100}
+                className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+              />
 
-            {error ? <Text className="mt-3 text-sm text-red-400">{error}</Text> : null}
+              {error ? <Text className="mt-3 text-sm text-red-400">{error}</Text> : null}
 
-            <Pressable
-              onPress={handleSave}
-              disabled={loading}
-              className="mt-4 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-50"
-            >
-              {loading
-                ? <ActivityIndicator color="#fff" />
-                : <Text className="text-base font-semibold text-white">Continue</Text>}
-            </Pressable>
-          </View>
+              <Pressable
+                onPress={handleSave}
+                disabled={loading}
+                className="mt-4 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-50"
+              >
+                {loading
+                  ? <ActivityIndicator color="#fff" />
+                  : <Text className="text-base font-semibold text-white">Continue</Text>}
+              </Pressable>
+            </View>
+          ) : (
+            <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
+              <Text className="text-xs uppercase tracking-wider text-[#52525C]">
+                Phone (optional)
+              </Text>
+              <View className="mt-2">
+                {session ? (
+                  <PhoneNumberField
+                    userId={session.user.id}
+                    helpText="Friends who already have your number can then find you from their contacts. It's never shown on your profile, and you can add or remove it later in Settings."
+                  />
+                ) : null}
+              </View>
+
+              <Pressable
+                onPress={handleFinish}
+                disabled={loading}
+                className="mt-5 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-50"
+              >
+                {loading
+                  ? <ActivityIndicator color="#fff" />
+                  : <Text className="text-base font-semibold text-white">Done</Text>}
+              </Pressable>
+
+              <Pressable onPress={handleFinish} disabled={loading} className="mt-3 items-center py-1 active:opacity-70">
+                <Text className="text-sm text-[#52525C]">Skip for now</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

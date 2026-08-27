@@ -18,6 +18,7 @@ import {
   View,
 } from 'react-native';
 
+import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -178,6 +179,18 @@ export default function SettingsPanel() {
         <View className="mt-6 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
           <Text className="text-xs uppercase tracking-wider text-[#52525C]">Email</Text>
           <Text className="mt-1 text-base text-[#F2F2F5]">{email}</Text>
+        </View>
+
+        <View className="mt-4 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+          <Text className="text-xs uppercase tracking-wider text-[#52525C]">Phone</Text>
+          <View className="mt-2">
+            {session ? (
+              <PhoneNumberField
+                userId={session.user.id}
+                helpText="Optional. Lets friends who have your number find you from their contacts. Never shown on your profile and never shared. Clear the field and save to remove it."
+              />
+            ) : null}
+          </View>
         </View>
 
         <View className="mt-4 rounded-2xl border border-white/10 bg-[#0F1523] p-5">

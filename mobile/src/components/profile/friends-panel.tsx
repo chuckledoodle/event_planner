@@ -1,11 +1,12 @@
-// Friends management panel of the Profile screen. Add by email, invite
-// link, pending requests, accepted friends, block-list placeholder.
-// Extracted from pre-restructure profile.tsx so behavior is unchanged.
+// Friends management panel of the Profile screen. Find from contacts, add
+// by email, invite link, pending requests, accepted friends, block-list
+// placeholder.
 
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import EmailSearch from '@/components/friends/email-search';
+import FindFriendsFromContacts from '@/components/friends/find-friends-from-contacts';
 import FriendsList, { Friend } from '@/components/friends/friends-list';
 import InviteLinkCard from '@/components/friends/invite-link-card';
 import PendingRequests, { PendingRequest } from '@/components/friends/pending-requests';
@@ -78,6 +79,17 @@ export default function FriendsPanel() {
     <ScrollView
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
+      {/* Contacts are native-only, so skip the whole section (heading
+          included) on web rather than leaving an empty header behind. */}
+      {Platform.OS === 'web' ? null : (
+        <View className="mb-8">
+          <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+            Find friends from contacts
+          </Text>
+          <FindFriendsFromContacts myUserId={userId} onRequestSent={load} />
+        </View>
+      )}
+
       <View>
         <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
           Add friend by email
