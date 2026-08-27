@@ -3,7 +3,7 @@
 
 import {
   Music, Martini, Laugh, Drama, Film, Palette, Trophy,
-  Sparkles, BookOpen, Users, Trees, Store, HeartHandshake, Shirt,
+  Sparkles, BookOpen, Users, Trees, Store, HeartHandshake,
   type LucideIcon,
 } from 'lucide-react-native';
 

@@ -3,7 +3,7 @@
 // one read/dismissed). Also subscribes to Realtime so remote INSERT/UPDATE/
 // DELETE from another user flips the badge without polling.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { useSession } from './auth';
@@ -16,8 +16,8 @@ export function useUnreadShareCount(): number {
   // Supabase-js caches Realtime channels by name — using the same name from
   // two hook instances (e.g. tab bar + push bridge) causes the second .on()
   // to throw "cannot add postgres_changes callbacks" against a channel
-  // that's already subscribed. Random suffix isolates each instance.
-  const channelIdRef = useRef(`shares-count-${Math.random().toString(36).slice(2)}`);
+  // that's already subscribed. useId() gives each instance its own suffix.
+  const channelId = `shares-count-${useId()}`;
 
   const fetchCount = useCallback(async () => {
     if (!session) return null;
@@ -43,7 +43,7 @@ export function useUnreadShareCount(): number {
     // events to rows where the caller is sender or recipient; the filter
     // narrows further to save wire traffic.
     const channel = supabase
-      .channel(`${channelIdRef.current}:${session.user.id}`)
+      .channel(`${channelId}:${session.user.id}`)
       .on(
         'postgres_changes',
         {
@@ -64,7 +64,7 @@ export function useUnreadShareCount(): number {
       cancelled = true;
       supabase.removeChannel(channel);
     };
-  }, [session, refreshKey, fetchCount]);
+  }, [session, refreshKey, fetchCount, channelId]);
 
   return count;
 }
