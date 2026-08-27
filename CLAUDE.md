@@ -19,5 +19,23 @@ Also, I want to learn. Please answer this question before allowing me to clear a
 - Always ask for clarification on complex tasks or architecture prior to coding.
 
 
+# Scope Control
+
+- Implement only what was explicitly asked. Don't add unrequested UI, copy, or "while I'm here" refactors.
+- If a change would touch more than ~5 files, stop and confirm the file list first.
+- Land data/schema/plumbing separately from UI. If a task has both, do plumbing first and check in before the UI.
+
+# Data Safety
+
+- Never run backfill, bulk-update, or DELETE against dev or prod without first: (1) reporting the affected row count, (2) dumping a backup of the affected columns, (3) getting explicit confirmation.
+- Treat curated/seeded data (venues, `preClassified` event categories) as source of truth — a backfill must be source-aware and must not overwrite it.
+- Prod (`pctwlpxzqyyxwqearegz`) is opt-in only: never `supabase link` to prod or push a migration there unless I say "prod" in that message.
+
+# Infrastructure Access
+
+- Env, project refs, migration + deploy workflow: `docs/stack.md`. Read it before infra work rather than re-deriving.
+- You have working CLI access to Vercel, Supabase, EAS and `gh`. Never tell me to open a web dashboard without trying the CLI first.
+- Known blocker: Vercel Preview deployments sit behind Deployment Protection with no bypass secret — you cannot curl them. Test against localhost + dev Supabase instead.
+
 # Decisions already made to note for the future
 - avatar uploads use the regular client + RLS-scoped storage path (`${auth.uid()}/*`); bucket enforces size + MIME limits. Was admin-client via server action pre-2026-08-03.
