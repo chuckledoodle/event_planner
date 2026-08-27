@@ -4,6 +4,14 @@
 // on-device, and posts only the hex digests. This function answers which
 // of those digests belong to a user the caller is allowed to discover.
 //
+// VERIFIED-ONLY INVARIANT: this deliberately has no "is verified" filter,
+// because it can't match an unverified number in the first place.
+// public.user_phones is written exclusively by the sync_verified_phone
+// trigger, fed from auth.users after GoTrue confirms an SMS code, and RLS
+// blocks client writes outright. Verification is enforced by what can get
+// into the table, not by what this query filters out -- so if the write
+// policies ever come back, this filter has to come back with them.
+//
 // Privacy invariants (docs/specs/add-friends-from-contacts.md):
 //   - Input hashes are never persisted or logged.
 //   - Non-matching hashes are never echoed back; the caller learns nothing

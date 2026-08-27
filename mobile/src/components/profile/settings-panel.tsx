@@ -187,7 +187,7 @@ export default function SettingsPanel() {
             {session ? (
               <PhoneNumberField
                 userId={session.user.id}
-                helpText="Optional. Lets friends who have your number find you from their contacts. Never shown on your profile and never shared. Clear the field and save to remove it."
+                helpText="Optional. We'll text you a code to confirm it's yours. Once verified, friends who have your number can find you from their contacts. Never shown on your profile and never shared."
               />
             ) : null}
           </View>

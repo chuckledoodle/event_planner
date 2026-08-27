@@ -16,7 +16,7 @@ Find which of a user's phone contacts are on Our Atlas → friend them; invite t
 4. Function returns matches (discoverable users only) → "N people you know are on Our Atlas" with **Add friend** (reuses friend-request flow); non-matches → **Invite** via existing invite link.
 
 ## Backend
-- **Signup/onboarding:** optional phone step after the name step; normalized to E.164 (`+1`/US default).
+- **Signup/onboarding:** optional phone step after the name step; normalized to E.164 (`+1`/US default), then SMS-verified.
 - **Migration:** `public.user_phones` (1:1 extension table), `phone_sha256` indexed + trigger-populated.
   - **Deviation from the original plan:** phone does *not* live on `users`. `users` has a blanket
     `authenticated can read all profiles` SELECT policy plus a table-level `GRANT ALL`; RLS filters
@@ -32,10 +32,33 @@ formats of the same number all collapse to `+12125550123`, address-book junk (`9
 `ext. 4021`, short codes) rejects to `null`, international numbers keep their own country code,
 and the client digest matches the Postgres trigger's `encode(digest(...), 'hex')` byte-for-byte.
 
-**Open risk — unverified numbers.** `user_phones.phone_sha256` is deliberately *not* unique: with
-no SMS verification, a unique constraint would let a squatter permanently lock the real owner out
-of their own number. Consequence: two accounts can claim one number and both surface as matches.
-Add `unique (phone_sha256)` in the same migration that adds verification.
+**~~Open risk — unverified numbers.~~ Closed** by SMS verification (below). `unique (phone_sha256)`
+is now in place and safe, because ownership is proven before a row can exist.
+
+## SMS verification (added 2026-08-27)
+
+Runs on **Supabase Auth's phone-change flow**, not a hand-rolled OTP:
+`auth.updateUser({ phone })` → `auth.verifyOtp({ type: 'phone_change' })`. GoTrue owns code
+generation, expiry, resend throttling and attempt limits, and the confirmed number lands in
+`auth.users`, which PostgREST never exposes.
+
+**Enforcement is structural, not a query filter.** `public.user_phones` is written *only* by the
+`sync_verified_phone` trigger (fed from `auth.users` post-confirmation); all client write policies
+are dropped. An unverified number cannot enter the match table, so `match-contacts` needs no
+"verified" predicate — noted in the function, since the filter must return if the write policies
+ever do.
+
+**Two GoTrue behaviours worth knowing** (both verified against dev, not assumed):
+- It stores phone as **bare digits** (`12125550001`), *not* E.164. The trigger re-adds the `+`
+  before hashing; without that, no client hash would ever match.
+- It has **no "unset phone" operation** — the admin API silently ignores both `""` and `null`.
+  Removal therefore goes through `public.remove_my_phone()`, a security-definer RPC scoped to
+  `auth.uid()`. Without it, "remove your number" in the privacy policy would be a false claim.
+
+**Blocked on:** no SMS provider is provisioned. `supabase/config.toml` has the Twilio block stubbed
+plus an `[auth.sms.test_otp]` map for testing. Real US sends additionally need **A2P 10DLC**
+brand/campaign registration (days, business details). Until then the flow is code-complete but
+cannot deliver a message.
 
 ## Privacy / App Store
 On-device hashing; only hashes leave the phone; non-matches never stored. Purpose strings (`NSContactsUsageDescription`, `READ_CONTACTS`). Update privacy policy + App Store/Play labels: now collecting **phone number** + **contacts (find friends, not tracking)**.
@@ -44,7 +67,7 @@ On-device hashing; only hashes leave the phone; non-matches never stored. Purpos
 ~2–3.5 days: backend (migration + fn) ½–1d; mobile (phone field, permission UX, find-friends screen) 1–2d; legal ½d.
 
 ## v1 cuts
-- Phone **verification** (SMS OTP) — collect unverified for now; add later if abuse appears.
+- ~~Phone **verification** (SMS OTP)~~ — **no longer cut.** Implemented 2026-08-27; see below.
 - Bulk SMS invite-all (spam/Apple risk) — invite = simple share link.
 - Email matching / background re-sync.
 - Per-contact invite rows. Non-matches are covered by the existing share-link card rather than a

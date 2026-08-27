@@ -73,6 +73,17 @@ vercel logs <deployment-url>      # Live logs
 - **Mobile**: JS-only changes ship via `eas update`; native changes need `eas build`.
 - Event syncs run on Supabase **pg_cron** → Edge Functions (`supabase/functions/sync-*`); trigger/test locally with `supabase functions serve` or invoke via the Supabase dashboard (no more Vercel cron endpoints).
 
+## SMS / phone verification
+- Phone numbers are verified through **Supabase Auth's phone-change flow**, not a custom OTP.
+  `auth.users.phone` is the source of truth; a trigger mirrors confirmed numbers into
+  `public.user_phones` for contact matching. Clients cannot write `user_phones` (RLS).
+- GoTrue stores phone as **bare digits**, not E.164 — anything hashing a phone must re-add the `+`.
+- GoTrue has **no unset-phone operation**; removal goes through the `public.remove_my_phone()` RPC.
+- **No provider is provisioned.** `[auth.sms.twilio]` in `supabase/config.toml` is stubbed and
+  `enabled = false`; `[auth.sms.test_otp]` covers testing. Real US sends need A2P 10DLC
+  registration. `supabase config push` pushes the whole `[auth]` block — diff against the
+  dashboard first.
+
 ## Known conventions
 - Types over interfaces
 - Smaller components over larger

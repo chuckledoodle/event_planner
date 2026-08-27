@@ -250,18 +250,22 @@ otp_expiry = 3600
 # content_path = "./templates/password_changed_notification.html"
 
 [auth.sms]
-# Allow/disallow new user signups via SMS to your project.
+# Phone is a secondary attribute for contact matching, never a way to sign
+# in -- accounts are email / Google / Apple only. Keep signup disabled.
 enable_signup = false
-# If enabled, users need to confirm their phone number before signing in.
+# Applies to phone *signup*, which is off. The phone-change flow used by
+# PhoneNumberField always requires an OTP regardless of this setting.
 enable_confirmations = false
-# Template for sending OTP to users
-template = "Your code is {{ .Code }}"
-# Controls the minimum amount of time that must pass before sending another sms otp.
-max_frequency = "5s"
+template = "{{ .Code }} is your Our Atlas verification code."
+# GoTrue's floor between OTP sends; the resend button is throttled by this.
+max_frequency = "30s"
 
-# Use pre-defined map of phone number to OTP for testing.
-# [auth.sms.test_otp]
-# 4152127777 = "123456"
+# Fixed phone -> OTP map, so the verification flow can be exercised without
+# a live SMS provider (and without spending a send per test run). Safe to
+# keep: it only applies to these exact numbers.
+[auth.sms.test_otp]
+12125550001 = "123456"
+12125550002 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -281,6 +285,16 @@ max_frequency = "5s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+#
+# NOT YET PROVISIONED. Contact matching needs verified numbers, which needs
+# real SMS. To turn it on: fill in account_sid + message_service_sid, put
+# the token in SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN, flip enabled, then
+# `supabase config push`. US sends also require A2P 10DLC brand/campaign
+# registration with the carriers (days, needs business details) -- without
+# it messages are filtered rather than delivered.
+#
+# NOTE: `supabase config push` pushes this whole [auth] block, so diff it
+# against the dashboard before pushing to avoid clobbering live settings.
 [auth.sms.twilio]
 enabled = false
 account_sid = ""

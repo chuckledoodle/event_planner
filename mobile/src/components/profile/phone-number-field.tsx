@@ -1,90 +1,140 @@
-// Phone number entry, shared by onboarding and Settings. Owns its own
-// persistence to public.user_phones (a 1:1 extension table, see the
-// migration) so neither caller has to know about that table.
+// Phone number entry + SMS verification, shared by onboarding and Settings.
+// Owns the small state machine (enter number -> enter code -> verified) and
+// delegates each step to lib/phone-verification.
 //
-// The stored value is always E.164; the raw string the user types is only
-// ever a draft. Saving an empty field deletes the row -- that's how a user
-// withdraws their number.
+// Only a verified number is matchable: public.user_phones is written solely
+// by a DB trigger fed from auth.users, and RLS blocks client writes. So the
+// UI has no way to shortcut verification even if it wanted to.
 
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
+
+import PhoneOtpInput from './phone-otp-input';
 
 import { formatForDisplay, toE164 } from '@/lib/phone';
-import { supabase } from '@/lib/supabase';
+import {
+  getVerifiedPhone,
+  removePhone,
+  sendPhoneCode,
+  verifyPhoneCode,
+} from '@/lib/phone-verification';
 
 type Props = {
   userId: string;
   /** Rendered under the input. Callers set the framing for their context. */
   helpText: string;
-  onSaved?: (e164: string | null) => void;
+  onVerified?: (e164: string | null) => void;
 };
 
-export default function PhoneNumberField({ userId, helpText, onSaved }: Props) {
+type Step =
+  | { kind: 'loading' }
+  | { kind: 'entry' }
+  | { kind: 'code'; e164: string }
+  | { kind: 'verified'; e164: string };
+
+export default function PhoneNumberField({ userId, helpText, onVerified }: Props) {
+  const [step, setStep] = useState<Step>({ kind: 'loading' });
   const [draft, setDraft] = useState('');
-  const [saved, setSaved] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const { data } = await supabase
-        .from('user_phones')
-        .select('phone_e164')
-        .eq('user_id', userId)
-        .maybeSingle();
+    getVerifiedPhone(userId).then((e164) => {
       if (cancelled) return;
-      const e164 = (data?.phone_e164 as string | undefined) ?? null;
-      setSaved(e164);
-      setDraft(e164 ? formatForDisplay(e164) : '');
-      setLoading(false);
-    })();
+      setStep(e164 ? { kind: 'verified', e164 } : { kind: 'entry' });
+    });
     return () => { cancelled = true; };
   }, [userId]);
 
-  async function handleSave() {
-    setStatus(null);
-    const trimmed = draft.trim();
-
-    if (!trimmed) {
-      if (!saved) return;
-      setBusy(true);
-      const { error } = await supabase.from('user_phones').delete().eq('user_id', userId);
-      setBusy(false);
-      if (error) return setStatus({ kind: 'error', msg: error.message });
-      setSaved(null);
-      setStatus({ kind: 'success', msg: 'Phone number removed' });
-      onSaved?.(null);
-      return;
-    }
-
-    const e164 = toE164(trimmed);
-    if (!e164) {
-      return setStatus({ kind: 'error', msg: "That doesn't look like a valid phone number" });
-    }
-
+  const handleSendCode = useCallback(async (e164: string) => {
+    setError(null);
     setBusy(true);
-    // No .select() chained: phone_sha256 is trigger-derived and the row is
-    // read back on next mount anyway.
-    const { error } = await supabase
-      .from('user_phones')
-      .upsert({ user_id: userId, phone_e164: e164 }, { onConflict: 'user_id' });
+    const result = await sendPhoneCode(e164);
     setBusy(false);
-    if (error) return setStatus({ kind: 'error', msg: error.message });
+    if (!result.ok) return setError(result.msg);
+    setStep({ kind: 'code', e164 });
+  }, []);
 
-    setSaved(e164);
-    setDraft(formatForDisplay(e164));
-    setStatus({ kind: 'success', msg: 'Phone number saved' });
-    onSaved?.(e164);
+  async function handleStart() {
+    setError(null);
+    const e164 = toE164(draft.trim());
+    if (!e164) return setError("That doesn't look like a valid phone number");
+    await handleSendCode(e164);
   }
 
-  const dirty = !loading && draft.trim() !== (saved ? formatForDisplay(saved) : '');
+  async function handleVerify(code: string) {
+    if (step.kind !== 'code') return;
+    setError(null);
+    setBusy(true);
+    const result = await verifyPhoneCode(step.e164, code);
+    setBusy(false);
+    if (!result.ok) return setError(result.msg);
+    setStep({ kind: 'verified', e164: step.e164 });
+    onVerified?.(step.e164);
+  }
 
-  if (loading) {
+  async function handleRemove() {
+    setError(null);
+    setBusy(true);
+    const result = await removePhone();
+    setBusy(false);
+    if (!result.ok) return setError(result.msg);
+    setDraft('');
+    setStep({ kind: 'entry' });
+    onVerified?.(null);
+  }
+
+  function confirmRemove() {
+    Alert.alert(
+      'Remove your number?',
+      'Friends who have your number won’t be able to find you from their contacts any more. You can add it back later.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: handleRemove },
+      ],
+    );
+  }
+
+  if (step.kind === 'loading') {
     return (
       <View className="py-3">
         <ActivityIndicator color="#8E8E98" />
+      </View>
+    );
+  }
+
+  if (step.kind === 'code') {
+    return (
+      <PhoneOtpInput
+        e164={step.e164}
+        busy={busy}
+        error={error}
+        onSubmit={handleVerify}
+        onResend={() => handleSendCode(step.e164)}
+        onChangeNumber={() => { setError(null); setStep({ kind: 'entry' }); }}
+      />
+    );
+  }
+
+  if (step.kind === 'verified') {
+    return (
+      <View>
+        <View className="flex-row items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+          <View className="flex-1">
+            <Text className="text-base text-[#F2F2F5]">{formatForDisplay(step.e164)}</Text>
+            <Text className="mt-0.5 text-xs text-emerald-400">Verified</Text>
+          </View>
+          <Pressable
+            onPress={confirmRemove}
+            disabled={busy}
+            className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 active:opacity-70 disabled:opacity-50">
+            {busy
+              ? <ActivityIndicator color="#fff" size="small" />
+              : <Text className="text-xs text-[#F2F2F5]">Remove</Text>}
+          </Pressable>
+        </View>
+        {error ? <Text className="mt-2 text-sm text-red-400">{error}</Text> : null}
       </View>
     );
   }
@@ -101,25 +151,22 @@ export default function PhoneNumberField({ userId, helpText, onSaved }: Props) {
           autoComplete="tel"
           textContentType="telephoneNumber"
           maxLength={24}
+          onSubmitEditing={handleStart}
           className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
         />
         <Pressable
-          onPress={handleSave}
-          disabled={!dirty || busy}
+          onPress={handleStart}
+          disabled={!draft.trim() || busy}
           className="shrink-0 items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-40">
           {busy
             ? <ActivityIndicator color="#fff" />
-            : <Text className="text-sm font-semibold text-white">Save</Text>}
+            : <Text className="text-sm font-semibold text-white">Send code</Text>}
         </Pressable>
       </View>
 
       <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
 
-      {status ? (
-        <Text className={`mt-2 text-sm ${status.kind === 'error' ? 'text-red-400' : 'text-emerald-400'}`}>
-          {status.msg}
-        </Text>
-      ) : null}
+      {error ? <Text className="mt-2 text-sm text-red-400">{error}</Text> : null}
     </View>
   );
 }

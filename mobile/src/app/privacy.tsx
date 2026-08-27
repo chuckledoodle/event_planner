@@ -30,11 +30,12 @@ export default function PrivacyScreen() {
 
       <H2>Phone number and finding friends from contacts</H2>
       <P>
-        Adding a phone number is optional. We store it so that friends who already have your
-        number can find you. It is never displayed on your profile and never shared with other
-        users or with anyone outside Our Atlas. You can remove it at any time from Profile →
-        Settings, and being findable this way also requires the &ldquo;Discoverable&rdquo;
-        setting to be on.
+        Adding a phone number is optional. We text you a code to confirm the number is yours,
+        and only a confirmed number can be used to find you — so nobody can make themselves
+        findable under someone else&apos;s number. We store it for that purpose alone. It is
+        never displayed on your profile and never shared with other users or with anyone
+        outside Our Atlas. You can remove it at any time from Profile → Settings, and being
+        findable this way also requires the &ldquo;Discoverable&rdquo; setting to be on.
       </P>
       <P>
         If you choose to find friends from your contacts, your address book is read on your
