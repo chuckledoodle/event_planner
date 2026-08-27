@@ -59,8 +59,8 @@ export default function InstallBanner() {
   };
 
   const message = mobile
-    ? 'Atlas is better in the app — native map & alerts when friends make plans.'
-    : 'Atlas is better on the app. Scan a code to get it on your phone.';
+    ? 'Our Atlas is better in the app — native map & alerts when friends make plans.'
+    : 'Our Atlas is better on the app. Scan a code to get it on your phone.';
   const ctaLabel = mobile ? 'Get the app' : 'Get it on your phone';
 
   return (
