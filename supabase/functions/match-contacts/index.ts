@@ -1,8 +1,17 @@
 // Match a caller's hashed contact book against Atlas users.
 //
-// The client normalizes each contact phone to E.164, SHA-256 hashes it
-// on-device, and posts only the hex digests. This function answers which
-// of those digests belong to a user the caller is allowed to discover.
+// The client normalizes each contact phone to E.164 and each contact email
+// to lower(trim(...)), SHA-256 hashes them on-device, and posts only the
+// hex digests. This function answers which of those digests belong to a
+// user the caller is allowed to discover.
+//
+// Two identifiers, different guarantees. A phone hash resolves through
+// user_phones, which only ever holds SMS-verified numbers. An email hash
+// resolves through users.email_sha256, which is generated from the email
+// on the account -- unverified for password signups, provider-verified for
+// Google/Apple. Email matching is exactly the lookup the existing
+// EmailSearch already offers any signed-in user, just batched, so it adds
+// no exposure that wasn't already there.
 //
 // VERIFIED-ONLY INVARIANT: this deliberately has no "is verified" filter,
 // because it can't match an unverified number in the first place.
@@ -32,7 +41,8 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-// A full address book is chunked by the client; this bounds one request.
+// A full address book is chunked by the client; this bounds one request,
+// counting phone and email hashes together.
 const MAX_HASHES_PER_REQUEST = 1000
 // Lowercase hex SHA-256.
 const SHA256_HEX = /^[0-9a-f]{64}$/
@@ -81,37 +91,57 @@ Deno.serve(async (req) => {
     return json({ error: 'Too many requests' }, 429)
   }
 
-  let body: { hashes?: unknown }
+  let body: { phoneHashes?: unknown; emailHashes?: unknown }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'Invalid JSON body' }, 400)
   }
 
-  if (!Array.isArray(body.hashes)) {
-    return json({ error: 'Expected { hashes: string[] }' }, 400)
-  }
-  if (body.hashes.length > MAX_HASHES_PER_REQUEST) {
-    return json({ error: `At most ${MAX_HASHES_PER_REQUEST} hashes per request` }, 400)
+  if (!Array.isArray(body.phoneHashes) && !Array.isArray(body.emailHashes)) {
+    return json({ error: 'Expected { phoneHashes?: string[], emailHashes?: string[] }' }, 400)
   }
 
   // Drop anything that isn't a well-formed digest rather than 400ing the
   // whole batch -- one malformed contact shouldn't sink the sync.
-  const hashes = [...new Set(body.hashes.filter(
-    (h: unknown): h is string => typeof h === 'string' && SHA256_HEX.test(h),
-  ))]
-  if (hashes.length === 0) return json({ matches: [] })
+  const clean = (raw: unknown): string[] =>
+    Array.isArray(raw)
+      ? [...new Set(raw.filter(
+          (h: unknown): h is string => typeof h === 'string' && SHA256_HEX.test(h),
+        ))]
+      : []
+
+  const phoneHashes = clean(body.phoneHashes)
+  const emailHashes = clean(body.emailHashes)
+
+  if (phoneHashes.length + emailHashes.length > MAX_HASHES_PER_REQUEST) {
+    return json({ error: `At most ${MAX_HASHES_PER_REQUEST} hashes per request` }, 400)
+  }
+  if (phoneHashes.length === 0 && emailHashes.length === 0) return json({ matches: [] })
 
   const admin = createAdminClient()
 
-  const { data: phoneRows, error: phoneErr } = await admin
-    .from('user_phones')
-    .select('user_id')
-    .in('phone_sha256', hashes)
-  if (phoneErr) return json({ error: 'Lookup failed' }, 500)
+  const candidates = new Set<string>()
 
-  const candidateIds = [...new Set((phoneRows ?? []).map((r) => r.user_id as string))]
-    .filter((id) => id !== callerId)
+  if (phoneHashes.length > 0) {
+    const { data: phoneRows, error: phoneErr } = await admin
+      .from('user_phones')
+      .select('user_id')
+      .in('phone_sha256', phoneHashes)
+    if (phoneErr) return json({ error: 'Lookup failed' }, 500)
+    for (const row of phoneRows ?? []) candidates.add(row.user_id as string)
+  }
+
+  if (emailHashes.length > 0) {
+    const { data: emailRows, error: emailErr } = await admin
+      .from('users')
+      .select('id')
+      .in('email_sha256', emailHashes)
+    if (emailErr) return json({ error: 'Lookup failed' }, 500)
+    for (const row of emailRows ?? []) candidates.add(row.id as string)
+  }
+
+  const candidateIds = [...candidates].filter((id) => id !== callerId)
   if (candidateIds.length === 0) return json({ matches: [] })
 
   // Exclude anyone the caller already has a friendship row with, in either

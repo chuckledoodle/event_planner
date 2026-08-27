@@ -90,7 +90,7 @@ export default function FindFriendsFromContacts({ myUserId, onRequestSent }: Pro
     );
   }
 
-  const { matches, scannedNumbers, limitedAccess } = phase.scan;
+  const { matches, scannedIdentifiers, limitedAccess } = phase.scan;
 
   return (
     <View className="gap-4">
@@ -120,8 +120,9 @@ export default function FindFriendsFromContacts({ myUserId, onRequestSent }: Pro
         <View className="rounded-2xl border border-white/10 bg-[#0F1523] p-5">
           <Text className="text-sm text-[#F2F2F5]">No one from your contacts yet</Text>
           <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">
-            We checked {scannedNumbers} {scannedNumbers === 1 ? 'number' : 'numbers'}. Nobody
-            matched a discoverable Our Atlas account — invite someone below.
+            We checked {scannedIdentifiers}{' '}
+            {scannedIdentifiers === 1 ? 'contact detail' : 'contact details'}. Nobody matched a
+            discoverable Our Atlas account — invite someone below.
           </Text>
         </View>
       )}

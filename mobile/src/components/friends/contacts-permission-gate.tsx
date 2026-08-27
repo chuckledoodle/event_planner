@@ -12,8 +12,8 @@ type Props = {
 };
 
 const POINTS = [
-  'Your contacts are matched on this device — we never upload names or numbers.',
-  'Only a scrambled fingerprint of each number is sent, and it’s never stored.',
+  'Your contacts are matched on this device — we never upload names, numbers, or email addresses.',
+  'Only a scrambled fingerprint of each phone number and email is sent, and it’s never stored.',
   'People who aren’t on Our Atlas stay invisible to us.',
 ];
 

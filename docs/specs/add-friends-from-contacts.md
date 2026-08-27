@@ -6,13 +6,14 @@ Status: **implemented** (2026-08-27) on `feat/add-friends-from-contacts`. Backen
 Find which of a user's phone contacts are on Our Atlas → friend them; invite the rest. Bootstraps the friend graph at onboarding. Native-only (browsers have no contacts API).
 
 ## Decisions
-- **Match by phone number** (normalized to E.164).
+- **Match by phone number** (normalized to E.164) **and email** (`lower(trim(...))`).
+  Email was a v1 cut, un-cut on 2026-08-27 — see "Email matching" below.
 - **Collect phone at signup/onboarding** (optional field) so it's on file by the time this ships. Worth adding to signup **now** so data accumulates from launch.
 
 ## Flow
 1. Entry: onboarding + Profile → Friends ("Find friends from contacts").
 2. Soft explainer → Contacts permission (`expo-contacts`).
-3. Read contacts on-device → normalize phones to E.164 → **SHA-256 hash** → send only hashes to an Edge Function.
+3. Read contacts on-device → normalize phones to E.164 and emails to `lower(trim(...))` → **SHA-256 hash** → send only hashes to an Edge Function.
 4. Function returns matches (discoverable users only) → "N people you know are on Our Atlas" with **Add friend** (reuses friend-request flow); non-matches → **Invite** via existing invite link.
 
 ## Backend
@@ -55,6 +56,10 @@ ever do.
   Removal therefore goes through `public.remove_my_phone()`, a security-definer RPC scoped to
   `auth.uid()`. Without it, "remove your number" in the privacy policy would be a false claim.
 
+**Phone matching is inert until then.** Verified-only means `user_phones` can only be written
+after an OTP, so with no provider no user can register a number and phone matching returns nothing
+for everyone. This is why email matching exists — see below.
+
 **Blocked on:** no SMS provider is provisioned. `supabase/config.toml` has the Twilio block stubbed
 plus an `[auth.sms.test_otp]` map for testing. Real US sends additionally need **A2P 10DLC**
 brand/campaign registration (days, business details). Until then the flow is code-complete but
@@ -69,6 +74,34 @@ On-device hashing; only hashes leave the phone; non-matches never stored. Purpos
 ## v1 cuts
 - ~~Phone **verification** (SMS OTP)~~ — **no longer cut.** Implemented 2026-08-27; see below.
 - Bulk SMS invite-all (spam/Apple risk) — invite = simple share link.
-- Email matching / background re-sync.
+- ~~Email matching~~ — **no longer cut** (2026-08-27). Background re-sync is still cut.
 - Per-contact invite rows. Non-matches are covered by the existing share-link card rather than a
   per-contact list, so the client never needs the server to tell it which hashes missed.
+
+
+## Email matching (added 2026-08-27)
+
+Phone matching has a supply problem: it needs an SMS provider *and* needs users to have added a
+number, so it returns nothing early on. Email is on every account by construction, so matching on
+it makes contact sync useful on day one.
+
+- **`users.email_sha256`** — a `GENERATED ALWAYS AS ... STORED` column over
+  `lower(btrim(email))`, indexed. Generated rather than trigger-maintained so it cannot drift
+  from `email`, needs no backfill, and no client can write it.
+- **On `users`, unlike phone.** `users` is world-readable to signed-in users, which disqualified a
+  phone number. It's a non-issue for an email hash: `users.email` is *already* readable to that
+  same audience, and the existing `EmailSearch` lets anyone look up any user by exact email.
+  Batching that lookup adds no exposure that wasn't already there.
+- **`match-contacts`** now takes `{ phoneHashes?, emailHashes? }` (combined cap 1000/request) and
+  unions the two candidate sets before applying the same self / already-connected / blocked /
+  `is_discoverable` filters. Results dedupe by user id, so one person matching on both appears once.
+
+**Guarantee differs by identifier.** A phone hash resolves through `user_phones`, which only holds
+SMS-verified numbers. An email hash resolves through the address on the account — provider-verified
+for Google/Apple sign-in, unverified for password signups (`enable_confirmations = false`). That
+weaker guarantee is pre-existing and shared with `EmailSearch`; contact matching doesn't widen it.
+
+**Normalization verified**, same as phone: four casing/whitespace variants of one address converge
+to a single string, junk (`foo@bar`, `@example.com`, `John Smith`) rejects, and the client digest
+equals the DB's `email_sha256` byte-for-byte. Note `expo-contacts` names the field `address`, not
+`email`.

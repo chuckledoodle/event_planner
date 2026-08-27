@@ -1,5 +1,10 @@
 // Reads the address book, normalizes + hashes it on-device, and asks the
-// match-contacts Edge Function which numbers belong to Atlas users.
+// match-contacts Edge Function which contacts are Atlas users.
+//
+// Matches on BOTH phone and email. Phone is the stronger signal (verified
+// by SMS) but needs an SMS provider and only finds people who have added a
+// number; email is on every account by construction, so it's what makes
+// contact sync useful before phone matching has any supply.
 //
 // Nothing identifiable leaves the phone: contact names and raw numbers stay
 // local, and only SHA-256 digests are sent. See the privacy notes in
@@ -17,14 +22,16 @@ import {
   type ContactsPermissionResponse,
 } from 'expo-contacts';
 
+import { hashEmail, normalizeEmail } from './email';
 import { hashPhone, toE164 } from './phone';
 import { supabase } from './supabase';
 
-// Must not exceed MAX_HASHES_PER_REQUEST in the Edge Function.
-const CHUNK_SIZE = 1000;
-// Cap on simultaneous native getPhones() calls. A large address book is
+// Must not exceed MAX_HASHES_PER_REQUEST in the Edge Function, which counts
+// phone and email hashes together -- so each kind gets half the budget.
+const CHUNK_SIZE = 500;
+// Cap on simultaneous native per-contact reads. A large address book is
 // thousands of contacts; firing them all at once stalls the bridge.
-const PHONE_READ_CONCURRENCY = 25;
+const CONTACT_READ_CONCURRENCY = 25;
 
 export type ContactMatch = {
   id: string;
@@ -34,11 +41,13 @@ export type ContactMatch = {
 
 export type ContactScan = {
   matches: ContactMatch[];
-  /** Distinct valid phone numbers found in the address book. */
-  scannedNumbers: number;
+  /** Distinct valid phone numbers + emails found in the address book. */
+  scannedIdentifiers: number;
   /** iOS 18+ can grant access to a hand-picked subset of contacts. */
   limitedAccess: boolean;
 };
+
+type Identifiers = { phones: string[]; emails: string[] };
 
 function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -46,26 +55,35 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** Normalize every phone on every contact into a deduped E.164 set. */
-export async function collectPhoneNumbers(contacts: Contact[]): Promise<string[]> {
-  const numbers = new Set<string>();
+/** Normalize every phone and email on every contact into deduped sets. */
+export async function collectIdentifiers(contacts: Contact[]): Promise<Identifiers> {
+  const phones = new Set<string>();
+  const emails = new Set<string>();
 
-  for (const batch of chunk(contacts, PHONE_READ_CONCURRENCY)) {
-    const phoneLists = await Promise.all(
-      // A contact can disappear between getAll() and getPhones(); one bad
+  for (const batch of chunk(contacts, CONTACT_READ_CONCURRENCY)) {
+    const perContact = await Promise.all(
+      // A contact can disappear between getAll() and these reads; one bad
       // contact shouldn't abort the whole scan.
-      batch.map((contact) => contact.getPhones().catch(() => [])),
+      batch.map(async (contact) => ({
+        phones: await contact.getPhones().catch(() => []),
+        emails: await contact.getEmails().catch(() => []),
+      })),
     );
-    for (const phones of phoneLists) {
-      for (const phone of phones) {
-        if (!phone.number) continue;
-        const e164 = toE164(phone.number);
-        if (e164) numbers.add(e164);
+
+    for (const entry of perContact) {
+      for (const phone of entry.phones) {
+        const e164 = phone.number ? toE164(phone.number) : null;
+        if (e164) phones.add(e164);
+      }
+      for (const email of entry.emails) {
+        // expo-contacts calls the field `address`, not `email`.
+        const normalized = email.address ? normalizeEmail(email.address) : null;
+        if (normalized) emails.add(normalized);
       }
     }
   }
 
-  return [...numbers];
+  return { phones: [...phones], emails: [...emails] };
 }
 
 /**
@@ -77,23 +95,31 @@ export async function scanContactsForFriends(): Promise<ContactScan> {
   const limitedAccess = permission.accessPrivileges === 'limited';
 
   const contacts = await Contact.getAll();
-  const numbers = await collectPhoneNumbers(contacts);
-  if (numbers.length === 0) return { matches: [], scannedNumbers: 0, limitedAccess };
+  const { phones, emails } = await collectIdentifiers(contacts);
+  const scannedIdentifiers = phones.length + emails.length;
+  if (scannedIdentifiers === 0) return { matches: [], scannedIdentifiers: 0, limitedAccess };
 
-  const hashes = await Promise.all(numbers.map(hashPhone));
+  const phoneHashes = await Promise.all(phones.map(hashPhone));
+  const emailHashes = await Promise.all(emails.map(hashEmail));
 
-  // Dedupe by user id: the same person can appear under several numbers.
+  // Chunk the two lists in lockstep so each request stays under the
+  // server's combined cap.
+  const phoneBatches = chunk(phoneHashes, CHUNK_SIZE);
+  const emailBatches = chunk(emailHashes, CHUNK_SIZE);
+  const rounds = Math.max(phoneBatches.length, emailBatches.length);
+
+  // Dedupe by user id: one person can match on several identifiers.
   const byId = new Map<string, ContactMatch>();
-  for (const batch of chunk(hashes, CHUNK_SIZE)) {
+  for (let i = 0; i < rounds; i++) {
     const { data, error } = await supabase.functions.invoke<{ matches: ContactMatch[] }>(
       'match-contacts',
-      { body: { hashes: batch } },
+      { body: { phoneHashes: phoneBatches[i] ?? [], emailHashes: emailBatches[i] ?? [] } },
     );
     if (error) throw error;
     for (const match of data?.matches ?? []) byId.set(match.id, match);
   }
 
-  return { matches: [...byId.values()], scannedNumbers: numbers.length, limitedAccess };
+  return { matches: [...byId.values()], scannedIdentifiers, limitedAccess };
 }
 
 /** Ask for contacts permission. Returns whether we may read the address book. */

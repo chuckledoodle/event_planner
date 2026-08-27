@@ -39,12 +39,13 @@ export default function PrivacyScreen() {
       </P>
       <P>
         If you choose to find friends from your contacts, your address book is read on your
-        device only. Each phone number is converted into a scrambled fingerprint (a SHA-256
-        hash) on your phone, and only those fingerprints are sent to us — never names, and
-        never the numbers themselves. We compare them against the numbers on file, return the
-        people who matched, and discard the fingerprints immediately. Contacts who aren&apos;t
-        on Our Atlas are never revealed to us and nothing about them is stored. We never write
-        to your address book, and we never send messages to your contacts.
+        device only. Each phone number and email address is converted into a scrambled
+        fingerprint (a SHA-256 hash) on your phone, and only those fingerprints are sent to us
+        — never names, and never the addresses or numbers themselves. We compare them against
+        the accounts we hold, return the people who matched, and discard the fingerprints
+        immediately. Contacts who aren&apos;t on Our Atlas are never revealed to us and nothing
+        about them is stored. We never write to your address book, and we never send messages
+        to your contacts.
       </P>
 
       <H2>Who processes your data</H2>
