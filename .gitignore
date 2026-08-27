@@ -45,4 +45,6 @@ next-env.d.ts
 
 # claude code
 /memory
-/.claude
+# ignore everything in .claude except the shared hook/settings config
+/.claude/*
+!/.claude/settings.json
