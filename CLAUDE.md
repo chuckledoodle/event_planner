@@ -39,3 +39,4 @@ Also, I want to learn. Please answer this question before allowing me to clear a
 
 # Decisions already made to note for the future
 - avatar uploads use the regular client + RLS-scoped storage path (`${auth.uid()}/*`); bucket enforces size + MIME limits. Was admin-client via server action pre-2026-08-03.
+- phone numbers live in `public.user_phones` (1:1, owner-only RLS), **not** on `users`. `users` has a blanket "authenticated can read all profiles" SELECT policy + table-level `GRANT ALL`, and RLS filters rows, not columns — any sensitive column added to `users` is world-readable to signed-in users. Put new PII in its own table.
