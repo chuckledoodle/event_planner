@@ -72,6 +72,7 @@ vercel logs <deployment-url>      # Live logs
 - **Web**: commit + `git push origin main` → Vercel builds the Expo Web export (~4–7 min; slower than the old Next.js build because it installs `mobile/` deps + runs `expo export`). Rollback = Vercel Instant Rollback.
 - **Mobile**: JS-only changes ship via `eas update`; native changes need `eas build`.
 - Event syncs run on Supabase **pg_cron** → Edge Functions (`supabase/functions/sync-*`); trigger/test locally with `supabase functions serve` or invoke via the Supabase dashboard (no more Vercel cron endpoints).
+- **All pg_cron jobs are PAUSED** (`active = false`, dev + prod, 2026-09-01) to stop Mapbox spend while the app has no users — migration `20260901233732_deactivate_all_cron_jobs.sql`, which documents the re-enable SQL. Syncs only run if invoked by hand.
 
 ## Contact matching identifiers
 - Two hashes, two guarantees: `user_phones.phone_sha256` (SMS-verified only) and
