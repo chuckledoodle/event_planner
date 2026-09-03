@@ -12,7 +12,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { User } from '@supabase/supabase-js';
 
+import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
 // Ensures the auth session browser closes properly after the redirect fires
@@ -21,7 +23,27 @@ WebBrowser.maybeCompleteAuthSession();
 
 type Mode = 'sign-in' | 'sign-up';
 
+// Apple hands the display name back on the credential, never inside the identity
+// token, and only on the very first authorization for this Apple ID + app. The
+// handle_new_user trigger therefore seeds `name` to the email prefix, so persist
+// the real name here — the app must not ask for it afterwards (App Store
+// guideline 4). The `.eq('name', prefix)` guard keeps this a one-shot write: a
+// name the user has since edited in Settings is left alone.
+async function saveAppleName(
+  credential: AppleAuthentication.AppleAuthenticationCredential,
+  user: User | null,
+) {
+  const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  if (!fullName || !user) return;
+  const prefix = user.email?.split('@')[0] ?? '';
+  await supabase.from('users').update({ name: fullName }).eq('id', user.id).eq('name', prefix);
+}
+
 export default function LoginScreen() {
+  const { refreshProfile } = useSession();
   const [mode, setMode] = useState<Mode>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,11 +70,16 @@ export default function LoginScreen() {
         ],
       });
       if (!credential.identityToken) throw new Error('No identity token from Apple');
-      const { error } = await supabase.auth.signInWithIdToken({
+      const { data, error } = await supabase.auth.signInWithIdToken({
         provider: 'apple',
         token: credential.identityToken,
       });
-      if (error) setError(error.message);
+      if (error) {
+        setError(error.message);
+      } else {
+        await saveAppleName(credential, data.user);
+        await refreshProfile(); // pick up the name we just wrote
+      }
     } catch (e: unknown) {
       const err = e as { code?: string; message?: string };
       if (err.code === 'ERR_REQUEST_CANCELED') {

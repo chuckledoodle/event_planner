@@ -104,7 +104,12 @@ function AuthGate() {
     // legal URLs without an account).
     const isPublic = inAuthGroup || PUBLIC_SEGMENTS.includes(segments[0] ?? '');
     const email = session?.user.email ?? '';
-    const complete = profile ? isProfileComplete(profile.name, email) : false;
+    // Sign in with Apple must never reach the name prompt (App Store guideline
+    // 4): Apple returns the name only on the first authorization, so a returning
+    // or reinstalling user has nothing left to re-supply. login.tsx persists it
+    // once at that first sign-in; it stays editable in Profile → Settings.
+    const viaApple = session?.user.app_metadata.provider === 'apple';
+    const complete = profile ? viaApple || isProfileComplete(profile.name, email) : false;
 
     if (!session) {
       if (!isPublic) router.replace('/(auth)/login');
