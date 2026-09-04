@@ -16,6 +16,7 @@ import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import { isProfileComplete, useSession } from '@/lib/auth';
 import type { EventCategory } from '@/lib/event-categories';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
 import { supabase } from '@/lib/supabase';
@@ -46,6 +47,14 @@ type Props = {
 };
 
 export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLongPress }: Props) {
+  const { session, profile } = useSession();
+  // Greet by first name only when the profile holds a real one. An Apple user
+  // who shared no name still has the email prefix seeded here, and "Welcome,
+  // shjhm99nnt" is colder than no name at all.
+  const firstName =
+    profile && isProfileComplete(profile.name, session?.user.email ?? '')
+      ? profile.name.trim().split(/\s+/)[0]
+      : null;
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
   // Slider hugs the tab bar (no gap); FAB anchors 60pt above that.
@@ -229,6 +238,10 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
               shadowOpacity: 0.4,
               shadowRadius: 24,
             }}>
+            <Text className="mb-5 text-center text-xl font-semibold text-[#F2F2F5]">
+              {firstName ? `Welcome, ${firstName}` : 'Welcome'}
+            </Text>
+
             <View className="items-center gap-3">
               <Image
                 source={require('@/assets/images/icon.png')}

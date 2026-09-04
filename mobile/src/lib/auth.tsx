@@ -2,7 +2,7 @@
 // public.users row alongside so the auth gate can enforce onboarding completeness
 // without every screen having to query the profile separately.
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
 import { supabase } from './supabase'
@@ -41,18 +41,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // Profile fetches overlap on sign-in: the auth listener starts one while a
+  // caller may start another right after writing to the row. Only the most
+  // recently issued fetch may set state, so a slow earlier read can't land last
+  // and overwrite fresher data.
+  const fetchSeq = useRef(0)
+
   const fetchProfile = useCallback(async (userId: string) => {
+    const seq = ++fetchSeq.current
     const { data } = await supabase
       .from('users')
       .select('name, bio, profile_photo_url, is_bridge, is_discoverable')
       .eq('id', userId)
       .single()
+    if (seq !== fetchSeq.current) return
     setProfile((data as Profile | null) ?? null)
   }, [])
 
+  // Resolves the user from the client, not the `session` state: callers refresh
+  // straight after signing in, when that state hasn't re-rendered yet and a
+  // state-based guard would silently no-op.
   const refreshProfile = useCallback(async () => {
-    if (session?.user.id) await fetchProfile(session.user.id)
-  }, [session, fetchProfile])
+    const { data } = await supabase.auth.getSession()
+    const userId = data.session?.user.id
+    if (userId) await fetchProfile(userId)
+  }, [fetchProfile])
 
   useEffect(() => {
     let mounted = true
