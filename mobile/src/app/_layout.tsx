@@ -108,7 +108,9 @@ function AuthGate() {
     // 4): Apple returns the name only on the first authorization, so a returning
     // or reinstalling user has nothing left to re-supply. login.tsx persists it
     // once at that first sign-in; it stays editable in Profile → Settings.
-    const viaApple = session?.user.app_metadata.provider === 'apple';
+    // `providers` (all linked identities), not `provider` (signup only) — an
+    // account created with Google or email can link Apple later.
+    const viaApple = session?.user.app_metadata.providers?.includes('apple') ?? false;
     const complete = profile ? viaApple || isProfileComplete(profile.name, email) : false;
 
     if (!session) {
