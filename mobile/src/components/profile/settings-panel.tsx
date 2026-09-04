@@ -23,14 +23,6 @@ import { supabase } from '@/lib/supabase';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-// Sign-in methods, shown instead of the raw address: an Apple "Hide My Email"
-// user's email is an opaque relay string, which reads as nonsense on a profile.
-const PROVIDER_LABELS: Record<string, string> = {
-  apple: 'Apple',
-  google: 'Google',
-  email: 'Email',
-};
-
 export default function SettingsPanel() {
   const { session, profile, refreshProfile } = useSession();
   const [name, setName] = useState('');
@@ -44,9 +36,6 @@ export default function SettingsPanel() {
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
 
   const email = session?.user.email ?? '';
-  const signedInWith = (session?.user.app_metadata.providers ?? [])
-    .map((p: string) => PROVIDER_LABELS[p] ?? p)
-    .join(', ');
 
   useEffect(() => {
     if (!profile) return;
@@ -187,11 +176,6 @@ export default function SettingsPanel() {
         </View>
 
         <View className="mt-6 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
-          <Text className="text-xs uppercase tracking-wider text-[#52525C]">Signed in with</Text>
-          <Text className="mt-1 text-base text-[#F2F2F5]">{signedInWith || '—'}</Text>
-        </View>
-
-        <View className="mt-4 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
           <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>
           <TextInput
             value={name}
