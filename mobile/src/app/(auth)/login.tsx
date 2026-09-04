@@ -15,6 +15,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { User } from '@supabase/supabase-js';
 
 import { useSession } from '@/lib/auth';
+import {
+  getLastAuthProvider,
+  rememberAuthProvider,
+  type AuthProviderName,
+} from '@/lib/last-auth-provider';
 import { supabase } from '@/lib/supabase';
 
 // Ensures the auth session browser closes properly after the redirect fires
@@ -22,6 +27,12 @@ import { supabase } from '@/lib/supabase';
 WebBrowser.maybeCompleteAuthSession();
 
 type Mode = 'sign-in' | 'sign-up';
+
+const LAST_PROVIDER_HINT: Record<AuthProviderName, string> = {
+  apple: 'You signed in with Apple last time.',
+  google: 'You signed in with Google last time.',
+  email: 'You signed in with an email and password last time.',
+};
 
 // Apple hands the display name back on the credential, never inside the identity
 // token, and only on the very first authorization for this Apple ID + app. The
@@ -51,11 +62,16 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
+  const [lastProvider, setLastProvider] = useState<AuthProviderName | null>(null);
 
   // Sign in with Apple only exists on real iOS devices. Feature-detect once.
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    getLastAuthProvider().then(setLastProvider);
   }, []);
 
   async function handleApple() {
@@ -79,6 +95,7 @@ export default function LoginScreen() {
       } else {
         await saveAppleName(credential, data.user);
         await refreshProfile(); // pick up the name we just wrote
+        await rememberAuthProvider('apple');
       }
     } catch (e: unknown) {
       const err = e as { code?: string; message?: string };
@@ -100,6 +117,10 @@ export default function LoginScreen() {
       // returns to /auth/callback?code=… — the PKCE code is auto-exchanged by
       // detectSessionInUrl on load (see lib/supabase). The page navigates away,
       // so nothing after this runs on success.
+      // The page navigates away on success, so there's no "after" to record in.
+      // Recorded up front; a cancelled sign-in leaves a stale hint, which is
+      // cosmetic.
+      await rememberAuthProvider('google');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -136,6 +157,7 @@ export default function LoginScreen() {
     }
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
     if (exchangeError) setError(exchangeError.message);
+    else await rememberAuthProvider('google');
     setLoading(false);
     // AuthGate handles routing on the successful session change.
   }
@@ -151,11 +173,15 @@ export default function LoginScreen() {
     if (mode === 'sign-in') {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
+      else await rememberAuthProvider('email');
       // On success, AuthGate in root layout redirects into the app.
     } else {
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) setError(error.message);
-      else if (!data.session) setInfo('Check your email for a confirmation link.');
+      else {
+        await rememberAuthProvider('email');
+        if (!data.session) setInfo('Check your email for a confirmation link.');
+      }
     }
     setLoading(false);
   }
@@ -173,6 +199,12 @@ export default function LoginScreen() {
           </Text>
 
           <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
+            {lastProvider ? (
+              <Text className="mb-4 text-center text-xs text-[#8E8E98]">
+                {LAST_PROVIDER_HINT[lastProvider]}
+              </Text>
+            ) : null}
+
             {appleAvailable ? (
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
