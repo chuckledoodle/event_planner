@@ -33,6 +33,21 @@ export async function createPhoneInvite(
   return { url: `${INVITE_URL_BASE}/${result.token}` };
 }
 
+export type InvitePreview = {
+  name: string;
+  profile_photo_url: string | null;
+  kind: 'generic' | 'phone';
+  expired: boolean;
+  redeemed: boolean;
+};
+
+/** Who is behind an invite token. Anon-safe, for landing pages + welcome. */
+export async function invitePreview(token: string): Promise<InvitePreview | null> {
+  const { data, error } = await supabase.rpc('invite_preview', { invite_token: token });
+  if (error || !data) return null;
+  return data as InvitePreview;
+}
+
 export type RedeemPhoneInviteResult =
   | { status: 'success'; inviter: { id: string; name: string; profile_photo_url: string | null } | null }
   | { status: 'mismatch' | 'invalid' | 'expired' | 'self' | 'phone_taken' | 'invalid_phone' }

@@ -10,8 +10,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useRouter } from 'expo-router';
+
 import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession } from '@/lib/auth';
+import {
+  claimDeferredLinkFromClipboard,
+  clearDeferredLink,
+  clipboardMightHoldLink,
+  peekDeferredLink,
+  type DeferredLink,
+} from '@/lib/deferred-link';
 import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
@@ -30,6 +39,10 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState<'name' | 'phone'>('name');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invite, setInvite] = useState<
+    { kind: 'none' } | { kind: 'offer' } | { kind: 'found'; link: DeferredLink }
+  >({ kind: 'none' });
+  const router = useRouter();
 
   // Prefill the seed value only if it isn't the default email-prefix name —
   // otherwise leave blank so the user isn't confused into just accepting it.
@@ -66,10 +79,36 @@ export default function OnboardingScreen() {
     setStep('phone');
   }
 
-  // Leaving onboarding is what triggers AuthGate to route into (app).
+  // Leaving onboarding is what triggers AuthGate to route into (app). A
+  // deferred profile link (from a /p/<code> visit before install) is honored
+  // here; a deferred invite is consumed by the phone step instead.
   async function handleFinish() {
     setLoading(true);
+    const pending = await peekDeferredLink();
     await refreshProfile();
+    if (pending?.kind === 'profile') {
+      await clearDeferredLink();
+      router.replace(`/p/${pending.code}`);
+    }
+  }
+
+  // "Were you invited?" -- the web landing page copies a token to the
+  // clipboard before sending people to the App Store. Reading it triggers
+  // the iOS paste prompt, so it only happens on an explicit tap, and the
+  // offer only appears when the clipboard holds *something*.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([peekDeferredLink(), clipboardMightHoldLink()]).then(([pending, maybe]) => {
+      if (cancelled) return;
+      if (pending) setInvite({ kind: 'found', link: pending });
+      else if (maybe && Platform.OS !== 'web') setInvite({ kind: 'offer' });
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  async function checkClipboard() {
+    const link = await claimDeferredLinkFromClipboard();
+    setInvite(link ? { kind: 'found', link } : { kind: 'none' });
   }
 
   return (
@@ -85,6 +124,21 @@ export default function OnboardingScreen() {
               ? 'Welcome. What should friends call you?'
               : 'Want friends to find you?'}
           </Text>
+
+          {invite.kind === 'offer' ? (
+            <Pressable onPress={checkClipboard} className="mt-6 w-full max-w-sm rounded-xl border border-[#3B7DD8]/40 bg-[#3B7DD8]/10 px-4 py-3 active:opacity-80">
+              <Text className="text-sm text-[#F2F2F5]">Were you invited by a friend?</Text>
+              <Text className="mt-1 text-xs text-[#3B7DD8]">Tap to check, then Allow the paste prompt.</Text>
+            </Pressable>
+          ) : invite.kind === 'found' ? (
+            <View className="mt-6 w-full max-w-sm rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3">
+              <Text className="text-sm text-[#F2F2F5]">
+                {invite.link.kind === 'invite'
+                  ? 'Invite found. Add your number on the next step to connect automatically.'
+                  : 'Profile link found. You’ll land there once you’re in.'}
+              </Text>
+            </View>
+          ) : null}
 
           {step === 'name' ? (
             <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">

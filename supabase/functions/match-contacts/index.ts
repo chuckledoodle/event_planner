@@ -123,27 +123,36 @@ Deno.serve(async (req) => {
     await admin.from('contact_sync_log').insert({ user_id: callerId, match_count: matchCount })
   }
 
-  const candidates = new Set<string>()
+  // user id -> the caller's hashes that resolved to them. Echoing a hash the
+  // caller supplied reveals nothing new (they already learn the match); it
+  // lets the client pair the match with the address-book entry and, by
+  // subtraction, build its own on-device "not on Our Atlas" list.
+  const hashesByUser = new Map<string, string[]>()
+  const add = (id: string, hash: string) => {
+    const list = hashesByUser.get(id) ?? []
+    list.push(hash)
+    hashesByUser.set(id, list)
+  }
 
   if (phoneHashes.length > 0) {
     const { data: phoneRows, error: phoneErr } = await admin
       .from('user_phones')
-      .select('user_id')
+      .select('user_id, phone_sha256')
       .in('phone_sha256', phoneHashes)
     if (phoneErr) return json({ error: 'Lookup failed' }, 500)
-    for (const row of phoneRows ?? []) candidates.add(row.user_id as string)
+    for (const row of phoneRows ?? []) add(row.user_id as string, row.phone_sha256 as string)
   }
 
   if (emailHashes.length > 0) {
     const { data: emailRows, error: emailErr } = await admin
       .from('users')
-      .select('id')
+      .select('id, email_sha256')
       .in('email_sha256', emailHashes)
     if (emailErr) return json({ error: 'Lookup failed' }, 500)
-    for (const row of emailRows ?? []) candidates.add(row.id as string)
+    for (const row of emailRows ?? []) add(row.id as string, row.email_sha256 as string)
   }
 
-  const candidateIds = [...candidates].filter((id) => id !== callerId)
+  const candidateIds = [...hashesByUser.keys()].filter((id) => id !== callerId)
   if (candidateIds.length === 0) {
     await logSync(0)
     return json({ matches: [] })
@@ -193,6 +202,7 @@ Deno.serve(async (req) => {
     .eq('is_discoverable', true)
   if (matchErr) return json({ error: 'Lookup failed' }, 500)
 
-  await logSync(matches?.length ?? 0)
-  return json({ matches: matches ?? [] })
+  const enriched = (matches ?? []).map((m) => ({ ...m, hashes: hashesByUser.get(m.id as string) ?? [] }))
+  await logSync(enriched.length)
+  return json({ matches: enriched })
 })

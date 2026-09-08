@@ -1,15 +1,17 @@
-// Friends management panel of the Profile screen. Find from contacts, add
-// by email, invite link, pending requests, accepted friends, block-list
-// placeholder.
+// Friends management panel of the Profile screen. Find friends (contacts),
+// share your profile, invite link, pending requests, accepted friends.
+// Add-by-email was removed 2026-09-08 (enumeration affordance; see the
+// contact-sync spec) -- email remains a passive match key in contact sync.
 
+import { useRouter } from 'expo-router';
+import { ChevronRight, Users } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import EmailSearch from '@/components/friends/email-search';
-import FindFriendsFromContacts from '@/components/friends/find-friends-from-contacts';
 import FriendsList, { Friend } from '@/components/friends/friends-list';
 import InviteLinkCard from '@/components/friends/invite-link-card';
 import PendingRequests, { PendingRequest } from '@/components/friends/pending-requests';
+import ProfileLinkCard from '@/components/profile/profile-link-card';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -27,8 +29,8 @@ type PendingRow = {
 
 export default function FriendsPanel() {
   const { session } = useSession();
+  const router = useRouter();
   const userId = session?.user.id;
-  const email = session?.user.email ?? '';
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pending, setPending] = useState<PendingRequest[]>([]);
@@ -79,29 +81,36 @@ export default function FriendsPanel() {
     <ScrollView
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
-      {/* Contacts are native-only, so skip the whole section (heading
-          included) on web rather than leaving an empty header behind. */}
+      {/* Contacts are native-only, so skip the entry point on web rather
+          than leaving a dead row behind. */}
       {Platform.OS === 'web' ? null : (
-        <View className="mb-8">
-          <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-            Find friends from contacts
-          </Text>
-          <FindFriendsFromContacts myUserId={userId} onRequestSent={load} />
-        </View>
+        <Pressable
+          onPress={() => router.push('/find-friends')}
+          className="mb-8 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-[#3B7DD8]/15">
+            <Users size={18} color="#3B7DD8" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-[#F2F2F5]">Find friends from contacts</Text>
+            <Text className="mt-0.5 text-xs text-[#8E8E98]">See who you know on Our Atlas and invite the rest.</Text>
+          </View>
+          <ChevronRight size={18} color="#52525C" />
+        </Pressable>
       )}
 
       <View>
-        <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-          Add friend by email
+        <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+          Share your profile
         </Text>
-        <EmailSearch myUserId={userId} myEmail={email} onRequestSent={load} />
+        <Text className="mb-3 text-sm text-[#52525C]">Send the link, or let someone scan the code.</Text>
+        <ProfileLinkCard myUserId={userId} />
       </View>
 
       <View className="mt-8">
         <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
           Invite link
         </Text>
-        <Text className="mb-3 text-sm text-[#52525C]">Share with friends to connect instantly.</Text>
+        <Text className="mb-3 text-sm text-[#52525C]">Anyone who opens it becomes your friend instantly.</Text>
         <InviteLinkCard myUserId={userId} />
       </View>
 
@@ -123,7 +132,6 @@ export default function FriendsPanel() {
             </Text>
             <FriendsList friends={friends} />
           </View>
-
         </>
       )}
     </ScrollView>

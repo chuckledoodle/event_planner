@@ -11,6 +11,8 @@ import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'reac
 
 import PhoneOtpInput from './phone-otp-input';
 
+import { clearDeferredLink, peekDeferredLink } from '@/lib/deferred-link';
+import { redeemPhoneInvite } from '@/lib/friend-discovery';
 import { formatForDisplay, toE164 } from '@/lib/phone';
 import {
   getVerifiedPhone,
@@ -37,6 +39,8 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Name of the inviter we just auto-connected with, for a one-line confirmation.
+  const [connected, setConnected] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +64,34 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
     setError(null);
     const e164 = toE164(draft.trim());
     if (!e164) return setError("That doesn't look like a valid phone number");
+
+    // A number-bound invite (link texted to this number) proves ownership
+    // without a code. Try it first; anything but a clean match falls
+    // through to the normal OTP send.
+    const pending = await peekDeferredLink();
+    if (pending?.kind === 'invite') {
+      setBusy(true);
+      const result = await redeemPhoneInvite(pending.token, e164);
+      setBusy(false);
+      if ('status' in result) {
+        if (result.status === 'success') {
+          await clearDeferredLink();
+          setStep({ kind: 'verified', e164 });
+          setConnected(result.inviter?.name ?? null);
+          onVerified?.(e164);
+          return;
+        }
+        if (result.status === 'phone_taken') {
+          return setError('That number is already verified on another account.');
+        }
+        if (result.status === 'invalid' || result.status === 'expired' || result.status === 'self') {
+          await clearDeferredLink();
+        }
+        // 'mismatch' / 'invalid_phone': keep the token for a later attempt
+        // with the right number; verify this one by code.
+      }
+    }
+
     await handleSendCode(e164);
   }
 
@@ -123,7 +155,9 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
         <View className="flex-row items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
           <View className="flex-1">
             <Text className="text-base text-[#F2F2F5]">{formatForDisplay(step.e164)}</Text>
-            <Text className="mt-0.5 text-xs text-emerald-400">Verified</Text>
+            <Text className="mt-0.5 text-xs text-emerald-400">
+              {connected ? `Verified · connected with ${connected}` : 'Verified'}
+            </Text>
           </View>
           <Pressable
             onPress={confirmRemove}
