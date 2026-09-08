@@ -40,6 +40,11 @@ dev rows removed), contacts merged, Expo package drift fixed (launch crash), com
 7. [ ] After 1.0.2 is live: flip `EVENT_URL_BASE` (share-sheet) to `ouratlas.world` (OTA). The
        generic invite-link card is gone (2026-09-08); `/invite/<token>` still redeems old links.
 
+**Device-test fixes so far (2026-09-08 pm):** match-contacts sub-batches lookups (500-hash
+URL failed); Find Friends is an in-tab view with cached results + collapsed invite list; Friends
+panel simplified to Find Friends row + "Share my profile" / "Show QR code" (modal); generic
+invite-link card removed (route still redeems old links); empty-state copy updated.
+
 **Event lifecycle (approved + built 2026-09-08, on dev):** `last_seen_at` / `hidden_at` /
 `cancelled_at`, `sync_runs` log, guarded post-sync sweep (nyc_gov + ticketmaster only),
 `archive-stale-events-monthly` cron **active** on dev. App: Discover/map/friend lists exclude
