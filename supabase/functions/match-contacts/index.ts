@@ -134,21 +134,31 @@ Deno.serve(async (req) => {
     hashesByUser.set(id, list)
   }
 
-  if (phoneHashes.length > 0) {
+  // `.in()` puts every value in the request URL; 500 64-char hashes is
+  // ~32 KB and PostgREST rejects it. Look up in sub-batches small enough to
+  // stay well under the limit, keeping the client contract at 1000/request.
+  const LOOKUP_BATCH = 100
+  for (let i = 0; i < phoneHashes.length; i += LOOKUP_BATCH) {
     const { data: phoneRows, error: phoneErr } = await admin
       .from('user_phones')
       .select('user_id, phone_sha256')
-      .in('phone_sha256', phoneHashes)
-    if (phoneErr) return json({ error: 'Lookup failed' }, 500)
+      .in('phone_sha256', phoneHashes.slice(i, i + LOOKUP_BATCH))
+    if (phoneErr) {
+      console.error('[match-contacts] phone lookup failed', phoneErr.message)
+      return json({ error: 'Lookup failed' }, 500)
+    }
     for (const row of phoneRows ?? []) add(row.user_id as string, row.phone_sha256 as string)
   }
 
-  if (emailHashes.length > 0) {
+  for (let i = 0; i < emailHashes.length; i += LOOKUP_BATCH) {
     const { data: emailRows, error: emailErr } = await admin
       .from('users')
       .select('id, email_sha256')
-      .in('email_sha256', emailHashes)
-    if (emailErr) return json({ error: 'Lookup failed' }, 500)
+      .in('email_sha256', emailHashes.slice(i, i + LOOKUP_BATCH))
+    if (emailErr) {
+      console.error('[match-contacts] email lookup failed', emailErr.message)
+      return json({ error: 'Lookup failed' }, 500)
+    }
     for (const row of emailRows ?? []) add(row.id as string, row.email_sha256 as string)
   }
 
