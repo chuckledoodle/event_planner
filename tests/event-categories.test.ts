@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'fs'
 import path from 'path'
-import { classifyEvent, isKidFamilyEvent, CATEGORIES} from '@/lib/event-categories'
+import { classifyEvent, isKidFamilyEvent, isCivicNoticeEvent, CATEGORIES } from '@/lib/event-categories'
 
 const root = path.resolve(__dirname, '..')
 const read = (p: string) => readFileSync(path.join(root, p), 'utf8')
@@ -100,6 +100,34 @@ describe('isKidFamilyEvent', () => {
   it('keeps adult events', () => {
     for (const t of ['Slavic Soul Party', 'Stand-Up Comedy', 'Bluegrass Jam']) {
       expect(isKidFamilyEvent(t), t).toBe(false)
+    }
+  })
+})
+
+describe('isCivicNoticeEvent', () => {
+  it('flags agency notices, service drop-offs, school markers, bare observances', () => {
+    for (const t of [
+      'HPD in Your District - Council District 45',
+      'Community Recycling Event - DUMBO',
+      'Rights: Know Your Rights Market Rate Apartments Tenants and Good Cause Protection',
+      'First Day of School',
+      'Columbus Day',
+      'Yom Kippur',
+    ]) {
+      expect(isCivicNoticeEvent(t), t).toBe(true)
+    }
+  })
+  it('keeps parades, runs, festivals, and holiday-named events', () => {
+    for (const t of [
+      'Columbus Day Parade',
+      '2026 Halloween Parade',
+      'Community School District 29 Back to School Parade  Festival',
+      'Tunnel to Towers 5K Run Walk',
+      'Starlight Cinema in Van Cortlandt Park',
+      'Free Adult Programs',
+      'Musical Parade to Celebrate New School Opening',
+    ]) {
+      expect(isCivicNoticeEvent(t), t).toBe(false)
     }
   })
 })
