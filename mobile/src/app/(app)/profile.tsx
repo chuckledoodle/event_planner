@@ -58,7 +58,7 @@ export default function ProfileScreen() {
         })}
       </View>
 
-      {tab === 'friends' ? <FriendsPanel /> : null}
+      {tab === 'friends' ? <FriendsPanel onOpenSettings={() => setTab('settings')} /> : null}
       {tab === 'chart' ? <ChartPanel /> : null}
       {tab === 'settings' ? <SettingsPanel /> : null}
     </SafeAreaView>

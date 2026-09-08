@@ -5,11 +5,11 @@
 // link card (one link to share is enough; /invite/<token> still redeems
 // links already out there, and number-bound invites live in Find Friends).
 
-import { useRouter } from 'expo-router';
 import { ChevronRight, Users } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import FindFriendsView from '@/components/friends/find-friends-view';
 import FriendsList, { Friend } from '@/components/friends/friends-list';
 import PendingRequests, { PendingRequest } from '@/components/friends/pending-requests';
 import ProfileLinkCard from '@/components/profile/profile-link-card';
@@ -28,10 +28,17 @@ type PendingRow = {
   requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
 };
 
-export default function FriendsPanel() {
+type Props = {
+  /** Switch the Profile screen to the Settings tab (verify-number nudge). */
+  onOpenSettings: () => void;
+};
+
+export default function FriendsPanel({ onOpenSettings }: Props) {
   const { session, profile } = useSession();
-  const router = useRouter();
   const userId = session?.user.id;
+  // Find Friends renders in place of the panel rather than as a route, so
+  // "back" is local and the Profile tab keeps its state.
+  const [view, setView] = useState<'panel' | 'find'>('panel');
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pending, setPending] = useState<PendingRequest[]>([]);
@@ -78,6 +85,17 @@ export default function FriendsPanel() {
 
   if (!userId) return null;
 
+  if (view === 'find') {
+    return (
+      <FindFriendsView
+        userId={userId}
+        myEmail={session?.user.email ?? null}
+        onBack={() => { setView('panel'); load(); }}
+        onGoToSettings={onOpenSettings}
+      />
+    );
+  }
+
   return (
     <ScrollView
       contentContainerClassName="px-6 pt-2 pb-12"
@@ -86,7 +104,7 @@ export default function FriendsPanel() {
           than leaving a dead row behind. */}
       {Platform.OS === 'web' ? null : (
         <Pressable
-          onPress={() => router.push('/find-friends')}
+          onPress={() => setView('find')}
           className="mb-8 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
           <View className="h-9 w-9 items-center justify-center rounded-full bg-[#3B7DD8]/15">
             <Users size={18} color="#3B7DD8" />

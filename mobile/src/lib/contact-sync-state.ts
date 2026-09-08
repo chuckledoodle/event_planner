@@ -38,6 +38,32 @@ export function rememberMatchIds(userId: string, ids: Iterable<string>): Promise
   return writeSet(matchKey(userId), ids);
 }
 
+// ---------------------------------------------------------------------
+// Last scan result, so reopening Find Friends shows the list instantly
+// instead of re-reading the address book. Names + numbers stay on-device.
+// ---------------------------------------------------------------------
+
+export type CachedScan<T> = { scan: T; at: number };
+
+const scanKey = (userId: string) => `contact_sync_last_scan:${userId}`;
+
+export async function getCachedScan<T>(userId: string): Promise<CachedScan<T> | null> {
+  try {
+    const raw = await AsyncStorage.getItem(scanKey(userId));
+    return raw ? (JSON.parse(raw) as CachedScan<T>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setCachedScan<T>(userId: string, scan: T): Promise<void> {
+  try {
+    await AsyncStorage.setItem(scanKey(userId), JSON.stringify({ scan, at: Date.now() }));
+  } catch {
+    // ignore
+  }
+}
+
 /** Phone hashes the user has already sent an invite to. */
 export function getInvitedHashes(userId: string): Promise<Set<string>> {
   return readSet(invitedKey(userId));
