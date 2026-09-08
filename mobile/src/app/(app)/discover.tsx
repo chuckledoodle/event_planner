@@ -44,6 +44,13 @@ const TIME_CHIPS: { key: TimeChip; label: string }[] = [
 ];
 
 const GRID_ROWS = 3;
+// Custom date pickers: today through one year out.
+const MAX_RANGE_DAYS = 365;
+// Explicit heights so the horizontal chip strip never depends on measuring
+// its own content — that measurement lagged when the custom date row
+// appeared below it and clipped the chips' bottom edge.
+const TIME_CHIP_HEIGHT = 32;
+const TIME_CHIP_STRIP_HEIGHT = TIME_CHIP_HEIGHT + 16;
 const SEARCH_DEBOUNCE_MS = 250;
 const INITIAL_VISIBLE = 24;
 const PAGE_SIZE = 24;
@@ -124,6 +131,18 @@ export default function DiscoverScreen() {
     setRefreshing(false);
   }
 
+  function clearCustomRange() {
+    setCustomFrom(undefined);
+    setCustomTo(undefined);
+    setTimeChip('any');
+  }
+
+  const today = new Date();
+  const maxDate = new Date(today);
+  maxDate.setDate(maxDate.getDate() + MAX_RANGE_DAYS);
+  const customToDate = customTo ? new Date(customTo + 'T00:00:00') : undefined;
+  const customFromDate = customFrom ? new Date(customFrom + 'T00:00:00') : undefined;
+
   const allEvents = feed?.recommended ?? [];
   const allItems = feed?.items ?? [];
   const items = allItems.slice(0, visibleCount);
@@ -168,15 +187,15 @@ export default function DiscoverScreen() {
       <TimeChipStrip value={timeChip} onChange={setTimeChip} />
 
       {timeChip === 'custom' ? (
-        <View className="flex-row gap-2 px-6 pb-2">
+        <View className="flex-row items-center gap-2 px-6 pb-2">
           <View className="flex-1">
             <DateTimeField
               mode="date"
               value={customFrom}
               onChange={setCustomFrom}
               placeholder="From"
-              minimumDate={new Date()}
-              maximumDate={customTo ? new Date(customTo + 'T00:00:00') : undefined}
+              minimumDate={today}
+              maximumDate={customToDate ?? maxDate}
             />
           </View>
           <View className="flex-1">
@@ -185,9 +204,19 @@ export default function DiscoverScreen() {
               value={customTo}
               onChange={setCustomTo}
               placeholder="To"
-              minimumDate={customFrom ? new Date(customFrom + 'T00:00:00') : new Date()}
+              minimumDate={customFromDate ?? today}
+              maximumDate={maxDate}
             />
           </View>
+          {customFrom || customTo ? (
+            <Pressable
+              onPress={clearCustomRange}
+              hitSlop={8}
+              accessibilityLabel="Clear date range"
+              className="items-center justify-center rounded-xl border border-white/10 bg-white/5 p-3 active:opacity-70">
+              <X size={14} color="#8E8E98" />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -235,7 +264,7 @@ function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: Tim
       // `flexGrow: 0` prevents the strip from stretching vertically when the
       // results area collapses (no-match state). RN gives horizontal ScrollViews
       // in a flex-column parent implicit vertical flex; pin it to intrinsic.
-      style={{ flexGrow: 0 }}
+      style={{ flexGrow: 0, flexShrink: 0, height: TIME_CHIP_STRIP_HEIGHT }}
       contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingVertical: 8 }}>
       {TIME_CHIPS.map((c) => {
         const selected = value === c.key;
@@ -243,7 +272,8 @@ function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: Tim
           <Pressable
             key={c.key}
             onPress={() => onChange(c.key)}
-            className={`rounded-full border px-4 py-1.5 ${
+            style={{ height: TIME_CHIP_HEIGHT }}
+            className={`justify-center rounded-full border px-4 ${
               selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/10 bg-white/5'
             }`}>
             <Text

@@ -17,7 +17,7 @@
 
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
-import { getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
+import { getCustomRangeBounds, getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
 import { FRIENDS_VALUE, MY_EVENTS_VALUE } from './sources';
 
 export type ExploreEvent = {
@@ -132,7 +132,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     : timeRange === 'this_week' || timeRange === 'this_weekend' || timeRange === 'next_week'
       ? getTimeRangeBounds(timeRange)
       : timeRange === 'custom' && dateFrom && dateTo && dateFrom <= dateTo
-        ? { start: new Date(dateFrom).toISOString(), end: new Date(dateTo + 'T23:59:59').toISOString() as string | null }
+        ? (getCustomRangeBounds(dateFrom, dateTo) as { start: string; end: string | null })
         : { start: new Date().toISOString(), end: null as string | null };
 
   // Events any friend/FOF is attending — we exclude these from Discover

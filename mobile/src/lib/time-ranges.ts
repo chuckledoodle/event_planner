@@ -78,6 +78,17 @@ export function getTimeRangeBounds(key: TimeRangeKey): { start: string; end: str
   return { start: nycMidnightUTC(nextMonday), end: nycMidnightUTC(addDays(nextMonday, 7)) };
 }
 
+// Custom From/To range (both 'YYYY-MM-DD') as NYC-local day bounds. Parsing
+// the bare date with `new Date()` would treat it as UTC midnight, which is
+// 8pm the previous evening in New York and leaks tomorrow-night events into
+// a range that starts the day after.
+export function getCustomRangeBounds(dateFrom: string, dateTo: string): { start: string; end: string } {
+  const start = nycMidnightUTC(dateFrom);
+  const endExclusive = new Date(nycMidnightUTC(addDays(dateTo, 1)));
+  endExclusive.setUTCSeconds(endExclusive.getUTCSeconds() - 1);
+  return { start, end: endExclusive.toISOString() };
+}
+
 export function getEventSection(eventDateStr: string): SectionKey {
   const today = getNYCDateStr();
   const eventNYC = getNYCDateStr(new Date(eventDateStr));
