@@ -46,10 +46,16 @@ export async function hashPhone(e164: string): Promise<string> {
   return digest.toLowerCase();
 }
 
-/** Display helper: '+12125550123' -> '+1 212 555 0123'. Falls back to input. */
+/**
+ * Display helper. US numbers read the way Americans write them,
+ * '+12125550123' -> '(212) 555-0123'; anything else keeps the country code,
+ * '+447911123456' -> '+44 7911 123456'. Falls back to input.
+ */
 export function formatForDisplay(e164: string): string {
   try {
-    return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
+    const parsed = parsePhoneNumberFromString(e164);
+    if (!parsed) return e164;
+    return parsed.country === DEFAULT_COUNTRY ? parsed.formatNational() : parsed.formatInternational();
   } catch {
     return e164;
   }
