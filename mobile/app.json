@@ -190,7 +190,9 @@
         {
           "contactsPermission": "Our Atlas uses your contacts only on this device, to show which of the people you already know are on Our Atlas. Your contacts are never uploaded."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
