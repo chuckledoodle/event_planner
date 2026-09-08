@@ -1,9 +1,9 @@
 // Hook: number of pending friend requests received (badge for the Profile
 // tab). Subscribes to Realtime on friendships so the badge updates without
-// polling. Random channel suffix so multiple hook instances don't collide
-// on the same channel name (see useUnreadShareCount for the same pattern).
+// polling. Per-instance channel suffix (useId) so multiple hook instances
+// don't collide on the same channel name (see useUnreadShareCount).
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { useSession } from './auth';
@@ -13,7 +13,7 @@ export function useIncomingFriendRequestCount(): number {
   const { session } = useSession();
   const { refreshKey } = useEventSheet();
   const [count, setCount] = useState(0);
-  const channelIdRef = useRef(`friend-reqs-${Math.random().toString(36).slice(2)}`);
+  const channelId = `friend-reqs-${useId()}`;
 
   const fetchCount = useCallback(async () => {
     if (!session) return null;
@@ -36,7 +36,7 @@ export function useIncomingFriendRequestCount(): number {
     });
 
     const channel = supabase
-      .channel(`${channelIdRef.current}:${session.user.id}`)
+      .channel(`${channelId}:${session.user.id}`)
       .on(
         'postgres_changes',
         {
@@ -57,7 +57,7 @@ export function useIncomingFriendRequestCount(): number {
       cancelled = true;
       supabase.removeChannel(channel);
     };
-  }, [session, refreshKey, fetchCount]);
+  }, [session, refreshKey, fetchCount, channelId]);
 
   return count;
 }

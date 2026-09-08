@@ -10,9 +10,8 @@
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { Check, Flag, X } from 'lucide-react-native';
+import { Check, Flag, Share2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { Share2 } from 'lucide-react-native';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';

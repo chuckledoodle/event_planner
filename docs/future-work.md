@@ -14,7 +14,7 @@ The device-aware web install banner (dismissible) is **live**. Remaining nudges 
 ## Other open follow-ups
 
 - **Web observability** — set `EXPO_PUBLIC_SENTRY_DSN` + `EXPO_PUBLIC_POSTHOG_KEY` / `EXPO_PUBLIC_POSTHOG_HOST` on the Vercel project so the **web** build has crash reporting + analytics (mobile already does; same public-by-design values).
-- **Add friends from contacts** — growth feature. Spec: [`specs/add-friends-from-contacts.md`](specs/add-friends-from-contacts.md).
+- **Add friends from contacts — BUILT, merged into the 1.0.2 branch on 2026-09-08.** Spec: [`specs/add-friends-from-contacts.md`](specs/add-friends-from-contacts.md). See "Contacts feature: parked pre-merge" below.
 - **Prune dead Vercel env vars** — `CRON_SECRET`, `TICKETMASTER_API_KEY`, `MAPBOX_ACCESS_TOKEN` (server), `AI_GATEWAY_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are unused since the backend moved fully to Supabase. **Keep** `NEXT_PUBLIC_SUPABASE_*` (the web build remaps them) and `EXPO_PUBLIC_MAPBOX_TOKEN`.
 - **Dev Supabase allow-list** — remove the dead redirect `https://atlas-web-preview.vercel.app/auth/callback` (that preview project was deleted).
 - **Web per-tab state** — the web shell renders screens via `<Slot>`, so switching tabs remounts them (the Atlas map resets its position). Restore per-tab state preservation if it becomes annoying.
@@ -64,3 +64,45 @@ that build is live; (4) update `docs/app-store-listing.md` URLs.
 **Unrelated cleanup spotted:** stray Vercel project `event-planner-plum-chi`
 (`prj_zaMdnhXkXHNkFwZI1DTFsDB43zic`, created 2026-08-26, no production URL) — looks like an
 accidental `vercel` deploy. The real project is `event-planner`. Safe to delete.
+
+
+## Contacts feature: parked pre-merge (2026-08-27) → merged into `fix/1.0.2-polish` (2026-09-08)
+
+1.0.1 went live on 2026-09-08 and the branch was merged into the 1.0.2 release branch the same
+day. The notes below describe the parked state; the migration workaround stops applying once
+1.0.2 lands on `main`.
+
+**Branch:** `feat/add-friends-from-contacts` — 7 commits, pushed to origin, no PR opened.
+`main` is untouched at `b38f41b`.
+
+**Already live, ahead of the code:** all 4 migrations and the `match-contacts` Edge Function are
+deployed to **dev and prod**. This is the safe direction (purely additive, and the deployed web
+build doesn't know they exist) but it means prod schema is ahead of `main`. Don't be surprised by
+`user_phones`, `users.email_sha256`, `remove_my_phone()`, or the `sync_verified_phone` trigger on
+`auth.users` showing up in prod before any of this ships.
+
+**What works vs. what's dormant:**
+- Email-based contact matching works end to end — no SMS provider needed.
+- Phone matching is code-complete but **inert**: verified-only means `user_phones` can't be written
+  without an OTP, and no SMS provider exists.
+- The phone UI is hidden behind `PHONE_VERIFICATION_ENABLED` in `mobile/src/lib/features.ts`
+  (`false`), so nothing dead is exposed to users.
+
+**To resume, in order:**
+1. `eas build` — **the contacts UI has never run on a device.** `expo-contacts` is a native module,
+   so `eas update` can't carry it, and the code targets the SDK 57 `Contact.getAll()` API that
+   replaced the deprecated `getContactsAsync`. This is the biggest untested surface; everything
+   verified so far is backend + typecheck.
+2. Submit with the updated privacy labels (Phone Number + Contacts already in `app.json` and
+   `docs/app-store-listing.md`).
+3. Open the PR and merge → Vercel auto-deploys web. Schema is already in place, so ordering is safe.
+
+**To turn phone matching on later** (independent of the above): provision Twilio, fill
+`[auth.sms.twilio]` in `supabase/config.toml`, `supabase config push`, flip
+`PHONE_VERIFICATION_ENABLED` to `true`, `eas update`. No migration, no rebuild, no App Store review
+— it's a JS-only change. US sends also need A2P 10DLC registration (Sole Proprietor path is the
+light one for an individual developer).
+
+**Known loose end:** 20 pre-existing `react-hooks/set-state-in-effect` lint errors across 15 files,
+untouched on purpose — a real refactor with behaviour risk and no mobile test suite to catch
+regressions. `expo lint` itself is fixed and all warnings are cleared.

@@ -73,6 +73,26 @@ vercel logs <deployment-url>      # Live logs
 - **Mobile**: JS-only changes ship via `eas update`; native changes need `eas build`.
 - Event syncs run on Supabase **pg_cron** → Edge Functions (`supabase/functions/sync-*`); trigger/test locally with `supabase functions serve` or invoke via the Supabase dashboard (no more Vercel cron endpoints).
 
+## Contact matching identifiers
+- Two hashes, two guarantees: `user_phones.phone_sha256` (SMS-verified only) and
+  `users.email_sha256` (generated column over `lower(btrim(email))`; provider-verified for
+  Google/Apple, unverified for password signups).
+- The email hash sits on `users` — safe there only because `users.email` is already world-readable
+  to signed-in users. Don't take that as licence to put other PII on `users`; see CLAUDE.md.
+- Any code hashing an identifier must reuse `mobile/src/lib/{phone,email}.ts`. The client digest
+  and the SQL must agree byte-for-byte or matches silently vanish.
+
+## SMS / phone verification
+- Phone numbers are verified through **Supabase Auth's phone-change flow**, not a custom OTP.
+  `auth.users.phone` is the source of truth; a trigger mirrors confirmed numbers into
+  `public.user_phones` for contact matching. Clients cannot write `user_phones` (RLS).
+- GoTrue stores phone as **bare digits**, not E.164 — anything hashing a phone must re-add the `+`.
+- GoTrue has **no unset-phone operation**; removal goes through the `public.remove_my_phone()` RPC.
+- **No provider is provisioned.** `[auth.sms.twilio]` in `supabase/config.toml` is stubbed and
+  `enabled = false`; `[auth.sms.test_otp]` covers testing. Real US sends need A2P 10DLC
+  registration. `supabase config push` pushes the whole `[auth]` block — diff against the
+  dashboard first.
+
 ## Known conventions
 - Types over interfaces
 - Smaller components over larger

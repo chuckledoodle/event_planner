@@ -107,7 +107,7 @@ export function getEventSection(eventDateStr: string): SectionKey {
 
 export function groupEventsBySection<T extends { date: string }>(
   events: T[]
-): Array<{ key: SectionKey; label: string; events: T[] }> {
+): { key: SectionKey; label: string; events: T[] }[] {
   const groups = new Map<SectionKey, T[]>();
   for (const event of events) {
     const key = getEventSection(event.date);

@@ -459,13 +459,13 @@ function SharedPane({
   return (
     <View className="mt-4 gap-2">
       {shared.map((item) => (
-        <SharedRow key={item.shareId} item={item} onOpen={onOpen} onDismiss={onDismiss} />
+        <SharedEventRow key={item.shareId} item={item} onOpen={onOpen} onDismiss={onDismiss} />
       ))}
     </View>
   );
 }
 
-function SharedRow({
+function SharedEventRow({
   item,
   onOpen,
   onDismiss,
