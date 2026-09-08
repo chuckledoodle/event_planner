@@ -31,4 +31,8 @@ export type EventInsert = {
   visibility: EventVisibility
   series_id?: string | null
   category?: EventCategory | null
+  // Lifecycle (feed syncs only): stamped on every upsert; set when the feed
+  // reports the event cancelled. See migration 20260908200000.
+  last_seen_at?: string
+  cancelled_at?: string | null
 }

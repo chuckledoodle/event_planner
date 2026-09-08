@@ -380,6 +380,26 @@ $$;
 ALTER FUNCTION "public"."handle_new_user"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."invite_preview"("invite_token" "uuid") RETURNS json
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select json_build_object(
+    'name', u.name,
+    'profile_photo_url', u.profile_photo_url,
+    'kind', case when il.target_phone_sha256 is null then 'generic' else 'phone' end,
+    'expired', il.expires_at is not null and il.expires_at < now(),
+    'redeemed', il.redeemed_by is not null
+  )
+  from public.invite_links il
+  join public.users u on u.id = il.user_id
+  where il.token = invite_token;
+$$;
+
+
+ALTER FUNCTION "public"."invite_preview"("invite_token" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."profile_by_code"("code_in" "text") RETURNS json
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -400,6 +420,7 @@ CREATE OR REPLACE FUNCTION "public"."redeem_invite_link"("invite_token" "uuid") 
     AS $$
 declare
   inviter_id uuid;
+  target_hash text;
   caller_id uuid;
   existing_row record;
 begin
@@ -408,9 +429,14 @@ begin
     return json_build_object('status', 'unauthenticated');
   end if;
 
-  select user_id into inviter_id from public.invite_links where token = invite_token;
+  select user_id, target_phone_sha256 into inviter_id, target_hash
+    from public.invite_links where token = invite_token;
   if inviter_id is null then
     return json_build_object('status', 'invalid');
+  end if;
+
+  if target_hash is not null then
+    return json_build_object('status', 'phone_required', 'inviter_id', inviter_id);
   end if;
 
   if inviter_id = caller_id then
@@ -491,6 +517,32 @@ $$;
 
 
 ALTER FUNCTION "public"."rotate_profile_code"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."sweep_unseen_events"("src" "text", "window_start" timestamp with time zone, "window_end" timestamp with time zone, "run_started_at" timestamp with time zone) RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  n integer;
+begin
+  if src not in ('nyc_gov', 'ticketmaster') then
+    raise exception 'sweep_unseen_events: source % is not sweepable', src;
+  end if;
+  update public.events
+     set hidden_at = now()
+   where source = src::public.event_source
+     and hidden_at is null
+     and date >= window_start
+     and date <  window_end
+     and (last_seen_at is null or last_seen_at < run_started_at);
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."sweep_unseen_events"("src" "text", "window_start" timestamp with time zone, "window_end" timestamp with time zone, "run_started_at" timestamp with time zone) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."sync_verified_phone"() RETURNS "trigger"
@@ -709,7 +761,10 @@ CREATE TABLE IF NOT EXISTS "public"."events" (
     "street_address" "text",
     "admission_type" "public"."event_admission_type",
     "visibility" "public"."event_visibility" DEFAULT 'public'::"public"."event_visibility" NOT NULL,
-    "category" "public"."event_category"
+    "category" "public"."event_category",
+    "last_seen_at" timestamp with time zone,
+    "hidden_at" timestamp with time zone,
+    "cancelled_at" timestamp with time zone
 );
 
 
@@ -799,6 +854,38 @@ CREATE TABLE IF NOT EXISTS "public"."series" (
 
 
 ALTER TABLE "public"."series" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."sync_runs" (
+    "id" bigint NOT NULL,
+    "source" "text" NOT NULL,
+    "started_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "finished_at" timestamp with time zone,
+    "ok" boolean,
+    "fetched" integer DEFAULT 0 NOT NULL,
+    "upserted" integer DEFAULT 0 NOT NULL,
+    "cancelled" integer DEFAULT 0 NOT NULL,
+    "hidden" integer DEFAULT 0 NOT NULL,
+    "geocode_failed" integer DEFAULT 0 NOT NULL,
+    "filtered" integer DEFAULT 0 NOT NULL,
+    "swept" boolean DEFAULT false NOT NULL,
+    "sweep_skipped_reason" "text",
+    "error" "text"
+);
+
+
+ALTER TABLE "public"."sync_runs" OWNER TO "postgres";
+
+
+ALTER TABLE "public"."sync_runs" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME "public"."sync_runs_id_seq"
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."user_blocks" (
@@ -944,6 +1031,11 @@ ALTER TABLE ONLY "public"."series"
 
 
 
+ALTER TABLE ONLY "public"."sync_runs"
+    ADD CONSTRAINT "sync_runs_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."user_blocks"
     ADD CONSTRAINT "user_blocks_blocker_id_blocked_id_key" UNIQUE ("blocker_id", "blocked_id");
 
@@ -1042,6 +1134,18 @@ CREATE INDEX "idx_event_shares_sender" ON "public"."event_shares" USING "btree" 
 
 
 
+CREATE INDEX "idx_events_cancelled" ON "public"."events" USING "btree" ("cancelled_at") WHERE ("cancelled_at" IS NOT NULL);
+
+
+
+CREATE INDEX "idx_events_hidden" ON "public"."events" USING "btree" ("hidden_at") WHERE ("hidden_at" IS NOT NULL);
+
+
+
+CREATE INDEX "idx_events_source_seen" ON "public"."events" USING "btree" ("source", "last_seen_at");
+
+
+
 CREATE INDEX "idx_invite_links_target" ON "public"."invite_links" USING "btree" ("target_phone_sha256") WHERE ("target_phone_sha256" IS NOT NULL);
 
 
@@ -1051,6 +1155,10 @@ CREATE INDEX "idx_notification_prefs_user" ON "public"."notification_preferences
 
 
 CREATE INDEX "idx_notification_tokens_user" ON "public"."notification_tokens" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "idx_sync_runs_source_time" ON "public"."sync_runs" USING "btree" ("source", "started_at" DESC);
 
 
 
@@ -1362,6 +1470,9 @@ CREATE POLICY "profile_links_own_update" ON "public"."profile_links" FOR UPDATE 
 ALTER TABLE "public"."series" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."sync_runs" ENABLE ROW LEVEL SECURITY;
+
+
 ALTER TABLE "public"."user_blocks" ENABLE ROW LEVEL SECURITY;
 
 
@@ -1448,6 +1559,13 @@ GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."invite_preview"("invite_token" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."invite_preview"("invite_token" "uuid") TO "anon";
+GRANT ALL ON FUNCTION "public"."invite_preview"("invite_token" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."invite_preview"("invite_token" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."profile_by_code"("code_in" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."profile_by_code"("code_in" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."profile_by_code"("code_in" "text") TO "authenticated";
@@ -1472,6 +1590,13 @@ REVOKE ALL ON FUNCTION "public"."rotate_profile_code"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."rotate_profile_code"() TO "anon";
 GRANT ALL ON FUNCTION "public"."rotate_profile_code"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."rotate_profile_code"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."sweep_unseen_events"("src" "text", "window_start" timestamp with time zone, "window_end" timestamp with time zone, "run_started_at" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."sweep_unseen_events"("src" "text", "window_start" timestamp with time zone, "window_end" timestamp with time zone, "run_started_at" timestamp with time zone) TO "anon";
+GRANT ALL ON FUNCTION "public"."sweep_unseen_events"("src" "text", "window_start" timestamp with time zone, "window_end" timestamp with time zone, "run_started_at" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."sweep_unseen_events"("src" "text", "window_start" timestamp with time zone, "window_end" timestamp with time zone, "run_started_at" timestamp with time zone) TO "service_role";
 
 
 
@@ -1576,6 +1701,16 @@ GRANT UPDATE("enabled") ON TABLE "public"."profile_links" TO "authenticated";
 GRANT ALL ON TABLE "public"."series" TO "anon";
 GRANT ALL ON TABLE "public"."series" TO "authenticated";
 GRANT ALL ON TABLE "public"."series" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."sync_runs" TO "service_role";
+
+
+
+GRANT ALL ON SEQUENCE "public"."sync_runs_id_seq" TO "anon";
+GRANT ALL ON SEQUENCE "public"."sync_runs_id_seq" TO "authenticated";
+GRANT ALL ON SEQUENCE "public"."sync_runs_id_seq" TO "service_role";
 
 
 
