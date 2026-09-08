@@ -11,7 +11,9 @@ Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouc
 3. [~] **Track 1 build** — plumbing + UI landed 2026-09-08 (2 migrations + 3 functions on dev;
        Find Friends, invites, profile links/QR, add-by-email removed). **Next: Chuck triggers the
        dev-client build** (expo-sms/expo-clipboard are native) → device test → production build.
-4. [ ] **Track 4, auth part**: Chuck upgrades Twilio → prod `[remotes.prod]` push (Verify + allow-list).
+4. [x] **Track 4, auth part** — Twilio paid; prod auth patched via Management API 2026-09-08
+       (Verify provider, template, test numbers, allow-list incl. ouratlas.world). `[remotes.prod]`
+       override added to config.toml so a future push keeps prod's allow-list.
 5. [ ] **Submit 1.0.2** (manual release) → after live: OTA `EVENT_URL_BASE` flip to `ouratlas.world`.
 
 Parallel, Chuck's side, non-blocking: toll-free verification; Supabase billing (dev → free org,
@@ -49,11 +51,10 @@ invite-link card removed (route still redeems old links); empty-state copy updat
 `cancelled_at`, `sync_runs` log, guarded post-sync sweep (nyc_gov + ticketmaster only),
 `archive-stale-events-monthly` cron **active** on dev. App: Discover/map/friend lists exclude
 hidden (+ cancelled on Discover); My Plans + event sheet show Cancelled / No longer listed.
-Prod needs migration `20260908200000` + both sync functions (Track 4).
+Prod has it too (2026-09-08).
 
 **Known gaps / follow-ups:** `users` blanket SELECT policy still allows email lookup via API;
-background contact sync + local notifications (phase 5); prod needs both new migrations + 3
-functions when "prod" time comes (Track 4).
+background contact sync + local notifications (phase 5); prod is level with dev as of 2026-09-08 pm.
 
 **Rule reminder:** >5 files → confirm file list first; plumbing (migrations, functions) lands
 and is checked in before UI.
@@ -67,8 +68,7 @@ this morning's accidental overwrite — restored and verified via Management API
 **Needed:**
 - [x] Dev test passed (real number verified; Apple sign-in confirmed) 2026-09-08.
 - [ ] Chuck: upgrade Twilio to paid **before** prod users can verify.
-- [ ] Prod push (needs "prod"): prod's `[auth]` differs from dev (allow-list shape, email
-      autoconfirm on, no test numbers) → add a `[remotes.prod]` override section before pushing.
+- [x] Prod auth aligned 2026-09-08 (Management API PATCH, not a wholesale push).
 - [ ] Toll-free in parallel (Chuck, manual): Trust Hub profile → buy 8xx number → verification
       form (site now live with privacy + terms) → weeks → swap provider blocks + push.
 
@@ -77,7 +77,7 @@ this morning's accidental overwrite — restored and verified via Management API
 issued, HTTPS + AASA + `/privacy` + `/terms` serving. Dev allow-list has the new callback.
 
 **Needed:**
-- [ ] Prod allow-list += `https://ouratlas.world/auth/callback` (with the prod push above).
+- [x] Prod allow-list has `https://ouratlas.world/auth/callback` (2026-09-08).
 - [ ] `docs/app-store-listing.md` URLs → new host (at 1.0.2 submission).
 - [ ] Keep `event-planner-plum-chi.vercel.app` serving forever (1.0.1 binaries only know it).
 
@@ -87,9 +87,9 @@ issued, HTTPS + AASA + `/privacy` + `/terms` serving. Dev allow-list has the new
 - [ ] pg_cron syncs: **keep paused** (Chuck, 2026-09-08). Paused since 09-01 for Mapbox spend;
       re-enable SQL is in migration `20260901233732`. Newest prod NYC.gov row is 2026-10-31 —
       revisit before the feed thins out.
-- [ ] Migrations `20260908180000`, `20260908190000` + functions `match-contacts`,
-      `redeem-phone-invite` (+ the already-deployed `sync-nyc-events`) to prod.
-- [ ] Auth config push (Verify + allow-list) via `[remotes.prod]`.
+- [x] Migrations `20260908180000/190000/200000` applied to prod via Management API (recorded in
+      schema_migrations); `match-contacts`, `redeem-phone-invite`, `sync-ticketmaster`,
+      `sync-nyc-events` deployed to prod and smoke-tested (2026-09-08).
 - [ ] After 1.0.2 ships: nothing else pending.
 
 ## Decisions Chuck owns

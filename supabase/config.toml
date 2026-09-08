@@ -147,6 +147,19 @@ max_indexes = 5
 # Vector Buckets is available to Supabase Pro plan.
 # [storage.vector.buckets.documents-openai]
 
+# ------------------------------------------------------------------
+# Prod overrides. `supabase config push --project-ref pctwlpxzqyyxwqearegz`
+# applies the [remotes.prod.*] values on top of the root config. Prod's
+# auth block was last aligned on 2026-09-08 via the Management API
+# (Verify provider, template, test numbers, allow-list) -- see
+# docs/status.md. Keep this list in sync with the prod dashboard.
+# ------------------------------------------------------------------
+[remotes.prod]
+project_id = "pctwlpxzqyyxwqearegz"
+
+[remotes.prod.auth]
+additional_redirect_urls = ["https://event-planner-plum-chi.vercel.app/auth/callback", "https://event-planner-plum-chi.vercel.app/auth/callback?next=*", "atlas://auth/callback", "https://ouratlas.world/auth/callback", "https://ouratlas.world/auth/callback?next=*"]
+
 [auth]
 # NOTE: this whole block mirrors the HOSTED dev project. `supabase config push`
 # replaces remote [auth] wholesale and does NOT prompt when run non-interactively
