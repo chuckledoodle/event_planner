@@ -4,7 +4,8 @@ Living snapshot of in-flight work. Update when a track moves; delete tracks when
 Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouched all day.
 
 ## Agreed order (2026-09-08) — tick as we go
-1. [ ] **Track 2 dev test** (Chuck, ~10 min): fixed-code number → real number → Apple sign-in check.
+1. [x] **Track 2 dev test** — passed 2026-09-08: real number verified via Twilio Verify, Apple
+       sign-in confirmed. (`212-555-0001` is owned by seeded user test_carol; use `…0002`.)
 2. [ ] **Track 4, NYC part** (Claude, on "prod"): deploy civic filter, count → backup → confirm → delete.
 3. [ ] **Track 1 build** (Claude): plumbing with file list → check-in → UI → dev-client build command.
 4. [ ] **Track 4, auth part**: Chuck upgrades Twilio → prod `[remotes.prod]` push (Verify + allow-list).
