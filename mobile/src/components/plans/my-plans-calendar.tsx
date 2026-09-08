@@ -17,6 +17,10 @@ export type MyPlanEvent = {
   externalUrl: string | null;
   source: string;
   admissionType: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
+  /** Feed reported the event cancelled (lifecycle; see sync migration). */
+  cancelledAt: string | null;
+  /** Row fell out of its feed and was swept; still shown here for RSVP history. */
+  hiddenAt: string | null;
   status: 'going' | 'interested';
 };
 
@@ -133,14 +137,16 @@ export default function MyPlansCalendar({ events }: Props) {
                       })
                     }
                     className={`rounded-md px-1 py-0.5 ${
-                      event.status === 'going' ? 'bg-emerald-600/80' : 'bg-[#3B7DD8]/15'
+                      event.cancelledAt
+                        ? 'bg-red-500/70'
+                        : event.status === 'going' ? 'bg-emerald-600/80' : 'bg-[#3B7DD8]/15'
                     }`}>
                     <Text
                       numberOfLines={2}
                       className={`text-[9px] font-medium leading-tight ${
-                        event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
+                        event.cancelledAt || event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
                       }`}>
-                      {event.title}
+                      {event.cancelledAt ? `Cancelled · ${event.title}` : event.title}
                     </Text>
                     <Text
                       className={`text-[8px] ${

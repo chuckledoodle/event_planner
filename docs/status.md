@@ -39,6 +39,12 @@ dev rows removed), contacts merged, Expo package drift fixed (launch crash), com
        questionnaire: Contacts + Phone.
 7. [ ] After 1.0.2 is live: flip `INVITE_BASE` / `EVENT_URL_BASE` to `ouratlas.world` (OTA).
 
+**Event lifecycle (approved + built 2026-09-08, on dev):** `last_seen_at` / `hidden_at` /
+`cancelled_at`, `sync_runs` log, guarded post-sync sweep (nyc_gov + ticketmaster only),
+`archive-stale-events-monthly` cron **active** on dev. App: Discover/map/friend lists exclude
+hidden (+ cancelled on Discover); My Plans + event sheet show Cancelled / No longer listed.
+Prod needs migration `20260908200000` + both sync functions (Track 4).
+
 **Known gaps / follow-ups:** `users` blanket SELECT policy still allows email lookup via API;
 background contact sync + local notifications (phase 5); prod needs both new migrations + 3
 functions when "prod" time comes (Track 4).

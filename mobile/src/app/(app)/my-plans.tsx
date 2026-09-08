@@ -38,6 +38,8 @@ type PlanRow = {
     external_url: string | null;
     source: string;
     admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
+    cancelled_at: string | null;
+    hidden_at: string | null;
   } | null;
 };
 
@@ -96,7 +98,7 @@ export default function MyPlansScreen() {
     if (!userId) return;
     const { data } = await supabase
       .from('event_interests')
-      .select('status, event:events(id,title,date,venue_name,borough,external_url,source,admission_type)')
+      .select('status, event:events(id,title,date,venue_name,borough,external_url,source,admission_type,cancelled_at,hidden_at)')
       .eq('user_id', userId)
       .order('event(date)', { ascending: true });
 
@@ -111,6 +113,8 @@ export default function MyPlansScreen() {
         externalUrl: r.event!.external_url,
         source: r.event!.source,
         admissionType: r.event!.admission_type,
+        cancelledAt: r.event!.cancelled_at,
+        hiddenAt: r.event!.hidden_at,
         status: r.status as 'going' | 'interested',
       }));
     setEvents(plans);

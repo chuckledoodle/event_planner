@@ -150,6 +150,9 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
       .select(SELECT)
       .eq('created_by', userId)
       .gte('date', dateBounds.start)
+      // Lifecycle: swept-away or cancelled feed rows never surface here.
+      .is('hidden_at', null)
+      .is('cancelled_at', null)
       .order('date', { ascending: true })
       .limit(75);
     if (dateBounds.end) query = query.lte('date', dateBounds.end);
@@ -166,6 +169,8 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
         .select(SELECT)
         .in('created_by', creatorIds)
         .gte('date', dateBounds.start)
+        .is('hidden_at', null)
+        .is('cancelled_at', null)
         .order('date', { ascending: true })
         .limit(75);
       if (dateBounds.end) query = query.lte('date', dateBounds.end);
@@ -180,6 +185,9 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
       .from('events')
       .select(SELECT)
       .gte('date', dateBounds.start)
+      // Lifecycle: swept-away or cancelled feed rows never surface here.
+      .is('hidden_at', null)
+      .is('cancelled_at', null)
       .order('date', { ascending: true })
       .limit(300);
     if (dateBounds.end) query = query.lte('date', dateBounds.end);

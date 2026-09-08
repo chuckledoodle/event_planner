@@ -138,7 +138,8 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
       const { data: interestsData } = await supabase
         .from('event_interests')
         .select('status, event:events(id,title,date,venue_name,borough,external_url)')
-        .eq('user_id', friendId);
+        .eq('user_id', friendId)
+        .is('event.hidden_at', null);
 
       type Row = { status: string; event: (Omit<EventRow, 'status'>) | null };
       const events = ((interestsData ?? []) as unknown as Row[])
