@@ -3,6 +3,16 @@
 Living snapshot of in-flight work. Update when a track moves; delete tracks when they land.
 Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouched all day.
 
+## Agreed order (2026-09-08) — tick as we go
+1. [ ] **Track 2 dev test** (Chuck, ~10 min): fixed-code number → real number → Apple sign-in check.
+2. [ ] **Track 4, NYC part** (Claude, on "prod"): deploy civic filter, count → backup → confirm → delete.
+3. [ ] **Track 1 build** (Claude): plumbing with file list → check-in → UI → dev-client build command.
+4. [ ] **Track 4, auth part**: Chuck upgrades Twilio → prod `[remotes.prod]` push (Verify + allow-list).
+5. [ ] **Submit 1.0.2** (manual release) → after live: OTA link-base flip to `ouratlas.world`.
+
+Parallel, Chuck's side, non-blocking: toll-free verification; Supabase billing (dev → free org,
+prod org → Pro). Track 3 is done except items folded into 4 and 5.
+
 ## Context
 - **1.0.1 is live on the App Store** (since this morning, Apple ID 6798724467). Real users exist;
   every schema change must stay backward compatible with 1.0.1 clients.
