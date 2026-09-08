@@ -295,11 +295,25 @@ max_frequency = "30s"
 #
 # NOTE: `supabase config push` pushes this whole [auth] block, so diff it
 # against the dashboard before pushing to avoid clobbering live settings.
+# Provider plan (2026-09-08): Twilio Verify now, because it needs no sender
+# registration; toll-free (plain Twilio below) once its verification is
+# approved, then flip `enabled` between the two blocks and push. Only one
+# provider may be enabled at a time. All three values come from the shell at
+# push time -- export them before `supabase config push`.
+[auth.sms.twilio_verify]
+enabled = true
+account_sid = "env(SUPABASE_AUTH_SMS_TWILIO_ACCOUNT_SID)"
+# For Verify this is the Verify *Service* SID (VA...), not a Messaging Service.
+message_service_sid = "env(SUPABASE_AUTH_SMS_TWILIO_VERIFY_SERVICE_SID)"
+# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
+auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+
+# Toll-free route: enable after Twilio approves toll-free verification and
+# the number is attached to a Messaging Service (MG...). Disable Verify above.
 [auth.sms.twilio]
 enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
+account_sid = "env(SUPABASE_AUTH_SMS_TWILIO_ACCOUNT_SID)"
+message_service_sid = "env(SUPABASE_AUTH_SMS_TWILIO_MESSAGING_SERVICE_SID)"
 auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 
 # Multi-factor-authentication is available to Supabase Pro plan.

@@ -88,10 +88,14 @@ vercel logs <deployment-url>      # Live logs
   `public.user_phones` for contact matching. Clients cannot write `user_phones` (RLS).
 - GoTrue stores phone as **bare digits**, not E.164 — anything hashing a phone must re-add the `+`.
 - GoTrue has **no unset-phone operation**; removal goes through the `public.remove_my_phone()` RPC.
-- **No provider is provisioned.** `[auth.sms.twilio]` in `supabase/config.toml` is stubbed and
-  `enabled = false`; `[auth.sms.test_otp]` covers testing. Real US sends need A2P 10DLC
-  registration. `supabase config push` pushes the whole `[auth]` block — diff against the
-  dashboard first.
+- **Provider plan (2026-09-08):** Twilio Verify first (`[auth.sms.twilio_verify]`, no sender
+  registration, ~$0.05/verification), toll-free plain Twilio (`[auth.sms.twilio]`, ~1¢/text) once
+  its verification is approved. Both blocks live in `supabase/config.toml`; exactly one is
+  `enabled`. SIDs + auth token are `env(...)` — export `SUPABASE_AUTH_SMS_TWILIO_ACCOUNT_SID`,
+  `SUPABASE_AUTH_SMS_TWILIO_VERIFY_SERVICE_SID` (or `_MESSAGING_SERVICE_SID`) and
+  `SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN` before `supabase config push`. `[auth.sms.test_otp]`
+  covers testing without sends. The push replaces the whole `[auth]` block — diff against the
+  dashboard first. After a real send works on dev: flip `PHONE_VERIFICATION_ENABLED`, `eas update`.
 
 ## Known conventions
 - Types over interfaces
