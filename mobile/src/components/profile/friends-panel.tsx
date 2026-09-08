@@ -1,7 +1,9 @@
 // Friends management panel of the Profile screen. Find friends (contacts),
-// share your profile, invite link, pending requests, accepted friends.
-// Add-by-email was removed 2026-09-08 (enumeration affordance; see the
-// contact-sync spec) -- email remains a passive match key in contact sync.
+// share your profile, pending requests, accepted friends.
+// Removed 2026-09-08: add-by-email (enumeration affordance; email remains a
+// passive match key in contact sync) and the generic instant-connect invite
+// link card (one link to share is enough; /invite/<token> still redeems
+// links already out there, and number-bound invites live in Find Friends).
 
 import { useRouter } from 'expo-router';
 import { ChevronRight, Users } from 'lucide-react-native';
@@ -9,7 +11,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import FriendsList, { Friend } from '@/components/friends/friends-list';
-import InviteLinkCard from '@/components/friends/invite-link-card';
 import PendingRequests, { PendingRequest } from '@/components/friends/pending-requests';
 import ProfileLinkCard from '@/components/profile/profile-link-card';
 import { useSession } from '@/lib/auth';
@@ -104,14 +105,6 @@ export default function FriendsPanel() {
         </Text>
         <Text className="mb-3 text-sm text-[#52525C]">Send the link, or let someone scan the code.</Text>
         <ProfileLinkCard />
-      </View>
-
-      <View className="mt-8">
-        <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-          Invite link
-        </Text>
-        <Text className="mb-3 text-sm text-[#52525C]">Anyone who opens it becomes your friend instantly.</Text>
-        <InviteLinkCard myUserId={userId} />
       </View>
 
       {loading ? (

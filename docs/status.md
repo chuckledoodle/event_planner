@@ -12,7 +12,7 @@ Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouc
        Find Friends, invites, profile links/QR, add-by-email removed). **Next: Chuck triggers the
        dev-client build** (expo-sms/expo-clipboard are native) → device test → production build.
 4. [ ] **Track 4, auth part**: Chuck upgrades Twilio → prod `[remotes.prod]` push (Verify + allow-list).
-5. [ ] **Submit 1.0.2** (manual release) → after live: OTA link-base flip to `ouratlas.world`.
+5. [ ] **Submit 1.0.2** (manual release) → after live: OTA `EVENT_URL_BASE` flip to `ouratlas.world`.
 
 Parallel, Chuck's side, non-blocking: toll-free verification; Supabase billing (dev → free org,
 prod org → Pro). Track 3 is done except items folded into 4 and 5.
@@ -37,7 +37,8 @@ dev rows removed), contacts merged, Expo package drift fixed (launch crash), com
 6. [ ] Dev-client build → device test (invite path needs a second phone; web landing pages need
        the Vercel deploy of this branch) → production build → submit with manual release. Privacy
        questionnaire: Contacts + Phone.
-7. [ ] After 1.0.2 is live: flip `INVITE_BASE` / `EVENT_URL_BASE` to `ouratlas.world` (OTA).
+7. [ ] After 1.0.2 is live: flip `EVENT_URL_BASE` (share-sheet) to `ouratlas.world` (OTA). The
+       generic invite-link card is gone (2026-09-08); `/invite/<token>` still redeems old links.
 
 **Event lifecycle (approved + built 2026-09-08, on dev):** `last_seen_at` / `hidden_at` /
 `cancelled_at`, `sync_runs` log, guarded post-sync sweep (nyc_gov + ticketmaster only),
