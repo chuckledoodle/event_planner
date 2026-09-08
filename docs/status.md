@@ -6,8 +6,11 @@ Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouc
 ## Agreed order (2026-09-08) — tick as we go
 1. [x] **Track 2 dev test** — passed 2026-09-08: real number verified via Twilio Verify, Apple
        sign-in confirmed. (`212-555-0001` is owned by seeded user test_carol; use `…0002`.)
-2. [ ] **Track 4, NYC part** (Claude, on "prod"): deploy civic filter, count → backup → confirm → delete.
-3. [ ] **Track 1 build** (Claude): plumbing with file list → check-in → UI → dev-client build command.
+2. [~] **Track 4, NYC part** — filter deployed to prod 2026-09-08; 58 of 3,179 prod rows match,
+       backup taken; **awaiting Chuck's "delete"**. NOTE: all pg_cron jobs are paused on dev+prod
+       since 09-01 (Mapbox cost) — syncs only run by hand; decide when to re-enable (see Track 4).
+3. [~] **Track 1 build** — plumbing landed + applied to dev 2026-09-08 (migration, 2 functions,
+       client lib, domain in app config, AASA). Next: UI file list → approval → UI pass.
 4. [ ] **Track 4, auth part**: Chuck upgrades Twilio → prod `[remotes.prod]` push (Verify + allow-list).
 5. [ ] **Submit 1.0.2** (manual release) → after live: OTA link-base flip to `ouratlas.world`.
 
@@ -66,8 +69,12 @@ issued, HTTPS + AASA + `/privacy` + `/terms` serving. Dev allow-list has the new
 - [ ] Keep `event-planner-plum-chi.vercel.app` serving forever (1.0.1 binaries only know it).
 
 ## Track 4 — Prod catch-up (all gated on "prod")
-- [ ] Deploy `sync-nyc-events` with the civic filter; delete matching prod rows (count → backup
-      → confirm).
+- [x] Deploy `sync-nyc-events` with the civic filter (2026-09-08).
+- [ ] Delete the 58 matching prod rows (backed up; awaiting "delete").
+- [ ] **Decide: re-enable pg_cron syncs.** Paused on dev + prod since 2026-09-01 to stop Mapbox
+      spend (migration `20260901233732`, re-enable SQL inside it). With users live, the feed
+      stops refreshing: newest prod NYC.gov row is 2026-10-31. Options: re-enable nyc + curated
+      only, all jobs, or keep manual.
 - [ ] Auth config push (Verify + allow-list) via `[remotes.prod]`.
 - [ ] After 1.0.2 ships: nothing else pending.
 
