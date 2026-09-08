@@ -17,7 +17,8 @@
     "ios": {
       "bundleIdentifier": "com.chuckgerard.atlas",
       "associatedDomains": [
-        "applinks:event-planner-plum-chi.vercel.app"
+        "applinks:event-planner-plum-chi.vercel.app",
+        "applinks:ouratlas.world"
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -144,6 +145,10 @@
             {
               "scheme": "https",
               "host": "event-planner-plum-chi.vercel.app"
+            },
+            {
+              "scheme": "https",
+              "host": "ouratlas.world"
             }
           ],
           "category": [

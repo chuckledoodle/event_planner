@@ -47,20 +47,11 @@ const MAX_HASHES_PER_REQUEST = 1000
 // Lowercase hex SHA-256.
 const SHA256_HEX = /^[0-9a-f]{64}$/
 
-// Crude per-user rate limit. In-memory, so it's per-isolate rather than
-// global -- enough to stop a client looping the whole number space, not a
-// hard guarantee. Tighten with a persisted counter if abuse shows up.
-const RATE_LIMIT_WINDOW_MS = 60_000
-const RATE_LIMIT_MAX_REQUESTS = 10
-const recentRequests = new Map<string, number[]>()
-
-function isRateLimited(userId: string, now: number): boolean {
-  const cutoff = now - RATE_LIMIT_WINDOW_MS
-  const hits = (recentRequests.get(userId) ?? []).filter((t) => t > cutoff)
-  hits.push(now)
-  recentRequests.set(userId, hits)
-  return hits.length > RATE_LIMIT_MAX_REQUESTS
-}
+// Per-user rate limit, persisted in contact_sync_log so it holds across
+// isolates. Counted per *request*: a large address book is several chunked
+// requests per sync, so the budget is sized for ~5 full syncs a day.
+const RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000
+const RATE_LIMIT_MAX_REQUESTS = 40
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -87,7 +78,15 @@ Deno.serve(async (req) => {
   if (userErr || !userData.user) return json({ error: 'Invalid token' }, 401)
   const callerId = userData.user.id
 
-  if (isRateLimited(callerId, Date.now())) {
+  const admin = createAdminClient()
+
+  const { count: recent, error: rateErr } = await admin
+    .from('contact_sync_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', callerId)
+    .gte('synced_at', new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString())
+  if (rateErr) return json({ error: 'Lookup failed' }, 500)
+  if ((recent ?? 0) >= RATE_LIMIT_MAX_REQUESTS) {
     return json({ error: 'Too many requests' }, 429)
   }
 
@@ -119,7 +118,10 @@ Deno.serve(async (req) => {
   }
   if (phoneHashes.length === 0 && emailHashes.length === 0) return json({ matches: [] })
 
-  const admin = createAdminClient()
+  // Count only -- never which hashes, never who matched.
+  const logSync = async (matchCount: number) => {
+    await admin.from('contact_sync_log').insert({ user_id: callerId, match_count: matchCount })
+  }
 
   const candidates = new Set<string>()
 
@@ -142,7 +144,10 @@ Deno.serve(async (req) => {
   }
 
   const candidateIds = [...candidates].filter((id) => id !== callerId)
-  if (candidateIds.length === 0) return json({ matches: [] })
+  if (candidateIds.length === 0) {
+    await logSync(0)
+    return json({ matches: [] })
+  }
 
   // Exclude anyone the caller already has a friendship row with, in either
   // direction: accepted (already friends) or pending (a request is already
@@ -174,7 +179,10 @@ Deno.serve(async (req) => {
   }
 
   const visibleIds = candidateIds.filter((id) => !connected.has(id))
-  if (visibleIds.length === 0) return json({ matches: [] })
+  if (visibleIds.length === 0) {
+    await logSync(0)
+    return json({ matches: [] })
+  }
 
   // is_discoverable is the same opt-out that governs friend-of-friend
   // visibility. Someone who turned it off isn't findable this way either.
@@ -185,5 +193,6 @@ Deno.serve(async (req) => {
     .eq('is_discoverable', true)
   if (matchErr) return json({ error: 'Lookup failed' }, 500)
 
+  await logSync(matches?.length ?? 0)
   return json({ matches: matches ?? [] })
 })
