@@ -103,7 +103,7 @@ export default function FriendsPanel() {
           Share your profile
         </Text>
         <Text className="mb-3 text-sm text-[#52525C]">Send the link, or let someone scan the code.</Text>
-        <ProfileLinkCard myUserId={userId} />
+        <ProfileLinkCard />
       </View>
 
       <View className="mt-8">
