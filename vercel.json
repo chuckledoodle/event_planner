@@ -6,7 +6,9 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/.well-known/apple-app-site-association", "destination": "/apple-app-site-association" },
-    { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" }
+    { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" },
+    { "source": "/invite/:token", "destination": "/invite/[token]" },
+    { "source": "/p/:code", "destination": "/p/[code]" }
   ],
   "headers": [
     {
