@@ -17,7 +17,7 @@
 
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
-import { getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
+import { getCustomRangeBounds, getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
 import { FRIENDS_VALUE, MY_EVENTS_VALUE } from './sources';
 
 export type ExploreEvent = {
@@ -132,7 +132,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     : timeRange === 'this_week' || timeRange === 'this_weekend' || timeRange === 'next_week'
       ? getTimeRangeBounds(timeRange)
       : timeRange === 'custom' && dateFrom && dateTo && dateFrom <= dateTo
-        ? { start: new Date(dateFrom).toISOString(), end: new Date(dateTo + 'T23:59:59').toISOString() as string | null }
+        ? (getCustomRangeBounds(dateFrom, dateTo) as { start: string; end: string | null })
         : { start: new Date().toISOString(), end: null as string | null };
 
   // Events any friend/FOF is attending — we exclude these from Discover
@@ -150,6 +150,9 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
       .select(SELECT)
       .eq('created_by', userId)
       .gte('date', dateBounds.start)
+      // Lifecycle: swept-away or cancelled feed rows never surface here.
+      .is('hidden_at', null)
+      .is('cancelled_at', null)
       .order('date', { ascending: true })
       .limit(75);
     if (dateBounds.end) query = query.lte('date', dateBounds.end);
@@ -166,6 +169,8 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
         .select(SELECT)
         .in('created_by', creatorIds)
         .gte('date', dateBounds.start)
+        .is('hidden_at', null)
+        .is('cancelled_at', null)
         .order('date', { ascending: true })
         .limit(75);
       if (dateBounds.end) query = query.lte('date', dateBounds.end);
@@ -180,6 +185,9 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
       .from('events')
       .select(SELECT)
       .gte('date', dateBounds.start)
+      // Lifecycle: swept-away or cancelled feed rows never surface here.
+      .is('hidden_at', null)
+      .is('cancelled_at', null)
       .order('date', { ascending: true })
       .limit(300);
     if (dateBounds.end) query = query.lte('date', dateBounds.end);

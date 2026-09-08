@@ -98,7 +98,10 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
   const { data: myInterestData } = await supabase
     .from('event_interests')
     .select('status, event:events(id,title,date,venue_name,neighborhood,latitude,longitude,external_url,source,category)')
-    .eq('user_id', viewerId);
+    .eq('user_id', viewerId)
+    // Hidden (swept) events drop off the map; cancelled ones stay so the
+    // pin can carry the badge from My Plans.
+    .is('event.hidden_at', null);
 
   const myInterests = ((myInterestData ?? []) as unknown as MyInterestRow[]).filter((r) => r.event !== null);
   const userInterestsByEventId: Record<string, 'going' | 'interested'> = Object.fromEntries(
@@ -115,7 +118,8 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
     const { data: activityData } = await supabase
       .from('event_interests')
       .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,latitude,longitude,external_url,source,category)')
-      .in('user_id', allUserIds);
+      .in('user_id', allUserIds)
+      .is('event.hidden_at', null);
 
     activityEvents = ((activityData ?? []) as unknown as ActivityRow[])
       .filter((r) => r.event !== null && r.user !== null)

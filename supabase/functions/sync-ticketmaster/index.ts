@@ -5,6 +5,7 @@
 import { createAdminClient } from '../_shared/supabase.ts'
 import { reverseGeocode } from '../_shared/neighborhoods.ts'
 import { classifyEvent, isKidFamilyEvent, type EventCategory } from '../_shared/event-categories.ts'
+import { finishRun, startRun, sweepIfSafe, type RunStats } from '../_shared/sync-run.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
 type TmImage = {
@@ -119,15 +120,28 @@ const PAGE_SIZE = 200
 // Ticketmaster deep-paging limit: size * page < 1000, so max 5 pages at size=200.
 const MAX_PAGES = 5
 
-async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Promise<EventInsert[]> {
+type FetchResult = {
+  events: EventInsert[]
+  stats: RunStats
+  /** The sweep window: [now, coveredUntil). Narrower than the 60-day
+   *  request when the deep-paging cap truncated the result. */
+  windowStart: Date
+  windowEnd: Date
+  complete: boolean
+}
+
+async function fetchTicketmasterEvents(apiKey: string, seenAt: string, maxPages = MAX_PAGES): Promise<FetchResult> {
   const now = new Date()
   const end = new Date(now)
   end.setDate(end.getDate() + 60)
 
   const events: EventInsert[] = []
+  const stats: RunStats = { fetched: 0, upserted: 0, cancelled: 0, geocode_failed: 0, filtered: 0 }
   const seen = new Set<string>()
   let page = 0
   let totalPages = 1
+  let reportedPages = 1
+  let lastDate: string | null = null
 
   while (page < totalPages && page < maxPages) {
     const url = new URL('https://app.ticketmaster.com/discovery/v2/events.json')
@@ -148,38 +162,60 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
     }
 
     const data: TmResponse = await res.json()
-    totalPages = Math.min(data.page.totalPages, MAX_PAGES)
+    reportedPages = data.page.totalPages
+    totalPages = Math.min(reportedPages, MAX_PAGES)
 
     for (const item of data._embedded?.events ?? []) {
       if (seen.has(item.id)) continue
-      if (item.dates.status?.code === 'canceled') continue
-      if (item.dates.start.dateTBD || item.dates.start.dateTBA) continue
       seen.add(item.id)
-      if (isKidFamilyEvent(item.name)) continue   // kids/family out of scope
+      stats.fetched++
+      const cancelled = item.dates.status?.code === 'canceled'
+      if (item.dates.start.dateTBD || item.dates.start.dateTBA) {
+        stats.filtered++
+        continue
+      }
+      if (isKidFamilyEvent(item.name)) {   // kids/family out of scope
+        stats.filtered++
+        continue
+      }
 
       // Prefer Ticketmaster's own genre; 'drop' excludes (e.g. Children's
       // Theatre), null falls back to the keyword classifier below.
       const tmCat = tmCategory(item)
-      if (tmCat === 'drop') continue
+      if (tmCat === 'drop') {
+        stats.filtered++
+        continue
+      }
 
       const venue = item._embedded?.venues?.[0]
       const date = item.dates.start.dateTime ?? `${item.dates.start.localDate}T00:00:00Z`
+      lastDate = date
 
       const rawLat = venue?.location?.latitude
       const rawLng = venue?.location?.longitude
       const lat = rawLat ? parseFloat(rawLat) : null
       const lng = rawLng ? parseFloat(rawLng) : null
-      if (lat === null || lng === null) continue
+      if (lat === null || lng === null) {
+        stats.geocode_failed++
+        continue
+      }
 
       // Reverse-geocode via Mapbox to get neighborhood + borough. Also
       // enforces the NYC-bbox rejection — if Ticketmaster hands us coords
       // outside the NYC/NJ box, reverseGeocode returns null and we skip.
       // The neighborhood requirement is the Discover-eligibility gate.
       const labels = await reverseGeocode(lat, lng)
-      if (!labels || !labels.neighborhood) continue
+      if (!labels || !labels.neighborhood) {
+        stats.geocode_failed++
+        continue
+      }
+
+      if (cancelled) stats.cancelled++
 
       const venueName = venue?.name ?? venue?.address?.line1 ?? ''
       events.push({
+        last_seen_at: seenAt,
+        cancelled_at: cancelled ? seenAt : null,
         title: item.name,
         description: '',
         date,
@@ -202,29 +238,59 @@ async function fetchTicketmasterEvents(apiKey: string, maxPages = MAX_PAGES): Pr
     page++
   }
 
-  return events
+  // Deep-paging cap: when the API has more pages than we may read, the
+  // result is sorted by date, so everything before the last date we saw
+  // is fully covered and anything after it is unknown. Sweep only the
+  // covered part.
+  const truncated = reportedPages > maxPages
+  const windowEnd = truncated && lastDate ? new Date(lastDate) : end
+  return { events, stats, windowStart: now, windowEnd, complete: page >= totalPages }
 }
 
 Deno.serve(async (req) => {
   const apiKey = Deno.env.get('TICKETMASTER_API_KEY')
   if (!apiKey) return new Response(JSON.stringify({ error: 'TICKETMASTER_API_KEY not set' }), { status: 500 })
 
+  const supabase = createAdminClient()
+  const run = await startRun(supabase, 'ticketmaster')
+
   try {
     const test = new URL(req.url).searchParams.get('test') === 'true'
-    const events = await fetchTicketmasterEvents(apiKey, test ? 1 : MAX_PAGES)
-    const supabase = createAdminClient()
+    const result = await fetchTicketmasterEvents(apiKey, run.startedAt.toISOString(), test ? 1 : MAX_PAGES)
 
     const { data, error } = await supabase
       .from('events')
-      .upsert(events, { onConflict: 'source,external_id' })
+      .upsert(result.events, { onConflict: 'source,external_id' })
       .select('id')
 
-    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 })
+    if (error) {
+      await finishRun(supabase, run, { ...result.stats, ok: false, error: error.message })
+      return new Response(JSON.stringify({ error: error.message }), { status: 500 })
+    }
+    result.stats.upserted = data?.length ?? 0
 
-    return new Response(JSON.stringify({ synced: data?.length ?? 0 }), {
+    const sweep = test
+      ? { hidden: 0, swept: false, reason: 'test_run' }
+      : await sweepIfSafe(supabase, 'ticketmaster', run, {
+          windowStart: result.windowStart,
+          windowEnd: result.windowEnd,
+          fetched: result.stats.fetched,
+          complete: result.complete,
+        })
+
+    await finishRun(supabase, run, {
+      ...result.stats,
+      ok: true,
+      hidden: sweep.hidden,
+      swept: sweep.swept,
+      sweep_skipped_reason: sweep.reason,
+    })
+
+    return new Response(JSON.stringify({ synced: result.stats.upserted, ...result.stats, ...sweep }), {
       headers: { 'content-type': 'application/json' },
     })
   } catch (err) {
+    await finishRun(supabase, run, { ok: false, error: String(err) })
     return new Response(JSON.stringify({ error: String(err) }), { status: 500 })
   }
 })

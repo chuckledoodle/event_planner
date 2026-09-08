@@ -8,22 +8,45 @@ const SUPPORT_EMAIL = 'cngerard1@gmail.com';
 
 export default function PrivacyScreen() {
   return (
-    <LegalScreen title="Privacy Policy" lastUpdated="August 5, 2026">
+    <LegalScreen title="Privacy Policy" lastUpdated="August 27, 2026">
       <P>
         Our Atlas is an event-planning app for New York City. This policy explains what
         personal data we collect, why we collect it, and who we share it with.
       </P>
 
       <H2>What we collect</H2>
-      <Bullet label="Account:">email address, display name, optional bio, optional profile photo.</Bullet>
+      <Bullet label="Account:">email address, display name, optional bio, optional profile photo, optional phone number.</Bullet>
       <Bullet label="Events you create or RSVP to:">title, date, venue, description, coordinates.</Bullet>
       <Bullet label="Friend graph:">who you&apos;ve added, whose invites you accepted.</Bullet>
       <Bullet label="Diagnostics:">crash reports (Sentry) and product analytics (PostHog) for app quality.</Bullet>
 
       <H2>What we do not collect</H2>
       <Bullet>Device location. Our Atlas never asks for or records your GPS position.</Bullet>
-      <Bullet>Contacts. We don&apos;t read your address book.</Bullet>
+      <Bullet>
+        Your address book. Finding friends from contacts is optional, and when you use it your
+        contacts are read only on your device — see below.
+      </Bullet>
       <Bullet>Advertising identifiers. We don&apos;t track you across other apps or websites.</Bullet>
+
+      <H2>Phone number and finding friends from contacts</H2>
+      <P>
+        Adding a phone number is optional. We text you a code to confirm the number is yours,
+        and only a confirmed number can be used to find you — so nobody can make themselves
+        findable under someone else&apos;s number. We store it for that purpose alone. It is
+        never displayed on your profile and never shared with other users or with anyone
+        outside Our Atlas. You can remove it at any time from Profile → Settings, and being
+        findable this way also requires the &ldquo;Discoverable&rdquo; setting to be on.
+      </P>
+      <P>
+        If you choose to find friends from your contacts, your address book is read on your
+        device only. Each phone number and email address is converted into a scrambled
+        fingerprint (a SHA-256 hash) on your phone, and only those fingerprints are sent to us
+        — never names, and never the addresses or numbers themselves. We compare them against
+        the accounts we hold, return the people who matched, and discard the fingerprints
+        immediately. Contacts who aren&apos;t on Our Atlas are never revealed to us and nothing
+        about them is stored. We never write to your address book, and we never send messages
+        to your contacts.
+      </P>
 
       <H2>Who processes your data</H2>
       <Bullet label="Supabase">— auth, database, storage (US region).</Bullet>

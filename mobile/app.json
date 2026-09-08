@@ -2,7 +2,7 @@
   "expo": {
     "name": "Our Atlas",
     "slug": "atlas",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "atlas",
@@ -17,7 +17,8 @@
     "ios": {
       "bundleIdentifier": "com.chuckgerard.atlas",
       "associatedDomains": [
-        "applinks:event-planner-plum-chi.vercel.app"
+        "applinks:event-planner-plum-chi.vercel.app",
+        "applinks:ouratlas.world"
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -29,6 +30,22 @@
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
             "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhoneNumber",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeContacts",
+            "NSPrivacyCollectedDataTypeLinked": false,
             "NSPrivacyCollectedDataTypeTracking": false,
             "NSPrivacyCollectedDataTypePurposes": [
               "NSPrivacyCollectedDataTypePurposeAppFunctionality"
@@ -128,6 +145,10 @@
             {
               "scheme": "https",
               "host": "event-planner-plum-chi.vercel.app"
+            },
+            {
+              "scheme": "https",
+              "host": "ouratlas.world"
             }
           ],
           "category": [
@@ -135,6 +156,9 @@
             "DEFAULT"
           ]
         }
+      ],
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS"
       ]
     },
     "web": {
@@ -165,7 +189,15 @@
           "icon": "./assets/images/icon.png",
           "color": "#3B7DD8"
         }
-      ]
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Our Atlas uses your contacts only on this device, to show which of the people you already know are on Our Atlas. Your contacts are never uploaded."
+        }
+      ],
+      "expo-image",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

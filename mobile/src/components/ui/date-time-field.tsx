@@ -52,6 +52,15 @@ function serialize(d: Date, mode: Mode): string {
   return `${y}-${m}-${day}T${h}:${min}`;
 }
 
+// The native picker visually clamps a value outside [minimumDate, maximumDate]
+// but only reports a change when the user scrolls, so an unclamped draft would
+// commit the stale (out-of-range) date on Done. Clamp up front instead.
+function clamp(d: Date, min?: Date, max?: Date): Date {
+  if (min && d < min) return min;
+  if (max && d > max) return max;
+  return d;
+}
+
 function parse(value: string | null | undefined): Date {
   if (!value) return new Date();
   // Both 'YYYY-MM-DD' and 'YYYY-MM-DDTHH:MM' parse via Date constructor.
@@ -73,10 +82,10 @@ export default function DateTimeField({
   maximumDate,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Date>(() => parse(value));
+  const [draft, setDraft] = useState<Date>(() => clamp(parse(value), minimumDate, maximumDate));
 
   function openPicker() {
-    setDraft(parse(value));
+    setDraft(clamp(parse(value), minimumDate, maximumDate));
     setOpen(true);
   }
 

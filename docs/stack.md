@@ -72,6 +72,31 @@ vercel logs <deployment-url>      # Live logs
 - **Web**: commit + `git push origin main` → Vercel builds the Expo Web export (~4–7 min; slower than the old Next.js build because it installs `mobile/` deps + runs `expo export`). Rollback = Vercel Instant Rollback.
 - **Mobile**: JS-only changes ship via `eas update`; native changes need `eas build`.
 - Event syncs run on Supabase **pg_cron** → Edge Functions (`supabase/functions/sync-*`); trigger/test locally with `supabase functions serve` or invoke via the Supabase dashboard (no more Vercel cron endpoints).
+- **All pg_cron jobs are PAUSED** (`active = false`, dev + prod, 2026-09-01) to stop Mapbox spend while the app has no users — migration `20260901233732_deactivate_all_cron_jobs.sql`, which documents the re-enable SQL. Syncs only run if invoked by hand.
+
+## Contact matching identifiers
+- Two hashes, two guarantees: `user_phones.phone_sha256` (SMS-verified only) and
+  `users.email_sha256` (generated column over `lower(btrim(email))`; provider-verified for
+  Google/Apple, unverified for password signups).
+- The email hash sits on `users` — safe there only because `users.email` is already world-readable
+  to signed-in users. Don't take that as licence to put other PII on `users`; see CLAUDE.md.
+- Any code hashing an identifier must reuse `mobile/src/lib/{phone,email}.ts`. The client digest
+  and the SQL must agree byte-for-byte or matches silently vanish.
+
+## SMS / phone verification
+- Phone numbers are verified through **Supabase Auth's phone-change flow**, not a custom OTP.
+  `auth.users.phone` is the source of truth; a trigger mirrors confirmed numbers into
+  `public.user_phones` for contact matching. Clients cannot write `user_phones` (RLS).
+- GoTrue stores phone as **bare digits**, not E.164 — anything hashing a phone must re-add the `+`.
+- GoTrue has **no unset-phone operation**; removal goes through the `public.remove_my_phone()` RPC.
+- **Provider plan (2026-09-08):** Twilio Verify first (`[auth.sms.twilio_verify]`, no sender
+  registration, ~$0.05/verification), toll-free plain Twilio (`[auth.sms.twilio]`, ~1¢/text) once
+  its verification is approved. Both blocks live in `supabase/config.toml`; exactly one is
+  `enabled`. SIDs + auth token are `env(...)` — export `SUPABASE_AUTH_SMS_TWILIO_ACCOUNT_SID`,
+  `SUPABASE_AUTH_SMS_TWILIO_VERIFY_SERVICE_SID` (or `_MESSAGING_SERVICE_SID`) and
+  `SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN` before `supabase config push`. `[auth.sms.test_otp]`
+  covers testing without sends. The push replaces the whole `[auth]` block — diff against the
+  dashboard first. After a real send works on dev: flip `PHONE_VERIFICATION_ENABLED`, `eas update`.
 
 ## Known conventions
 - Types over interfaces

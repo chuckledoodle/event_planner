@@ -87,3 +87,23 @@ const KID_BRAND_RE =
 export function isKidFamilyEvent(text: string): boolean {
   return KID_FAMILY_RE.test(text) || KID_BRAND_RE.test(text)
 }
+
+// Civic notices / municipal service listings that NYC.gov publishes on its
+// calendar but that nobody "attends" as a night out: agency office hours
+// (HPD in Your District), recycling drop-offs, school-calendar markers, and
+// bare holiday observances. Title-only, high precision. Applied by the
+// nyc_gov sync. Err strict — Discover is a curated set.
+const CIVIC_NOTICE_RE =
+  /\bHPD\b|in your district|council district|community board|public hearing|know your rights|recycling event|e-?waste|\bshred(ding)?\b|(first|last) day of school|schools? (closed|open)\b/i
+// Calendar observances that appear as a title with nothing else.
+const OBSERVANCE_ONLY = new Set([
+  'columbus day',
+  'yom kippur',
+  "italian heritage day/indigenous people's day",
+])
+
+export function isCivicNoticeEvent(title: string): boolean {
+  if (CIVIC_NOTICE_RE.test(title)) return true
+  const bare = title.replace(/\\/g, '').trim().toLowerCase()
+  return OBSERVANCE_ONLY.has(bare)
+}

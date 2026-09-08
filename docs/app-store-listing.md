@@ -45,6 +45,7 @@ WHAT YOU CAN DO
 BUILT FOR PRIVACY
 
 • No cross-app tracking. No advertising IDs.
+• Finding friends from your contacts is optional and happens on your device — your address book is never uploaded.
 • No device location required. You decide when and where to drop a pin.
 • Only your friends see your RSVPs by default. Friends-of-friends visibility is opt-in and toggleable in Settings.
 • Delete your account any time — Profile → Settings → Delete account. It's permanent and immediate.
@@ -114,6 +115,22 @@ Follow this order — each item below is the Apple category → what to declare.
 - Linked to identity: **Yes**
 - Used for tracking: **No**
 - Purposes: **App Functionality**
+
+### Contact Info → Phone Number
+- Linked to identity: **Yes**
+- Used for tracking: **No**
+- Purposes: **App Functionality**
+- (Optional. Stored so friends who already have the number can find the user. Never displayed on
+  a profile, never shared. Removable from Profile → Settings.)
+
+### Contacts → Contacts
+- Linked to identity: **No**
+- Used for tracking: **No**
+- Purposes: **App Functionality**
+- (Only when the user opts into "Find friends from contacts". The address book is read on-device;
+  each number is SHA-256 hashed locally and only the hashes are sent. Names and raw numbers never
+  leave the device, hashes are never persisted, and non-matches are never revealed. Declared
+  conservatively — the hashes do transit our server, even though nothing is retained.)
 
 ### User Content → Photos or Videos
 - Linked to identity: **Yes**
@@ -238,6 +255,7 @@ Made in NYC. cngerard1@gmail.com
 - ✅ **Account deletion** in-app (Profile → Settings → Delete account — Guideline 5.1.1(v)).
 - ⬜ **Demo account logs in on the prod build** and shows friends + RSVPs (empty account = common rejection).
 - ⬜ **Privacy label matches reality** (no Location, no tracking; Performance Data + Device ID declared).
+- ⬜ **Phone Number + Contacts declared** (added with contact matching; `NSContactsUsageDescription` set via the `expo-contacts` config plugin, `WRITE_CONTACTS` blocked on Android).
 - ⬜ **No crashes / placeholder content** in the core flows (create, RSVP, share, deep link) — the store review is stricter than TestFlight's.
 
 ## Placeholders / must-fix before submission

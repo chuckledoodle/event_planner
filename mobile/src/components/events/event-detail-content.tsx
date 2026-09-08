@@ -10,9 +10,8 @@
 
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { Check, Flag, X } from 'lucide-react-native';
+import { Check, Flag, Share2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { Share2 } from 'lucide-react-native';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -44,6 +43,9 @@ type EventCore = {
   admission_type: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
   creator: { id: string; name: string; profile_photo_url: string | null } | null;
   series: { id: string; name: string; cadence: string | null } | null;
+  // Lifecycle flags (optional: hint-built cores don't carry them).
+  cancelled_at?: string | null;
+  hidden_at?: string | null;
 };
 
 type AttendeeRow = {
@@ -236,7 +238,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     const [{ data: eventRaw }, { data: attendeesRaw }, { data: myInterestRaw }] = await Promise.all([
       supabase
         .from('events')
-        .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,admission_type,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
+        .select('id,title,description,date,venue_name,borough,neighborhood,street_address,cover_image_url,external_url,source,admission_type,cancelled_at,hidden_at,creator:users!created_by(id,name,profile_photo_url),series(id,name,cadence)')
         .eq('id', eventId)
         .maybeSingle(),
       supabase
@@ -360,6 +362,17 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
       <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {core ? (
           <View className="gap-5">
+            {core.cancelled_at ? (
+              <View className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-2.5">
+                <Text className="text-sm font-semibold text-red-300">Cancelled</Text>
+                <Text className="mt-0.5 text-xs text-[#8E8E98]">The organizer cancelled this event.</Text>
+              </View>
+            ) : core.hidden_at ? (
+              <View className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5">
+                <Text className="text-sm font-semibold text-[#F2F2F5]">No longer listed</Text>
+                <Text className="mt-0.5 text-xs text-[#8E8E98]">This event dropped off its source listing. Check the link before going.</Text>
+              </View>
+            ) : null}
             <View className="gap-1.5">
               <Text className="text-[11px] font-semibold uppercase tracking-wider text-[#52525C]">
                 {formatDate(core.date)}

@@ -238,7 +238,9 @@ export default function LoginScreen() {
               autoComplete="email"
               autoCorrect={false}
               keyboardType="email-address"
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+              // text-[16px] not text-base: a lineHeight on an iOS TextInput
+              // clips descenders (p, g) until the field re-lays out.
+              className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
             />
             <TextInput
               value={password}
@@ -248,7 +250,7 @@ export default function LoginScreen() {
               secureTextEntry
               autoCapitalize="none"
               autoComplete="password"
-              className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+              className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
             />
 
             {error ? <Text className="mt-3 text-sm text-red-400">{error}</Text> : null}

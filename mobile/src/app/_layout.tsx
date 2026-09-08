@@ -1,5 +1,4 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, Slot, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
 import { Component, useEffect, useState, type ReactNode } from 'react';
@@ -29,7 +28,9 @@ let didPlaySplash = false;
 // Top-level route segments reachable without authentication. 'auth' covers the
 // web OAuth landing route (/auth/callback), which must not be bounced to /login
 // while the PKCE code exchange is in flight.
-const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app'];
+// 'invite' and 'p' are share-link landing pages: signed-out web visitors must
+// see the inviter / profile before being asked to install or sign in.
+const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app', 'invite', 'p'];
 
 // Hardened init: if Sentry or PostHog throw at startup, the app should still
 // launch. Standalone (preview / production) builds are much stricter than the
@@ -171,7 +172,7 @@ function PushBridge() {
         openEvent(data.eventId);
       } else if (type === 'rsvp' && typeof data.eventId === 'string') {
         openEvent(data.eventId);
-      } else if (type === 'friend_request') {
+      } else if (type === 'friend_request' || type === 'invite_joined') {
         router.push('/(app)/profile');
       }
     });

@@ -18,7 +18,9 @@ import {
   View,
 } from 'react-native';
 
+import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession } from '@/lib/auth';
+import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -92,7 +94,7 @@ export default function SettingsPanel() {
       if (updateError) throw updateError;
 
       await refreshProfile();
-      setStatus({ kind: 'success', msg: 'Avatar updated' });
+      setStatus({ kind: 'success', msg: 'Profile picture updated' });
     } catch (e: unknown) {
       const err = e as { message?: string };
       setStatus({ kind: 'error', msg: err.message ?? 'Upload failed' });
@@ -175,6 +177,18 @@ export default function SettingsPanel() {
           <Text className="mt-2 text-xs text-[#52525C]">Tap to change</Text>
         </View>
 
+        {PHONE_VERIFICATION_ENABLED && session ? (
+          <View className="mt-6 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Phone</Text>
+            <View className="mt-2">
+              <PhoneNumberField
+                userId={session.user.id}
+                helpText="Optional. We'll text you a code to confirm it's yours. Once verified, friends who have your number can find you from their contacts. Never shown on your profile and never shared."
+              />
+            </View>
+          </View>
+        ) : null}
+
         <View className="mt-6 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
           <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>
           <TextInput
@@ -184,7 +198,7 @@ export default function SettingsPanel() {
             placeholderTextColor="#52525C"
             autoCapitalize="words"
             maxLength={100}
-            className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+            className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
           />
 
           <Text className="mt-5 text-xs uppercase tracking-wider text-[#52525C]">Bio</Text>
@@ -196,7 +210,7 @@ export default function SettingsPanel() {
             multiline
             numberOfLines={3}
             maxLength={500}
-            className="mt-2 min-h-[80px] rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+            className="mt-2 min-h-[80px] rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
           />
 
           <View className="mt-6 gap-4 border-t border-white/10 pt-5">

@@ -8,7 +8,7 @@ type Props = {
 };
 
 // Shared row layout: circular avatar (or initial) + name (+ email if provided).
-// Used by friends list, pending requests, email-search, and event-detail attendees.
+// Used by friends list, pending requests, contact matches, and event-detail attendees.
 export default function FriendRow({ name, email, profilePhotoUrl }: Props) {
   return (
     <View className="flex-row items-center gap-3">

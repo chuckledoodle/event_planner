@@ -1,14 +1,18 @@
-// Friends management panel of the Profile screen. Add by email, invite
-// link, pending requests, accepted friends, block-list placeholder.
-// Extracted from pre-restructure profile.tsx so behavior is unchanged.
+// Friends management panel of the Profile screen. Find friends (contacts),
+// share your profile, pending requests, accepted friends.
+// Removed 2026-09-08: add-by-email (enumeration affordance; email remains a
+// passive match key in contact sync) and the generic instant-connect invite
+// link card (one link to share is enough; /invite/<token> still redeems
+// links already out there, and number-bound invites live in Find Friends).
 
+import { ChevronRight, Users } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import EmailSearch from '@/components/friends/email-search';
+import FindFriendsView from '@/components/friends/find-friends-view';
 import FriendsList, { Friend } from '@/components/friends/friends-list';
-import InviteLinkCard from '@/components/friends/invite-link-card';
 import PendingRequests, { PendingRequest } from '@/components/friends/pending-requests';
+import ProfileLinkCard from '@/components/profile/profile-link-card';
 import { useSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -24,10 +28,17 @@ type PendingRow = {
   requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
 };
 
-export default function FriendsPanel() {
-  const { session } = useSession();
+type Props = {
+  /** Switch the Profile screen to the Settings tab (verify-number nudge). */
+  onOpenSettings: () => void;
+};
+
+export default function FriendsPanel({ onOpenSettings }: Props) {
+  const { session, profile } = useSession();
   const userId = session?.user.id;
-  const email = session?.user.email ?? '';
+  // Find Friends renders in place of the panel rather than as a route, so
+  // "back" is local and the Profile tab keeps its state.
+  const [view, setView] = useState<'panel' | 'find'>('panel');
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pending, setPending] = useState<PendingRequest[]>([]);
@@ -74,23 +85,44 @@ export default function FriendsPanel() {
 
   if (!userId) return null;
 
+  if (view === 'find') {
+    return (
+      <FindFriendsView
+        userId={userId}
+        myEmail={session?.user.email ?? null}
+        onBack={() => { setView('panel'); load(); }}
+        onGoToSettings={onOpenSettings}
+      />
+    );
+  }
+
   return (
     <ScrollView
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
-      <View>
-        <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-          Add friend by email
-        </Text>
-        <EmailSearch myUserId={userId} myEmail={email} onRequestSent={load} />
-      </View>
+      {/* Contacts are native-only, so skip the entry point on web rather
+          than leaving a dead row behind. */}
+      {Platform.OS === 'web' ? null : (
+        <Pressable
+          onPress={() => setView('find')}
+          className="mb-8 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-[#3B7DD8]/15">
+            <Users size={18} color="#3B7DD8" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-[#F2F2F5]">Find friends from contacts</Text>
+            <Text className="mt-0.5 text-xs text-[#8E8E98]">See who you know on Our Atlas and invite the rest.</Text>
+          </View>
+          <ChevronRight size={18} color="#52525C" />
+        </Pressable>
+      )}
 
-      <View className="mt-8">
+      <View>
         <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-          Invite link
+          Share your profile
         </Text>
-        <Text className="mb-3 text-sm text-[#52525C]">Share with friends to connect instantly.</Text>
-        <InviteLinkCard myUserId={userId} />
+        <Text className="mb-3 text-sm text-[#52525C]">Send a link, or show a code for a friend to scan.</Text>
+        <ProfileLinkCard myName={profile?.name ?? 'Me'} />
       </View>
 
       {loading ? (
@@ -111,7 +143,6 @@ export default function FriendsPanel() {
             </Text>
             <FriendsList friends={friends} />
           </View>
-
         </>
       )}
     </ScrollView>

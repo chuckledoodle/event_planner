@@ -2,7 +2,8 @@
 // control at the top. Each panel manages its own data + refresh. Kept as
 // three separate files so each stays focused.
 
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,8 +20,19 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'settings', label: 'Settings' },
 ];
 
+function isTab(v: unknown): v is Tab {
+  return v === 'friends' || v === 'chart' || v === 'settings';
+}
+
 export default function ProfileScreen() {
-  const [tab, setTab] = useState<Tab>('friends');
+  // `?tab=settings` lets deep links (invite phone step, verify nudge) land on
+  // a specific panel; the segmented control still owns the state after that.
+  const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(isTab(initialTab) ? initialTab : 'friends');
+
+  useEffect(() => {
+    if (isTab(initialTab)) setTab(initialTab);
+  }, [initialTab]);
 
   return (
     <SafeAreaView className="flex-1 bg-[#080D16]">
@@ -46,7 +58,7 @@ export default function ProfileScreen() {
         })}
       </View>
 
-      {tab === 'friends' ? <FriendsPanel /> : null}
+      {tab === 'friends' ? <FriendsPanel onOpenSettings={() => setTab('settings')} /> : null}
       {tab === 'chart' ? <ChartPanel /> : null}
       {tab === 'settings' ? <SettingsPanel /> : null}
     </SafeAreaView>
