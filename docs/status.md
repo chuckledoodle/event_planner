@@ -53,9 +53,7 @@ and is checked in before UI.
 this morning's accidental overwrite — restored and verified via Management API).
 
 **Needed:**
-- [ ] Chuck: test in dev client Settings — fixed-code number, then real number. Trial accounts
-      only text numbers added as **verified caller IDs** in the Twilio console.
-- [ ] Chuck: confirm Sign in with Apple still works on dev (it was off ~30 min today).
+- [x] Dev test passed (real number verified; Apple sign-in confirmed) 2026-09-08.
 - [ ] Chuck: upgrade Twilio to paid **before** prod users can verify.
 - [ ] Prod push (needs "prod"): prod's `[auth]` differs from dev (allow-list shape, email
       autoconfirm on, no test numbers) → add a `[remotes.prod]` override section before pushing.
@@ -73,11 +71,12 @@ issued, HTTPS + AASA + `/privacy` + `/terms` serving. Dev allow-list has the new
 
 ## Track 4 — Prod catch-up (all gated on "prod")
 - [x] Deploy `sync-nyc-events` with the civic filter (2026-09-08).
-- [ ] Delete the 58 matching prod rows (backed up; awaiting "delete").
-- [ ] **Decide: re-enable pg_cron syncs.** Paused on dev + prod since 2026-09-01 to stop Mapbox
-      spend (migration `20260901233732`, re-enable SQL inside it). With users live, the feed
-      stops refreshing: newest prod NYC.gov row is 2026-10-31. Options: re-enable nyc + curated
-      only, all jobs, or keep manual.
+- [x] Deleted the 58 matching prod rows (2026-09-08; backup in scratchpad).
+- [ ] pg_cron syncs: **keep paused** (Chuck, 2026-09-08). Paused since 09-01 for Mapbox spend;
+      re-enable SQL is in migration `20260901233732`. Newest prod NYC.gov row is 2026-10-31 —
+      revisit before the feed thins out.
+- [ ] Migrations `20260908180000`, `20260908190000` + functions `match-contacts`,
+      `redeem-phone-invite` (+ the already-deployed `sync-nyc-events`) to prod.
 - [ ] Auth config push (Verify + allow-list) via `[remotes.prod]`.
 - [ ] After 1.0.2 ships: nothing else pending.
 
