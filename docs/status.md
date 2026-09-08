@@ -6,11 +6,11 @@ Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouc
 ## Agreed order (2026-09-08) — tick as we go
 1. [x] **Track 2 dev test** — passed 2026-09-08: real number verified via Twilio Verify, Apple
        sign-in confirmed. (`212-555-0001` is owned by seeded user test_carol; use `…0002`.)
-2. [~] **Track 4, NYC part** — filter deployed to prod 2026-09-08; 58 of 3,179 prod rows match,
-       backup taken; **awaiting Chuck's "delete"**. NOTE: all pg_cron jobs are paused on dev+prod
-       since 09-01 (Mapbox cost) — syncs only run by hand; decide when to re-enable (see Track 4).
-3. [~] **Track 1 build** — plumbing landed + applied to dev 2026-09-08 (migration, 2 functions,
-       client lib, domain in app config, AASA). Next: UI file list → approval → UI pass.
+2. [x] **Track 4, NYC part** — filter deployed to prod; 58 civic rows deleted 2026-09-08
+       (3,179 → 3,121; backup in scratchpad). pg_cron stays PAUSED by Chuck's decision.
+3. [~] **Track 1 build** — plumbing + UI landed 2026-09-08 (2 migrations + 3 functions on dev;
+       Find Friends, invites, profile links/QR, add-by-email removed). **Next: Chuck triggers the
+       dev-client build** (expo-sms/expo-clipboard are native) → device test → production build.
 4. [ ] **Track 4, auth part**: Chuck upgrades Twilio → prod `[remotes.prod]` push (Verify + allow-list).
 5. [ ] **Submit 1.0.2** (manual release) → after live: OTA link-base flip to `ouratlas.world`.
 
@@ -28,17 +28,20 @@ chip/input clipping, "Profile picture updated", NYC.gov civic-notice filter (dep
 dev rows removed), contacts merged, Expo package drift fixed (launch crash), compact contacts card,
 `app.json` 1.0.2. Dev client on Chuck's phone runs this.
 
-**Still needed before submission** — the spec scope Chuck approved
-(`docs/specs/contact-sync-and-friend-discovery.md`, phase 3):
-1. Number-bound invites: `invite_links` columns, `create_phone_invite` RPC, `redeem-phone-invite`
-   Edge Function, `expo-sms` send, "Bob joined" push.
-2. Find Friends screen (On Our Atlas / Not on / New since last sync) + `contact_sync_log`.
-3. Remove add-by-email UI.
-4. Profile links: `profile_links` table + RPCs, `/p/[code]` web page, QR, clipboard welcome.
-5. `associatedDomains` += `applinks:ouratlas.world` (+ Android host); AASA `/p/*` path.
-6. Dev-client build → device test (invite path needs a second phone) → production build → submit
-   with manual release. Privacy questionnaire: Contacts + Phone.
-7. After 1.0.2 is live: flip `INVITE_BASE` / `EVENT_URL_BASE` to `ouratlas.world` (OTA).
+**Spec scope (`docs/specs/contact-sync-and-friend-discovery.md`) — built 2026-09-08, on dev:**
+1. [x] Number-bound invites (schema, `create_phone_invite`, `redeem-phone-invite`, `expo-sms`, push).
+2. [x] Find Friends screen + `contact_sync_log` + on-device new-since-last-sync.
+3. [x] Add-by-email removed.
+4. [x] Profile links (`profile_links`, RPCs, `/p/[code]`, QR, clipboard welcome in onboarding).
+5. [x] `associatedDomains` / intent filter / AASA gain `ouratlas.world` + `/p/*`.
+6. [ ] Dev-client build → device test (invite path needs a second phone; web landing pages need
+       the Vercel deploy of this branch) → production build → submit with manual release. Privacy
+       questionnaire: Contacts + Phone.
+7. [ ] After 1.0.2 is live: flip `INVITE_BASE` / `EVENT_URL_BASE` to `ouratlas.world` (OTA).
+
+**Known gaps / follow-ups:** `users` blanket SELECT policy still allows email lookup via API;
+background contact sync + local notifications (phase 5); prod needs both new migrations + 3
+functions when "prod" time comes (Track 4).
 
 **Rule reminder:** >5 files → confirm file list first; plumbing (migrations, functions) lands
 and is checked in before UI.
