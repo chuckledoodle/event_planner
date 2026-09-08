@@ -29,7 +29,7 @@ type PendingRow = {
 };
 
 export default function FriendsPanel() {
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const router = useRouter();
   const userId = session?.user.id;
 
@@ -103,8 +103,8 @@ export default function FriendsPanel() {
         <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
           Share your profile
         </Text>
-        <Text className="mb-3 text-sm text-[#52525C]">Send the link, or let someone scan the code.</Text>
-        <ProfileLinkCard />
+        <Text className="mb-3 text-sm text-[#52525C]">Send a link, or show a code for a friend to scan.</Text>
+        <ProfileLinkCard myName={profile?.name ?? 'Me'} />
       </View>
 
       {loading ? (

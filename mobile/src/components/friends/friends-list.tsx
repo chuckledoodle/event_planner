@@ -20,7 +20,7 @@ export default function FriendsList({ friends }: Props) {
   if (friends.length === 0) {
     return (
       <Text className="py-6 text-center text-sm text-[#52525C]">
-        No friends yet — search by email or share your invite link.
+        No friends yet — find people from your contacts or share your profile.
       </Text>
     );
   }
