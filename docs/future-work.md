@@ -61,9 +61,6 @@ host for Universal Links, so don't set a Vercel redirect on it. Both hosts serve
 new host **alongside** the `.vercel.app` one; (3) flip the URL-base constants via `eas update` once
 that build is live; (4) update `docs/app-store-listing.md` URLs.
 
-**Unrelated cleanup spotted:** stray Vercel project `event-planner-plum-chi`
-(`prj_zaMdnhXkXHNkFwZI1DTFsDB43zic`, created 2026-08-26, no production URL) — looks like an
-accidental `vercel` deploy. The real project is `event-planner`. Safe to delete.
 
 
 ## Contacts feature: parked pre-merge (2026-08-27) → merged into `fix/1.0.2-polish` (2026-09-08)
