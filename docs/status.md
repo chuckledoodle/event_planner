@@ -9,13 +9,13 @@ small branches (`fix/1.0.2-followups`). Prod is level with dev.
        sign-in confirmed. (`212-555-0001` is owned by seeded user test_carol; use `…0002`.)
 2. [x] **Track 4, NYC part** — filter deployed to prod; 58 civic rows deleted 2026-09-08
        (3,179 → 3,121; backup in scratchpad). pg_cron stays PAUSED by Chuck's decision.
-3. [~] **Track 1 build** — plumbing + UI landed 2026-09-08 (2 migrations + 3 functions on dev;
-       Find Friends, invites, profile links/QR, add-by-email removed). **Next: Chuck triggers the
-       dev-client build** (expo-sms/expo-clipboard are native) → device test → production build.
+3. [x] **Track 1 build + solo device test** — done 2026-09-08 (follow-up fixes merged: Find
+       Friends in-tab + cached, share/QR simplified, country-code picker, web rewrites, icons).
 4. [x] **Track 4, auth part** — Twilio paid; prod auth patched via Management API 2026-09-08
        (Verify provider, template, test numbers, allow-list incl. ouratlas.world). `[remotes.prod]`
        override added to config.toml so a future push keeps prod's allow-list.
-5. [ ] **Submit 1.0.2** (manual release) → after live: OTA `EVENT_URL_BASE` flip to `ouratlas.world`.
+5. [~] **Submit 1.0.2** — production build → TestFlight two-phone test (invite + QR) → submit with
+       manual release → after live: OTA `EVENT_URL_BASE` flip to `ouratlas.world`.
 
 Parallel, Chuck's side, non-blocking: toll-free verification; Supabase billing (dev → free org,
 prod org → Pro). Track 3 is done except items folded into 4 and 5.
