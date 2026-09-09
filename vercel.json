@@ -4,6 +4,7 @@
   "outputDirectory": "mobile/dist",
   "framework": null,
   "cleanUrls": true,
+  "trailingSlash": false,
   "rewrites": [
     { "source": "/.well-known/apple-app-site-association", "destination": "/apple-app-site-association" },
     { "source": "/.well-known/assetlinks.json", "destination": "/assetlinks.json" },
