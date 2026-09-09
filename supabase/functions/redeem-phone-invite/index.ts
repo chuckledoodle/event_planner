@@ -27,9 +27,9 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-// Product decision: US numbers only for now (matches the client's toE164
-// default and Twilio geo-permissions).
-const ALLOWED_COUNTRY = 'US'
+// Bare (no +) numbers are read as US, matching the client's default; any
+// valid international number in E.164 form is accepted.
+const DEFAULT_COUNTRY = 'US'
 
 type Status =
   | 'success'
@@ -79,9 +79,10 @@ Deno.serve(async (req) => {
   }
 
   // Same normalization as mobile/src/lib/phone.ts#toE164: default country
-  // US, must be a valid number, must be in the allowed country.
-  const parsed = parsePhoneNumberFromString(body.phone.trim(), ALLOWED_COUNTRY)
-  if (!parsed || !parsed.isValid() || parsed.country !== ALLOWED_COUNTRY) {
+  // US, must be a valid number. The client sends E.164 (with +) once the
+  // user has picked a country, so the default only matters for bare input.
+  const parsed = parsePhoneNumberFromString(body.phone.trim(), DEFAULT_COUNTRY)
+  if (!parsed || !parsed.isValid()) {
     return json({ status: 'invalid_phone' satisfies Status })
   }
   const e164 = parsed.number

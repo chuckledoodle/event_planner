@@ -13,7 +13,10 @@ import PhoneOtpInput from './phone-otp-input';
 
 import { clearDeferredLink, peekDeferredLink } from '@/lib/deferred-link';
 import { redeemPhoneInvite } from '@/lib/friend-discovery';
-import { formatForDisplay, toE164 } from '@/lib/phone';
+import { DEFAULT_COUNTRY, formatForDisplay, toE164 } from '@/lib/phone';
+import type { CountryCode } from 'libphonenumber-js';
+
+import CountryCodePicker from './country-code-picker';
 import {
   getVerifiedPhone,
   removePhone,
@@ -37,6 +40,7 @@ type Step =
 export default function PhoneNumberField({ userId, helpText, onVerified }: Props) {
   const [step, setStep] = useState<Step>({ kind: 'loading' });
   const [draft, setDraft] = useState('');
+  const [country, setCountry] = useState<CountryCode>(DEFAULT_COUNTRY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Name of the inviter we just auto-connected with, for a one-line confirmation.
@@ -62,7 +66,7 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
 
   async function handleStart() {
     setError(null);
-    const e164 = toE164(draft.trim());
+    const e164 = toE164(draft.trim(), country);
     if (!e164) return setError("That doesn't look like a valid phone number");
 
     // A number-bound invite (link texted to this number) proves ownership
@@ -176,11 +180,9 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
   return (
     <View>
       <View className="flex-row gap-2">
-        {/* US only for now: a fixed +1 removes the "do I type the country
-            code?" question. toE164 defaults to US and tolerates a typed +1. */}
-        <View className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3">
-          <Text className="text-[16px] text-[#8E8E98]">+1</Text>
-        </View>
+        {/* +1 preselected; tap to pick another country. The number is
+            parsed for the chosen country, so users type the national part. */}
+        <CountryCodePicker value={country} onChange={setCountry} />
         <TextInput
           value={draft}
           onChangeText={setDraft}

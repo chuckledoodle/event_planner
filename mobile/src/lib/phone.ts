@@ -14,7 +14,12 @@
 // encode(digest(phone_e164, 'sha256'), 'hex') on the same input.
 
 import * as Crypto from 'expo-crypto';
-import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+import {
+  getCountries,
+  getCountryCallingCode,
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from 'libphonenumber-js';
 
 // Contacts frequently store bare national numbers with no country code.
 // Assume US, matching the app's NYC focus (see the spec).
@@ -38,6 +43,43 @@ export function toE164(raw: string, country: CountryCode = DEFAULT_COUNTRY): str
   } catch {
     return null;
   }
+}
+
+export type CountryOption = { code: CountryCode; name: string; dial: string };
+
+// Hermes ships partial Intl; DisplayNames may be missing. Fall back to a
+// short English map for the common cases and the ISO code otherwise.
+const FALLBACK_NAMES: Partial<Record<CountryCode, string>> = {
+  US: 'United States', CA: 'Canada', MX: 'Mexico', GB: 'United Kingdom', IE: 'Ireland',
+  FR: 'France', DE: 'Germany', ES: 'Spain', IT: 'Italy', NL: 'Netherlands', PT: 'Portugal',
+  BR: 'Brazil', AR: 'Argentina', CO: 'Colombia', AU: 'Australia', NZ: 'New Zealand',
+  IN: 'India', JP: 'Japan', KR: 'South Korea', CN: 'China', SG: 'Singapore', IL: 'Israel',
+  ZA: 'South Africa', NG: 'Nigeria', PH: 'Philippines', DO: 'Dominican Republic',
+  JM: 'Jamaica', PR: 'Puerto Rico', TT: 'Trinidad and Tobago', PL: 'Poland', SE: 'Sweden',
+};
+
+function countryName(code: CountryCode): string {
+  try {
+    const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+    return dn.of(code) ?? FALLBACK_NAMES[code] ?? code;
+  } catch {
+    return FALLBACK_NAMES[code] ?? code;
+  }
+}
+
+let cachedOptions: CountryOption[] | null = null;
+
+/** Every country the library knows, with dial code, sorted by name; US first. */
+export function countryOptions(): CountryOption[] {
+  if (cachedOptions) return cachedOptions;
+  const all = getCountries().map((code) => ({ code, name: countryName(code), dial: `+${getCountryCallingCode(code)}` }));
+  all.sort((a, b) => (a.code === DEFAULT_COUNTRY ? -1 : b.code === DEFAULT_COUNTRY ? 1 : a.name.localeCompare(b.name)));
+  cachedOptions = all;
+  return all;
+}
+
+export function dialCodeOf(code: CountryCode): string {
+  return `+${getCountryCallingCode(code)}`;
 }
 
 /** Lowercase hex SHA-256 of an E.164 string. Must match the DB trigger. */
