@@ -6,7 +6,7 @@
 
 import { X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { getOrCreateProfileCode, profileUrl } from '@/lib/friend-discovery';
@@ -30,7 +30,9 @@ export default function ProfileLinkCard({ myName }: Props) {
   async function share() {
     if (!url) return;
     try {
-      await Share.share({ message: `Find me on Our Atlas: ${url}`, url });
+      // iOS concatenates `message` and `url` for Copy, which pastes the link
+      // twice. Share only the URL there; Messages/Mail still get a preview.
+      await Share.share(Platform.OS === 'ios' ? { url } : { message: url });
     } catch {
       // user dismissed
     }
