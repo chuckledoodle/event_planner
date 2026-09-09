@@ -191,19 +191,23 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
           textContentType="telephoneNumber"
           maxLength={24}
           onSubmitEditing={handleStart}
-          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+          // Digits get generous default tracking on iOS; tighten so the
+          // placeholder fits between the +1 box and the button on small
+          // screens. text-[16px] (not text-base) avoids descender clipping.
+          style={{ letterSpacing: -0.4 }}
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-[16px] text-[#F2F2F5]"
         />
         <Pressable
           onPress={handleStart}
           disabled={!draft.trim() || busy}
-          className="shrink-0 items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-40">
+          className="shrink-0 items-center justify-center rounded-xl bg-[#3B7DD8] px-3 py-3 active:opacity-80 disabled:opacity-40">
           {busy
             ? <ActivityIndicator color="#fff" />
             : <Text className="text-sm font-semibold text-white">Send code</Text>}
         </Pressable>
       </View>
 
-      <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">US numbers only for now. {helpText}</Text>
+      <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
 
       {error ? <Text className="mt-2 text-sm text-red-400">{error}</Text> : null}
     </View>
