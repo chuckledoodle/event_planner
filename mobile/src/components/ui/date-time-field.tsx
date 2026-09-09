@@ -61,6 +61,24 @@ function clamp(d: Date, min?: Date, max?: Date): Date {
   return d;
 }
 
+function shortDate(d: Date): string {
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function isToday(d: Date): boolean {
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+}
+
+function describeRange(min?: Date, max?: Date): string | null {
+  if (!min && !max) return null;
+  const from = min ? (isToday(min) ? 'Today' : shortDate(min)) : null;
+  const to = max ? shortDate(max) : null;
+  if (from && to) return `${from} through ${to}`;
+  if (from) return `From ${from}`;
+  return `Up to ${to}`;
+}
+
 function parse(value: string | null | undefined): Date {
   if (!value) return new Date();
   // Both 'YYYY-MM-DD' and 'YYYY-MM-DDTHH:MM' parse via Date constructor.
@@ -106,6 +124,9 @@ export default function DateTimeField({
 
   const displayValue = value ? formatDateForDisplay(parse(value), mode) : placeholder;
   const hasValue = Boolean(value);
+  // Spell the bounds out so the wheel's snap-back is never a mystery, e.g.
+  // "Today through Sep 9, 2027".
+  const rangeHint = describeRange(minimumDate, maximumDate);
 
   return (
     <>
@@ -135,15 +156,17 @@ export default function DateTimeField({
                 <Text className="text-sm font-semibold text-[#3B7DD8]">Done</Text>
               </Pressable>
             </View>
+            {rangeHint ? (
+              <Text className="px-5 pb-1 text-center text-xs text-[#8E8E98]">{rangeHint}</Text>
+            ) : null}
             <View className="items-center px-5 py-3">
               <DateTimePicker
                 value={draft}
                 mode={mode}
-                // iOS: the calendar greys out days outside [min, max] so they
-                // can't be picked at all, whereas the wheel lets you spin past
-                // the bound and only snaps back afterwards. Wheel stays for
-                // date+time, where a calendar has no time control.
-                display={Platform.OS === 'ios' ? (mode === 'date' ? 'inline' : 'spinner') : 'default'}
+                // Wheel on iOS (Chuck's preference over the inline calendar).
+                // It snaps back when spun past a bound; the range line above
+                // the wheel says what the bounds are, and commit() clamps.
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                 onChange={handleChange}
                 minimumDate={minimumDate}
                 maximumDate={maximumDate}
