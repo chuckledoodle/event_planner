@@ -176,10 +176,15 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
   return (
     <View>
       <View className="flex-row gap-2">
+        {/* US only for now: a fixed +1 removes the "do I type the country
+            code?" question. toE164 defaults to US and tolerates a typed +1. */}
+        <View className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3">
+          <Text className="text-[16px] text-[#8E8E98]">+1</Text>
+        </View>
         <TextInput
           value={draft}
           onChangeText={setDraft}
-          placeholder="+1 212 555 0123"
+          placeholder="(212) 555-0123"
           placeholderTextColor="#52525C"
           keyboardType="phone-pad"
           autoComplete="tel"
@@ -198,7 +203,7 @@ export default function PhoneNumberField({ userId, helpText, onVerified }: Props
         </Pressable>
       </View>
 
-      <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
+      <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">US numbers only for now. {helpText}</Text>
 
       {error ? <Text className="mt-2 text-sm text-red-400">{error}</Text> : null}
     </View>
