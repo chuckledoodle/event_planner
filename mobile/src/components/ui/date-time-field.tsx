@@ -90,7 +90,9 @@ export default function DateTimeField({
   }
 
   function commit() {
-    onChange(serialize(draft, mode));
+    // Belt and braces: the native picker reports clamped values, but never
+    // let anything outside the bounds be committed regardless.
+    onChange(serialize(clamp(draft, minimumDate, maximumDate), mode));
     setOpen(false);
   }
 
@@ -137,7 +139,11 @@ export default function DateTimeField({
               <DateTimePicker
                 value={draft}
                 mode={mode}
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                // iOS: the calendar greys out days outside [min, max] so they
+                // can't be picked at all, whereas the wheel lets you spin past
+                // the bound and only snaps back afterwards. Wheel stays for
+                // date+time, where a calendar has no time control.
+                display={Platform.OS === 'ios' ? (mode === 'date' ? 'inline' : 'spinner') : 'default'}
                 onChange={handleChange}
                 minimumDate={minimumDate}
                 maximumDate={maximumDate}
