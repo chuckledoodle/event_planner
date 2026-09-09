@@ -1,7 +1,8 @@
 # Status — 2026-09-08
 
 Living snapshot of in-flight work. Update when a track moves; delete tracks when they land.
-Branch for everything below: `fix/1.0.2-polish` (not pushed, no PR). Prod untouched all day.
+`fix/1.0.2-polish` merged to main + pushed 2026-09-08 evening (Vercel deployed). Follow-ups go on
+small branches (`fix/1.0.2-followups`). Prod is level with dev.
 
 ## Agreed order (2026-09-08) — tick as we go
 1. [x] **Track 2 dev test** — passed 2026-09-08: real number verified via Twilio Verify, Apple
