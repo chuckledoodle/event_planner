@@ -33,7 +33,7 @@ export default function ProfileLinkScreen() {
   const { session, loading } = useSession();
   const { openFriend } = useFriendSheet();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [request, setRequest] = useState<'idle' | 'sending' | 'sent' | 'self' | 'error'>('idle');
+  const [request, setRequest] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
   useEffect(() => {
     let cancelled = false;
@@ -60,9 +60,10 @@ export default function ProfileLinkScreen() {
     Linking.openURL(APP_STORE_URL);
   }
 
+  const isMe = state.kind === 'ready' && !!session && state.profile.id === session.user.id;
+
   async function addFriend() {
-    if (state.kind !== 'ready' || !session) return;
-    if (state.profile.id === session.user.id) return setRequest('self');
+    if (state.kind !== 'ready' || !session || isMe) return;
     setRequest('sending');
     const { error } = await supabase
       .from('friendships')
@@ -98,14 +99,28 @@ export default function ProfileLinkScreen() {
               )}
             </View>
             <Text className="mt-4 text-center text-xl font-bold text-[#F2F2F5]">{state.profile.name}</Text>
-            <Text className="mt-1 text-center text-sm text-[#8E8E98]">is on Our Atlas</Text>
+            <Text className="mt-1 text-center text-sm text-[#8E8E98]">
+              {isMe ? 'This is your profile link' : 'is on Our Atlas'}
+            </Text>
 
-            {session ? (
+            {isMe ? (
+              <View className="mt-8 w-full max-w-xs gap-2">
+                <Text className="text-center text-sm text-[#8E8E98]">
+                  Anyone who opens it sees this page and can send you a friend request.
+                </Text>
+                <Pressable
+                  onPress={() => router.replace({ pathname: '/(app)/profile', params: { tab: 'friends' } })}
+                  className="mt-2 items-center rounded-xl bg-[#3B7DD8] px-6 py-3 active:opacity-80">
+                  <Text className="text-sm font-semibold text-white">Share it from Friends</Text>
+                </Pressable>
+                <Pressable onPress={() => router.replace('/')} className="items-center py-2 active:opacity-70">
+                  <Text className="text-xs text-[#52525C]">Back to the map</Text>
+                </Pressable>
+              </View>
+            ) : session ? (
               <View className="mt-8 w-full max-w-xs gap-2">
                 {request === 'sent' ? (
                   <Text className="text-center text-sm font-medium text-emerald-400">Request sent!</Text>
-                ) : request === 'self' ? (
-                  <Text className="text-center text-sm text-[#8E8E98]">That’s your own link.</Text>
                 ) : (
                   <Pressable onPress={addFriend} disabled={request === 'sending'} className="items-center rounded-xl bg-[#3B7DD8] px-6 py-3 active:opacity-80 disabled:opacity-50">
                     {request === 'sending'
