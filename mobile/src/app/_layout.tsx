@@ -2,7 +2,7 @@ import { DarkTheme, DefaultTheme, Slot, ThemeProvider, useRouter, useSegments } 
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
 import { Component, useEffect, useState, type ReactNode } from 'react';
-import { Text, useColorScheme, View } from 'react-native';
+import { Platform, Text, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Sentry from '@sentry/react-native';
 
@@ -22,8 +22,9 @@ import { useUnreadShareCount } from '@/lib/shared-events';
 SplashScreen.preventAutoHideAsync();
 
 // Module-level so the startup splash shows once per cold start only —
-// backgrounding + resuming should not replay it.
-let didPlaySplash = false;
+// backgrounding + resuming should not replay it. Native only: on the web
+// it reads as a stray animation on every page load, so it is skipped.
+let didPlaySplash = Platform.OS === 'web';
 
 // Top-level route segments reachable without authentication. 'auth' covers the
 // web OAuth landing route (/auth/callback), which must not be bounced to /login

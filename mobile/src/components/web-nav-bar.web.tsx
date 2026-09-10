@@ -12,6 +12,7 @@ import { Apple, Calendar, ChevronDown, Sparkles, User, Users, type LucideIcon } 
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { APP_STORE_URL } from '@/lib/app-store';
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
 import { useUnreadShareCount } from '@/lib/shared-events';
 
@@ -123,8 +124,14 @@ function NavItem({
 
 function GetAppButton() {
   const router = useRouter();
+  // Phone browser → straight to the App Store; desktop → the QR page.
+  const onPress = () => {
+    const onPhone = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (onPhone) window.location.href = APP_STORE_URL;
+    else router.push('/get-app');
+  };
   return (
-    <Pressable onPress={() => router.push('/get-app')} style={styles.iosBtn}>
+    <Pressable onPress={onPress} style={styles.iosBtn}>
       <Apple size={16} color="#fff" strokeWidth={0} fill="#fff" />
       <Text style={styles.iosBtnText}>Get the iOS App!</Text>
     </Pressable>
