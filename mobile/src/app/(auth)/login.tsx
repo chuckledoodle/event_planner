@@ -14,6 +14,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { User } from '@supabase/supabase-js';
 
+import { Apple } from 'lucide-react-native';
+
+import { APP_STORE_URL } from '@/lib/app-store';
 import { useSession } from '@/lib/auth';
 import {
   getLastAuthProvider,
@@ -286,6 +289,15 @@ export default function LoginScreen() {
               </Text>
             </Pressable>
           </View>
+
+          {Platform.OS === 'web' ? (
+            <Pressable
+              onPress={() => Linking.openURL(APP_STORE_URL)}
+              className="mt-6 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 active:opacity-70">
+              <Apple size={14} color="#F2F2F5" strokeWidth={0} fill="#F2F2F5" />
+              <Text className="text-sm text-[#F2F2F5]">Get the iOS app</Text>
+            </Pressable>
+          ) : null}
 
         </View>
       </KeyboardAvoidingView>
