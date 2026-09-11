@@ -385,20 +385,21 @@ async function computeRecommended(
     .map((s) => s.event);
 }
 
+// Aggregate only: event_interests rows are readable for your network alone
+// (RLS, 2026-09-11), so a client-side count would undercount. The RPC is
+// SECURITY DEFINER and returns per-event totals, nothing about who.
 async function loadRsvpCounts(eventIds: string[]): Promise<Map<string, number>> {
-  const chunks: PromiseLike<{ event_id: string }[]>[] = [];
+  const chunks: PromiseLike<{ event_id: string; rsvp_count: number }[]>[] = [];
   for (let i = 0; i < eventIds.length; i += CHUNK) {
     const chunk = eventIds.slice(i, i + CHUNK);
     chunks.push(
       supabase
-        .from('event_interests')
-        .select('event_id')
-        .in('event_id', chunk)
-        .then(({ data }) => (data ?? []) as { event_id: string }[]),
+        .rpc('event_rsvp_counts', { event_ids: chunk })
+        .then(({ data }) => (data ?? []) as { event_id: string; rsvp_count: number }[]),
     );
   }
   const results = await Promise.all(chunks);
   const counts = new Map<string, number>();
-  for (const rows of results) for (const row of rows) counts.set(row.event_id, (counts.get(row.event_id) ?? 0) + 1);
+  for (const rows of results) for (const row of rows) counts.set(row.event_id, Number(row.rsvp_count));
   return counts;
 }

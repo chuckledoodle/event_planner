@@ -26,7 +26,13 @@ function describe(error: { message?: string; status?: number } | null, fallback:
   if (/already registered|duplicate|unique/i.test(raw)) {
     return 'That number is already verified on another account.';
   }
-  return raw || fallback;
+  if (/provider|twilio|unverified|compliance|caller id/i.test(raw)) {
+    // Twilio-side rejection (account restriction, carrier, etc.). Nothing the
+    // user can fix from here; the raw text once showed a compliance notice.
+    return "We couldn't text that number right now. Try again later.";
+  }
+  if (raw) console.warn('[phone-verification] unmapped auth error:', raw);
+  return fallback;
 }
 
 /**

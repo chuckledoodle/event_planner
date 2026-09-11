@@ -1,6 +1,10 @@
 // /p/<code> -- someone's profile share link (Universal Link + web page).
 //
-// Signed in (app or web): name + photo + Add friend / View profile.
+// Signed in (app or web): name + photo + the live relation to this person:
+// Add friend / Request sent / Accept request / You're friends. The relation
+// is read on open and kept fresh over Realtime, so when the other side
+// accepts while this screen is up it flips on its own and their profile
+// sheet opens. Opening the link also dismisses any sheet that was up.
 // Signed out (web, typically no app): name + photo + "Open in Our Atlas"
 // which drops `ouratlas:profile:<code>` on the clipboard so a fresh install
 // can land here after onboarding (see lib/deferred-link), then goes to the
@@ -10,16 +14,19 @@
 import Head from 'expo-router/head';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 
+import { useEventSheet } from '@/components/events/event-sheet-context';
+import { useShareSheet } from '@/components/events/share-sheet-context';
 import { useFriendSheet } from '@/components/friends/friend-sheet-context';
 import { APP_STORE_URL } from '@/lib/app-store';
 import { useSession } from '@/lib/auth';
 import { clipboardPayload, stashDeferredLink } from '@/lib/deferred-link';
 import { profileByCode, type PublicProfile } from '@/lib/friend-discovery';
+import { describeFriendship, lookupFriendship, sendFriendRequest } from '@/lib/friend-requests';
 import { supabase } from '@/lib/supabase';
 
 type State =
@@ -27,13 +34,34 @@ type State =
   | { kind: 'missing' }
   | { kind: 'ready'; profile: PublicProfile };
 
+// Where we stand with this person. 'unknown' until the first lookup lands.
+type Relation = 'unknown' | 'none' | 'sent' | 'received' | 'friends';
+
 export default function ProfileLinkScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
   const { session, loading } = useSession();
-  const { openFriend } = useFriendSheet();
+  const { closeEvent, bumpRefresh } = useEventSheet();
+  const { openFriend, closeFriend } = useFriendSheet();
+  const { closeShare } = useShareSheet();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [request, setRequest] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [relation, setRelation] = useState<Relation>('unknown');
+  const [receivedId, setReceivedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const myId = session?.user.id ?? null;
+  const otherId = state.kind === 'ready' ? state.profile.id : null;
+  const isMe = !!myId && myId === otherId;
+
+  // A link opened from an event list or a share sheet should land on this
+  // page alone, not underneath whatever sheet was up.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    closeEvent();
+    closeFriend();
+    closeShare();
+  }, [closeEvent, closeFriend, closeShare]);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +78,47 @@ export default function ProfileLinkScreen() {
     stashDeferredLink({ kind: 'profile', code }).then(() => router.replace('/(auth)/login'));
   }, [loading, session, code, router]);
 
+  const refreshRelation = useCallback(async () => {
+    if (!myId || !otherId || myId === otherId) return;
+    try {
+      const rel = describeFriendship(await lookupFriendship(myId, otherId), myId);
+      if (!rel) setRelation('none');
+      else if (rel.status === 'already_friends') setRelation('friends');
+      else if (rel.status === 'already_pending') setRelation('sent');
+      else if (rel.status === 'received') {
+        setReceivedId(rel.friendshipId);
+        setRelation('received');
+      }
+    } catch {
+      // keep the last known relation; the button still works
+    }
+  }, [myId, otherId]);
+
+  useEffect(() => {
+    refreshRelation();
+  }, [refreshRelation]);
+
+  // Realtime: rows where I'm either side. Covers "they accepted my request"
+  // and "they asked me first while I was looking at this page".
+  useEffect(() => {
+    if (!myId || !otherId || myId === otherId) return;
+    const onChange = () => { refreshRelation(); };
+    const channel = supabase
+      .channel(`profile-link:${myId}:${otherId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships', filter: `requester_id=eq.${myId}` }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${myId}` }, onChange)
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [myId, otherId, refreshRelation]);
+
+  // Friends (already, or just now): go straight to their profile.
+  const openedRef = useRef(false);
+  useEffect(() => {
+    if (relation !== 'friends' || Platform.OS === 'web' || openedRef.current || state.kind !== 'ready') return;
+    openedRef.current = true;
+    openFriend(state.profile.id, { name: state.profile.name, profilePhotoUrl: state.profile.profile_photo_url });
+  }, [relation, state, openFriend]);
+
   async function openInApp() {
     if (!code) return;
     try {
@@ -60,15 +129,33 @@ export default function ProfileLinkScreen() {
     Linking.openURL(APP_STORE_URL);
   }
 
-  const isMe = state.kind === 'ready' && !!session && state.profile.id === session.user.id;
-
   async function addFriend() {
-    if (state.kind !== 'ready' || !session || isMe) return;
-    setRequest('sending');
+    if (!myId || !otherId || isMe) return;
+    setBusy(true);
+    setFailed(false);
+    const result = await sendFriendRequest(myId, otherId);
+    setBusy(false);
+    if (result.status === 'sent' || result.status === 'already_pending') setRelation('sent');
+    else if (result.status === 'already_friends') setRelation('friends');
+    else if (result.status === 'received') {
+      setReceivedId(result.friendshipId);
+      setRelation('received');
+    } else setFailed(true);
+  }
+
+  async function acceptRequest() {
+    if (!myId || !receivedId) return;
+    setBusy(true);
+    setFailed(false);
     const { error } = await supabase
       .from('friendships')
-      .insert({ requester_id: session.user.id, addressee_id: state.profile.id, status: 'pending' });
-    setRequest(error ? 'error' : 'sent');
+      .update({ status: 'accepted', accepted_at: new Date().toISOString() })
+      .eq('id', receivedId)
+      .eq('addressee_id', myId);
+    setBusy(false);
+    if (error) return setFailed(true);
+    setRelation('friends');
+    bumpRefresh();
   }
 
   return (
@@ -100,7 +187,13 @@ export default function ProfileLinkScreen() {
             </View>
             <Text className="mt-4 text-center text-xl font-bold text-[#F2F2F5]">{state.profile.name}</Text>
             <Text className="mt-1 text-center text-sm text-[#8E8E98]">
-              {isMe ? 'This is your profile link' : 'is on Our Atlas'}
+              {isMe
+                ? 'This is your profile link'
+                : relation === 'friends'
+                  ? "You're friends"
+                  : relation === 'received'
+                    ? 'sent you a friend request'
+                    : 'is on Our Atlas'}
             </Text>
 
             {isMe ? (
@@ -119,17 +212,25 @@ export default function ProfileLinkScreen() {
               </View>
             ) : session ? (
               <View className="mt-8 w-full max-w-xs gap-2">
-                {request === 'sent' ? (
-                  <Text className="text-center text-sm font-medium text-emerald-400">Request sent!</Text>
-                ) : (
-                  <Pressable onPress={addFriend} disabled={request === 'sending'} className="items-center rounded-xl bg-[#3B7DD8] px-6 py-3 active:opacity-80 disabled:opacity-50">
-                    {request === 'sending'
+                {relation === 'sent' ? (
+                  <Text className="text-center text-sm font-medium text-emerald-400">
+                    Request sent — you’ll be connected once they accept.
+                  </Text>
+                ) : relation === 'received' ? (
+                  <Pressable onPress={acceptRequest} disabled={busy} className="items-center rounded-xl bg-[#3B7DD8] px-6 py-3 active:opacity-80 disabled:opacity-50">
+                    {busy ? <ActivityIndicator color="#fff" /> : <Text className="text-sm font-semibold text-white">Accept request</Text>}
+                  </Pressable>
+                ) : relation === 'friends' ? null : (
+                  <Pressable onPress={addFriend} disabled={busy} className="items-center rounded-xl bg-[#3B7DD8] px-6 py-3 active:opacity-80 disabled:opacity-50">
+                    {busy
                       ? <ActivityIndicator color="#fff" />
-                      : <Text className="text-sm font-semibold text-white">{request === 'error' ? 'Failed — retry' : 'Add friend'}</Text>}
+                      : <Text className="text-sm font-semibold text-white">{failed ? 'Failed — retry' : 'Add friend'}</Text>}
                   </Pressable>
                 )}
                 {Platform.OS !== 'web' ? (
-                  <Pressable onPress={() => openFriend(state.profile.id)} className="items-center rounded-xl border border-white/10 bg-white/5 px-6 py-3 active:opacity-70">
+                  <Pressable
+                    onPress={() => openFriend(state.profile.id, { name: state.profile.name, profilePhotoUrl: state.profile.profile_photo_url })}
+                    className="items-center rounded-xl border border-white/10 bg-white/5 px-6 py-3 active:opacity-70">
                     <Text className="text-sm font-medium text-[#F2F2F5]">View profile</Text>
                   </Pressable>
                 ) : null}

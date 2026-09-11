@@ -1,7 +1,8 @@
 // /invite/<token> -- both kinds of invite link.
 //
 // Generic link (no target number): signed-in tap = instant friendship via
-// redeem_invite_link, as before.
+// redeem_invite_link, then the inviter's profile sheet opens over the map.
+// Opening the link dismisses any sheet that was up.
 // Number-bound link: the RPC answers 'phone_required'; the token is stashed
 // and the phone step (onboarding or Settings) redeems it against the number
 // the user types -- see lib/friend-discovery.redeemPhoneInvite.
@@ -19,6 +20,9 @@ import { ActivityIndicator, Linking, Platform, Pressable, Text, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 
+import { useEventSheet } from '@/components/events/event-sheet-context';
+import { useShareSheet } from '@/components/events/share-sheet-context';
+import { useFriendSheet } from '@/components/friends/friend-sheet-context';
 import { APP_STORE_URL } from '@/lib/app-store';
 import { useSession } from '@/lib/auth';
 import { clipboardPayload, stashDeferredLink } from '@/lib/deferred-link';
@@ -34,7 +38,7 @@ type State =
   | { kind: 'pending' }
   | { kind: 'landing'; preview: InvitePreview | null }
   | { kind: 'success' }
-  | { kind: 'already' }
+  | { kind: 'already'; inviterId?: string }
   | { kind: 'phone_required'; preview: InvitePreview | null }
   | { kind: 'error'; message: string };
 
@@ -42,7 +46,23 @@ export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const router = useRouter();
   const { session, loading } = useSession();
+  const { closeEvent, bumpRefresh } = useEventSheet();
+  const { openFriend, closeFriend } = useFriendSheet();
+  const { closeShare } = useShareSheet();
   const [state, setState] = useState<State>({ kind: 'pending' });
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    closeEvent();
+    closeFriend();
+    closeShare();
+  }, [closeEvent, closeFriend, closeShare]);
+
+  function showInviter(inviterId: string | undefined, preview: InvitePreview | null) {
+    router.replace('/');
+    if (Platform.OS === 'web' || !inviterId) return;
+    openFriend(inviterId, preview ? { name: preview.name, profilePhotoUrl: preview.profile_photo_url } : undefined);
+  }
 
   useEffect(() => {
     if (loading) return;
@@ -63,12 +83,17 @@ export default function InviteScreen() {
       if (error) return setState({ kind: 'error', message: error.message });
       const result = data as RpcResponse;
       switch (result.status) {
-        case 'success':
+        case 'success': {
           setState({ kind: 'success' });
-          setTimeout(() => router.replace('/'), 800);
+          // New friend: the map + feeds should show their RSVPs right away.
+          bumpRefresh();
+          const preview = await invitePreview(token);
+          if (cancelled) return;
+          setTimeout(() => showInviter(result.inviter_id, preview), 800);
           break;
+        }
         case 'already_friends':
-          setState({ kind: 'already' });
+          setState({ kind: 'already', inviterId: result.inviter_id });
           break;
         case 'phone_required': {
           await stashDeferredLink({ kind: 'invite', token });
@@ -89,6 +114,9 @@ export default function InviteScreen() {
     }
     run();
     return () => { cancelled = true; };
+    // showInviter/bumpRefresh are stable context callbacks + router; the RPC
+    // must run once per token/session, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, session, loading, router]);
 
   async function openInApp() {
@@ -160,14 +188,20 @@ export default function InviteScreen() {
             </Text>
             <Text className="mt-2 text-center text-sm text-[#8E8E98]">
               {state.kind === 'success'
-                ? 'Taking you to the map…'
+                ? 'Opening their profile…'
                 : state.kind === 'already'
                   ? "You're already connected."
                   : state.kind === 'error'
                     ? state.message
                     : ''}
             </Text>
-            {state.kind !== 'success' ? (
+            {state.kind === 'already' ? (
+              <Pressable
+                onPress={() => showInviter(state.inviterId, null)}
+                className="mt-8 rounded-xl bg-[#3B7DD8] px-6 py-2.5 active:opacity-80">
+                <Text className="text-sm font-semibold text-white">{state.inviterId && Platform.OS !== 'web' ? 'View profile' : 'Go to map'}</Text>
+              </Pressable>
+            ) : state.kind !== 'success' ? (
               <Pressable onPress={() => router.replace('/')} className="mt-8 rounded-xl bg-[#3B7DD8] px-6 py-2.5 active:opacity-80">
                 <Text className="text-sm font-semibold text-white">Go to map</Text>
               </Pressable>

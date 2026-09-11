@@ -57,7 +57,10 @@ async function saveAppleName(
 }
 
 export default function LoginScreen() {
-  const { refreshProfile } = useSession();
+  const { session, profile, profileError, refreshProfile } = useSession();
+  // Signed in but the users row didn't load: AuthGate can't route, so say so
+  // here instead of leaving a silent, stuck login screen.
+  const profileStalled = !!session && !profile && !!profileError;
   const [mode, setMode] = useState<Mode>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -202,7 +205,20 @@ export default function LoginScreen() {
           </Text>
 
           <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
-            {lastProvider ? (
+            {profileStalled ? (
+              <View className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                <Text className="text-sm text-[#F2F2F5]">You&apos;re signed in, but we couldn&apos;t load your profile.</Text>
+                <Text className="mt-1 text-xs text-[#8E8E98]">{profileError}</Text>
+                <View className="mt-3 flex-row gap-2">
+                  <Pressable onPress={() => refreshProfile()} className="rounded-lg bg-[#3B7DD8] px-3 py-1.5 active:opacity-80">
+                    <Text className="text-xs font-semibold text-white">Retry</Text>
+                  </Pressable>
+                  <Pressable onPress={() => supabase.auth.signOut()} className="rounded-lg border border-white/10 px-3 py-1.5 active:opacity-70">
+                    <Text className="text-xs font-medium text-[#8E8E98]">Sign out</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : lastProvider ? (
               <Text className="mb-4 text-center text-xs text-[#8E8E98]">
                 {LAST_PROVIDER_HINT[lastProvider]}
               </Text>

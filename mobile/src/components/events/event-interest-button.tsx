@@ -21,7 +21,9 @@ type Props = {
   eventId: string;
   userId: string;
   userInterest: Status;
-  onChange?: () => void | Promise<void>;
+  // Receives the status just written so a parent can patch its own state
+  // instead of refetching. Existing zero-arg callers are unaffected.
+  onChange?: (status: Status) => void | Promise<void>;
   disabled?: boolean;
   variant?: 'default' | 'icons';
   // Only relevant for variant='icons'. When true, buttons flow horizontally
@@ -70,7 +72,7 @@ export default function EventInterestButton({
         setOverride(undefined);
         return;
       }
-      await onChange?.();
+      await onChange?.(target);
     });
   }
 

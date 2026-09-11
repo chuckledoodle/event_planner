@@ -1,6 +1,6 @@
-// One matched contact + its Add friend button. Sending a request is the
-// same insert on friendships that email search does, so the notification
-// trigger and the recipient's Pending list behave identically.
+// One matched contact + its Add friend button. Goes through
+// sendFriendRequest so an existing pair (they already asked, or you did
+// from their profile link) is reported instead of duplicated.
 
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import FriendRow from './friend-row';
 
 import type { ContactMatch } from '@/lib/contact-matching';
-import { supabase } from '@/lib/supabase';
+import { sendFriendRequest } from '@/lib/friend-requests';
 
 type Props = {
   myUserId: string;
@@ -17,14 +17,15 @@ type Props = {
 };
 
 export default function ContactMatchRow({ myUserId, match, onRequestSent }: Props) {
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'friends' | 'error'>('idle');
 
   async function sendRequest() {
     setState('sending');
-    const { error } = await supabase
-      .from('friendships')
-      .insert({ requester_id: myUserId, addressee_id: match.id, status: 'pending' });
-    if (error) return setState('error');
+    const result = await sendFriendRequest(myUserId, match.id);
+    if (result.status === 'error') return setState('error');
+    if (result.status === 'already_friends') return setState('friends');
+    // 'received' means they already asked us; the request shows up in
+    // Pending on this same panel, so "sent" is close enough here.
     setState('sent');
     onRequestSent?.();
   }
@@ -37,6 +38,8 @@ export default function ContactMatchRow({ myUserId, match, onRequestSent }: Prop
       <View className="pl-3">
         {state === 'sent' ? (
           <Text className="text-xs font-medium text-emerald-400">Request sent!</Text>
+        ) : state === 'friends' ? (
+          <Text className="text-xs font-medium text-[#8E8E98]">Already friends</Text>
         ) : state === 'error' ? (
           <Pressable onPress={sendRequest} className="active:opacity-70">
             <Text className="text-xs text-red-400">Failed — retry</Text>

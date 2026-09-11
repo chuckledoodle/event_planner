@@ -3,13 +3,13 @@ import { Text, View } from 'react-native';
 
 type Props = {
   name: string;
-  email?: string;
   profilePhotoUrl: string | null;
 };
 
-// Shared row layout: circular avatar (or initial) + name (+ email if provided).
+// Shared row layout: circular avatar (or initial) + name. Never email: it's
+// not customer-facing (Apple relay addresses looked like garbage under names).
 // Used by friends list, pending requests, contact matches, and event-detail attendees.
-export default function FriendRow({ name, email, profilePhotoUrl }: Props) {
+export default function FriendRow({ name, profilePhotoUrl }: Props) {
   return (
     <View className="flex-row items-center gap-3">
       <View className="h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#0F1523]">
@@ -23,11 +23,6 @@ export default function FriendRow({ name, email, profilePhotoUrl }: Props) {
         <Text className="text-sm font-medium text-[#F2F2F5]" numberOfLines={1}>
           {name}
         </Text>
-        {email ? (
-          <Text className="text-xs text-[#52525C]" numberOfLines={1}>
-            {email}
-          </Text>
-        ) : null}
       </View>
     </View>
   );

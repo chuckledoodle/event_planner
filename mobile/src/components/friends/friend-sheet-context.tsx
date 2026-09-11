@@ -4,8 +4,15 @@
 
 import { createContext, useContext } from 'react';
 
+// What the opener already knows about the person. Seeds the sheet header so
+// it paints before the profile/friendship/chart fetches land.
+export type FriendSheetHint = {
+  name: string;
+  profilePhotoUrl: string | null;
+};
+
 export type FriendSheetCtx = {
-  openFriend: (id: string) => void;
+  openFriend: (id: string, hint?: FriendSheetHint) => void;
   closeFriend: () => void;
 };
 

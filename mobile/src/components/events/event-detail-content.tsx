@@ -20,7 +20,7 @@ import EventInterestButton from './event-interest-button';
 import { useEventSheet, type EventSheetHint } from './event-sheet-context';
 import { useShareSheet } from './share-sheet-context';
 import FriendRow from '@/components/friends/friend-row';
-import { useFriendSheet } from '@/components/friends/friend-sheet-context';
+import { useFriendSheet, type FriendSheetHint } from '@/components/friends/friend-sheet-context';
 import type { PinFriend } from '@/components/friends/event-pin';
 import { useSession } from '@/lib/auth';
 import { eventVenueLabel } from '@/lib/event-location';
@@ -147,7 +147,7 @@ function AttendeeSection({
   label: string;
   color: string;
   attendees: Attendee[];
-  onOpenFriend: (id: string) => void;
+  onOpenFriend: (id: string, hint?: FriendSheetHint) => void;
 }) {
   if (attendees.length === 0) return null;
   return (
@@ -162,7 +162,7 @@ function AttendeeSection({
         {attendees.map((a) => (
           <Pressable
             key={a.id}
-            onPress={() => onOpenFriend(a.id)}
+            onPress={() => onOpenFriend(a.id, { name: a.name, profilePhotoUrl: a.photoUrl })}
             className={`flex-row items-center rounded-xl border px-3 py-2.5 ${
               a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16] active:bg-white/5'
             }`}>
@@ -275,27 +275,33 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     }
 
     const rows = ((attendeesRaw ?? []) as unknown as AttendeeRow[]).filter((r) => r.user !== null);
-    const closenessMap = await getClosenessMap(userId, rows.map((r) => r.user_id));
-
-    const attendees: Attendee[] = rows.map((r) => ({
-      id: r.user!.id,
-      name: r.user!.name,
-      photoUrl: r.user!.profile_photo_url,
-      status: r.status as 'going' | 'interested',
-      closeness: closenessMap.get(r.user_id) ?? 0,
-      isMe: r.user_id === userId,
-    }));
 
     // "Me" first in its section, then closeness desc, then name asc.
     const sortByCloseness = (a: Attendee, b: Attendee) => {
       if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
       return b.closeness - a.closeness || a.name.localeCompare(b.name);
     };
+    const publish = (closenessMap: Map<string, number>) => {
+      const attendees: Attendee[] = rows.map((r) => ({
+        id: r.user!.id,
+        name: r.user!.name,
+        photoUrl: r.user!.profile_photo_url,
+        status: r.status as 'going' | 'interested',
+        closeness: closenessMap.get(r.user_id) ?? 0,
+        isMe: r.user_id === userId,
+      }));
+      setGoing(attendees.filter((a) => a.status === 'going').sort(sortByCloseness));
+      setInterested(attendees.filter((a) => a.status === 'interested').sort(sortByCloseness));
+    };
 
-    setGoing(attendees.filter((a) => a.status === 'going').sort(sortByCloseness));
-    setInterested(attendees.filter((a) => a.status === 'interested').sort(sortByCloseness));
+    // Attendees paint now (name order); closeness is two more round trips,
+    // so it re-sorts in the background rather than gating the list.
+    publish(new Map());
     setMyInterest((myInterestRaw?.status ?? null) as 'going' | 'interested' | null);
     setAttendeesLoaded(true);
+    void getClosenessMap(userId, rows.map((r) => r.user_id)).then((closenessMap) => {
+      if (closenessMap.size > 0) publish(closenessMap);
+    });
   }, [eventId, userId]);
 
   useEffect(() => {
@@ -534,7 +540,10 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   Hosted by
                 </Text>
                 <Pressable
-                  onPress={() => core.creator && openFriend(core.creator.id)}
+                  onPress={() =>
+                    core.creator &&
+                    openFriend(core.creator.id, { name: core.creator.name, profilePhotoUrl: core.creator.profile_photo_url })
+                  }
                   className="self-start rounded-xl border border-white/8 bg-[#080D16] px-3 py-2.5 active:bg-white/5">
                   <FriendRow
                     name={core.creator.name}

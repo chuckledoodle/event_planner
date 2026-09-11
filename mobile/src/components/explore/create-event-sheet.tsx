@@ -42,14 +42,15 @@ type Props = {
 
 const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
 
+// No 'public': a user-created event is for your network. The DB enforces
+// the same (events_user_created_not_public, 2026-09-11).
 const VISIBILITY_OPTIONS: readonly {
-  value: 'friends_only' | 'friends_of_friends' | 'public';
+  value: 'friends_only' | 'friends_of_friends';
   label: string;
   description: string;
 }[] = [
   { value: 'friends_only', label: 'Friends', description: 'Only your direct friends can see this event.' },
   { value: 'friends_of_friends', label: 'Friends+', description: 'Your friends and their friends can see this event.' },
-  { value: 'public', label: 'Public', description: 'Anyone on Atlas can see this event.' },
 ];
 
 export default function CreateEventSheet({ userId, hint, ref }: Props) {
@@ -75,7 +76,7 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
   const [description, setDescription] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
   const [showNeighborhoodPicker, setShowNeighborhoodPicker] = useState(false);
-  const [visibility, setVisibility] = useState<'friends_only' | 'friends_of_friends' | 'public'>('friends_only');
+  const [visibility, setVisibility] = useState<'friends_only' | 'friends_of_friends'>('friends_only');
 
   // Coords sourced from a map long-press. When present we skip the geocode
   // Edge Function on submit — exact tap location beats any address guess.
@@ -277,7 +278,9 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
         </Pressable>
       </View>
 
-      <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 }}>
+      <BottomSheetScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled">
         <View className="flex-row gap-2">
           {(['text', 'link', 'manual'] as const).map((m) => {
             const Icon = modeMeta[m].icon;

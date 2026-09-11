@@ -152,7 +152,7 @@ export default function SettingsPanel() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1"
     >
-      <ScrollView contentContainerClassName="px-6 pt-2 pb-12">
+      <ScrollView contentContainerClassName="px-6 pt-2 pb-12" keyboardShouldPersistTaps="handled">
         <View className="items-center">
           <Pressable onPress={handlePickAvatar} disabled={uploadingAvatar}>
             <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#0F1523]">

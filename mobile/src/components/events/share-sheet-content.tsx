@@ -52,10 +52,12 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
       .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
       .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
       .eq('status', 'accepted');
-    const list = ((data as unknown as FriendshipRow[]) ?? [])
-      .map((f) => (f.requester_id === userId ? f.addressee : f.requester))
-      .filter((f): f is Friend => f !== null)
-      .sort((a, b) => a.name.localeCompare(b.name));
+    const byId = new Map<string, Friend>();
+    for (const f of (data as unknown as FriendshipRow[]) ?? []) {
+      const other = f.requester_id === userId ? f.addressee : f.requester;
+      if (other && !byId.has(other.id)) byId.set(other.id, other);
+    }
+    const list = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
     setFriends(list);
   }, [userId]);
 
@@ -121,7 +123,9 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
         <X size={16} color="#F2F2F5" />
       </Pressable>
 
-      <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+      <BottomSheetScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled">
         <View className="pr-10">
           <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Share</Text>
           <Text numberOfLines={2} className="mt-1 text-lg font-semibold text-[#F2F2F5]">

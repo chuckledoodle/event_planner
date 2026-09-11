@@ -19,13 +19,13 @@ import { supabase } from '@/lib/supabase';
 type AcceptedRow = {
   requester_id: string;
   addressee_id: string;
-  requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
-  addressee: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+  requester: { id: string; name: string; profile_photo_url: string | null } | null;
+  addressee: { id: string; name: string; profile_photo_url: string | null } | null;
 };
 
 type PendingRow = {
   id: string;
-  requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+  requester: { id: string; name: string; profile_photo_url: string | null } | null;
 };
 
 type Props = {
@@ -50,26 +50,30 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
     const [{ data: acceptedData }, { data: pendingData }] = await Promise.all([
       supabase
         .from('friendships')
-        .select('requester_id, addressee_id, requester:users!requester_id(id,name,email,profile_photo_url), addressee:users!addressee_id(id,name,email,profile_photo_url)')
+        .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
         .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
         .eq('status', 'accepted'),
       supabase
         .from('friendships')
-        .select('id, requester:users!requester_id(id,name,email,profile_photo_url)')
+        .select('id, requester:users!requester_id(id,name,profile_photo_url)')
         .eq('addressee_id', userId)
         .eq('status', 'pending'),
     ]);
 
-    setFriends(
-      ((acceptedData as unknown as AcceptedRow[]) ?? [])
-        .map((f) => (f.requester_id === userId ? f.addressee : f.requester))
-        .filter((f): f is NonNullable<typeof f> => f !== null)
-    );
+    // Keyed by user id: a pair can only have one row now, but rows that
+    // pre-date the unique index (prod) may still be duplicated.
+    const byUser = new Map<string, Friend>();
+    for (const f of (acceptedData as unknown as AcceptedRow[]) ?? []) {
+      const other = f.requester_id === userId ? f.addressee : f.requester;
+      if (other && !byUser.has(other.id)) byUser.set(other.id, other);
+    }
+    setFriends([...byUser.values()]);
 
-    setPending(
-      ((pendingData as unknown as PendingRow[]) ?? [])
-        .filter((r) => r.requester !== null)
-        .map((r) => ({ id: r.id, requester: r.requester! }))
+    const byRequester = new Map<string, PendingRequest>();
+    for (const r of (pendingData as unknown as PendingRow[]) ?? []) {
+      if (r.requester && !byRequester.has(r.requester.id)) byRequester.set(r.requester.id, { id: r.id, requester: r.requester });
+    }
+    setPending([...byRequester.values()]
     );
   }, [userId]);
 

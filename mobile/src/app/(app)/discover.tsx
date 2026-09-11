@@ -10,7 +10,7 @@
 // need them again.
 
 import { List, Map as MapIcon, Plus, Search, X } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -63,7 +63,7 @@ function toLoaderTimeRange(chip: TimeChip): 'this_week' | 'this_weekend' | 'cust
 
 export default function DiscoverScreen() {
   const { session } = useSession();
-  const { refreshKey } = useEventSheet();
+  const { refreshKey, bumpRefresh } = useEventSheet();
   const userId = session?.user.id;
 
   const [categories, setCategories] = useState<Set<EventCategory>>(() => new Set());
@@ -93,8 +93,31 @@ export default function DiscoverScreen() {
     setVisibleCount(INITIAL_VISIBLE);
   }, [timeChip, customFrom, customTo, categories, searchDebounced]);
 
+  // An RSVP on a card patches the feed in place (below) and still bumps the
+  // global refreshKey so the map + My Plans pick it up. Reloading Discover
+  // for our own bump would recompute `recommended`, drop the card the user
+  // just tapped, and reflow the grid a second later. Remember the key value
+  // our bump produces and let that one pass through untouched.
+  const skipKeyRef = useRef<number | null>(null);
+  const handledKeyRef = useRef(refreshKey);
+  const handleInterestChange = useCallback(
+    (eventId: string, status: 'going' | 'interested' | null) => {
+      setFeed((prev) => {
+        if (!prev) return prev;
+        const interestByEventId = { ...prev.interestByEventId };
+        if (status) interestByEventId[eventId] = status;
+        else delete interestByEventId[eventId];
+        return { ...prev, interestByEventId };
+      });
+      skipKeyRef.current = refreshKey + 1;
+      bumpRefresh();
+    },
+    [refreshKey, bumpRefresh],
+  );
+
   useEffect(() => {
     if (!userId) return;
+    if (refreshKey === skipKeyRef.current) return;
     loadFeedCache(userId).then(setCache);
   }, [userId, refreshKey]);
 
@@ -122,6 +145,9 @@ export default function DiscoverScreen() {
   }, [userId, categories, timeChip, customFrom, customTo, searchDebounced, cache]);
 
   useEffect(() => {
+    const keyChanged = refreshKey !== handledKeyRef.current;
+    handledKeyRef.current = refreshKey;
+    if (keyChanged && refreshKey === skipKeyRef.current) return;
     load();
   }, [load, refreshKey]);
 
@@ -240,12 +266,14 @@ export default function DiscoverScreen() {
         </View>
       ) : viewMode === 'list' ? (
         <ScrollView
+      keyboardShouldPersistTaps="handled"
           contentContainerClassName="pt-4 pb-24"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
           <RecommendedGrid
             items={items}
             userId={userId}
             interestByEventId={feed.interestByEventId}
+            onInterestChange={handleInterestChange}
             onShowMore={canShowMore ? () => setVisibleCount((n) => n + PAGE_SIZE) : undefined}
           />
         </ScrollView>
@@ -259,6 +287,7 @@ export default function DiscoverScreen() {
 function TimeChipStrip({ value, onChange }: { value: TimeChip; onChange: (v: TimeChip) => void }) {
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       horizontal
       showsHorizontalScrollIndicator={false}
       // `flexGrow: 0` prevents the strip from stretching vertically when the
@@ -293,11 +322,13 @@ function RecommendedGrid({
   items,
   userId,
   interestByEventId,
+  onInterestChange,
   onShowMore,
 }: {
   items: FeedItem[];
   userId: string;
   interestByEventId: Record<string, 'going' | 'interested'>;
+  onInterestChange: (eventId: string, status: 'going' | 'interested' | null) => void;
   onShowMore?: () => void;
 }) {
   const columns = useMemo(() => {
@@ -308,6 +339,7 @@ function RecommendedGrid({
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}>
@@ -326,6 +358,7 @@ function RecommendedGrid({
                 event={item.event}
                 userId={userId}
                 userInterest={interestByEventId[item.event.id] ?? null}
+                onInterestChange={onInterestChange}
               />
             ),
           )}
