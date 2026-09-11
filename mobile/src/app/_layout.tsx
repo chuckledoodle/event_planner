@@ -122,7 +122,14 @@ function AuthGate() {
     // deciding whether to route to onboarding.
     if (!profile) return;
 
-    if (!complete && !onOnboarding && !isPublic) {
+    // Incomplete profile → onboarding. Public routes (legal pages, /p, /invite)
+    // are left alone so a signed-in visitor isn't yanked away, but the login
+    // screen is NOT one of them: it sits in the (auth) group, and until
+    // 2026-09-11 that made it "public" here, so a fresh email/password
+    // sign-up (name still the email prefix) stayed parked on the login
+    // screen forever. That was Dad's phone.
+    const onLogin = inAuthGroup && !onOnboarding;
+    if (!complete && !onOnboarding && (onLogin || !isPublic)) {
       router.replace('/(auth)/onboarding');
     } else if (complete && inAuthGroup) {
       // Always default to Atlas after login regardless of friend count. The
