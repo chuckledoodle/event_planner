@@ -3,8 +3,11 @@
 // Flow:
 // 1. Read JWT from Authorization header
 // 2. Verify it via the anon client (getUser(jwt) returns null if invalid)
-// 3. Use admin (service role) to delete auth.users → cascades to public.users
-//    and everything FK-linked (events, event_interests, friendships, invite_links)
+// 3. Use admin (service role) to remove what the FK cascade would orphan:
+//    user-created events + series (created_by only SET NULLs, leaving rows
+//    nobody can see) and the avatars/<uid>/ storage prefix.
+// 4. Delete auth.users → cascades to public.users and everything FK-linked
+//    (event_interests, friendships, invite_links, phones, tokens, ...)
 //
 // Cannot be done from the client: auth.admin.deleteUser requires service role.
 
@@ -48,7 +51,30 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
-  const { error: delErr } = await admin.auth.admin.deleteUser(userData.user.id)
+  const uid = userData.user.id
+
+  // Orphan cleanup first; each step logs and continues so a storage hiccup
+  // never blocks the deletion Apple requires.
+  const { error: evErr } = await admin
+    .from('events')
+    .delete()
+    .eq('created_by', uid)
+    .eq('source', 'user_created')
+  if (evErr) console.error('[delete-my-account] events cleanup failed', evErr.message)
+
+  const { error: seriesErr } = await admin.from('series').delete().eq('created_by', uid)
+  if (seriesErr) console.error('[delete-my-account] series cleanup failed', seriesErr.message)
+
+  const { data: objects, error: listErr } = await admin.storage.from('avatars').list(uid)
+  if (listErr) console.error('[delete-my-account] avatar list failed', listErr.message)
+  if (objects && objects.length > 0) {
+    const { error: rmErr } = await admin.storage
+      .from('avatars')
+      .remove(objects.map((o) => `${uid}/${o.name}`))
+    if (rmErr) console.error('[delete-my-account] avatar remove failed', rmErr.message)
+  }
+
+  const { error: delErr } = await admin.auth.admin.deleteUser(uid)
   if (delErr) {
     return new Response(JSON.stringify({ error: delErr.message }), {
       status: 500,
