@@ -96,7 +96,7 @@ function computeVibeChips(rows: InterestRow[]): string[] {
   const loyalVenue = [...venueCounts.entries()].find(([, c]) => c >= 3);
   if (loyalVenue) chips.push(`Regular at ${loyalVenue[0]}`);
 
-  if (nbhdCounts.size >= 5) chips.push('Wide net');
+  if (nbhdCounts.size >= 5) chips.push('Eclectic');
 
   return chips.slice(0, 5);
 }
@@ -214,7 +214,6 @@ export default function ChartContent({
             40°42′N 74°00′W · NYC
           </Text>
           <Text className="mt-2 text-3xl font-bold text-[#F2F2F5]">{displayName}&apos;s Chart</Text>
-          <Text className="mt-1 text-sm text-[#8E8E98]">Event fingerprint.</Text>
         </View>
       ) : null}
 
@@ -254,7 +253,7 @@ export default function ChartContent({
           {data.byCategory.length > 0 ? (
             <View className="mt-8 gap-3">
               <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-                Taste
+                Categories
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {data.byCategory.map((c) => (
@@ -285,7 +284,7 @@ export default function ChartContent({
 
           {data.topFriends.length > 0 ? (
             <View className="mt-8">
-              <InterestBarChart title="Top crew" groups={data.topFriends} />
+              <InterestBarChart title="Goes with" groups={data.topFriends} />
             </View>
           ) : null}
         </>

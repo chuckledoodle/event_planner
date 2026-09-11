@@ -52,11 +52,16 @@ Discover; SMS provider errors mapped to a generic message; Public option removed
 sheet; Discover ranking uses `event_rsvp_counts`; login shows a Retry / Sign out banner when the
 profile row fails to load (`profileError` in auth context).
 
-**Client, next (approved):** product batch — autosave settings (Save button goes), onboarding
-copy (short phone help text; welcome modal → map empty state), ticket-pending section → inline
-"Got tickets? I'm going" on My Plans rows + event sheet, chart copy (drop "Event fingerprint.",
-Taste→Categories, Wide net→Eclectic, Top crew→Goes with), Friends panel → "Add friends" + share
-message text, invite number label preference + picker. Then a two-phone device test.
+**Product batch, done (2026-09-11):** Settings autosaves (text on blur, switches on toggle, no Save
+button; profile sync skips fields being edited); onboarding phone help text shortened; welcome
+modal replaced by a no-friends empty state on the map (`feed.friendCount === 0`, links to
+Profile → Friends); Ticket-pending list removed — calendar chips get a 🎟 marker and the event
+sheet's chip reads "Got tickets? I'm going"; chart copy (no "Event fingerprint.", Taste →
+Categories, Wide net → Eclectic, Top crew → Goes with); Friends panel is one "Add friends"
+section, share button "Share my link" sends `Add me on Our Atlas: <url>`; invite candidates carry
+every number on the card (mobile-labelled first) and the Invite button asks which when there are
+several. **Next:** two-phone device test (parents), then prod: friendships dedupe + 3 migrations.
+
 **Later:** TanStack Query migration (Chuck deferred 2026-09-11).
 
 ## Context

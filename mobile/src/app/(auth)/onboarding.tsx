@@ -175,7 +175,7 @@ export default function OnboardingScreen() {
                 {session ? (
                   <PhoneNumberField
                     userId={session.user.id}
-                    helpText="We'll text you a code to confirm it's yours. Friends who already have your number can then find you from their contacts. Never shown on your profile, and you can add or remove it later in Settings."
+                    helpText="We'll text you a code. Friends with your number can find you. Never shown on your profile."
                   />
                 ) : null}
               </View>

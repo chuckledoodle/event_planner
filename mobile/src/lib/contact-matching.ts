@@ -45,11 +45,22 @@ export type ContactMatch = {
   contactNames: string[];
 };
 
+export type InvitePhone = {
+  e164: string;
+  phoneSha256: string;
+  /** Address-book label ("mobile", "iPhone", "home", ...) or null. */
+  label: string | null;
+};
+
 /** A contact with a phone number who is not (yet) on Our Atlas. */
 export type InviteCandidate = {
   name: string;
+  /** Preferred number (= phones[0]): mobile-labelled before home/work. */
   e164: string;
   phoneSha256: string;
+  /** Every valid number on the card, preferred first, so the invite row can
+   *  offer a choice instead of silently texting the first one. */
+  phones: InvitePhone[];
 };
 
 export type ContactScan = {
@@ -61,7 +72,18 @@ export type ContactScan = {
   limitedAccess: boolean;
 };
 
-type ContactEntry = { name: string; phones: string[]; emails: string[] };
+// `phones` is ordered by how likely the number is to receive a text.
+type ContactEntry = { name: string; phones: string[]; phoneLabels: Record<string, string | null>; emails: string[] };
+
+// Lower is better. Unlabelled numbers sit between mobile and home/work:
+// most single-number cards have no label and are mobiles.
+function phoneLabelRank(label: string | null): number {
+  if (!label) return 1;
+  if (/iphone|mobile|cell|main/i.test(label)) return 0;
+  if (/fax|pager/i.test(label)) return 3;
+  if (/home|work|office/i.test(label)) return 2;
+  return 1;
+}
 
 type ServerMatch = { id: string; name: string; profile_photo_url: string | null; hashes: string[] };
 
@@ -94,7 +116,7 @@ async function readContacts(contacts: Contact[]): Promise<ContactEntry[]> {
     );
 
     for (const raw of perContact) {
-      const phones = new Set<string>();
+      const phones = new Map<string, string | null>(); // e164 -> label
       const emails = new Set<string>();
       // With phone verification off, user_phones is necessarily empty, so a
       // phone hash cannot match anything. Don't collect or transmit what
@@ -102,7 +124,7 @@ async function readContacts(contacts: Contact[]): Promise<ContactEntry[]> {
       if (PHONE_VERIFICATION_ENABLED) {
         for (const phone of raw.phones) {
           const e164 = phone.number ? toE164(phone.number) : null;
-          if (e164) phones.add(e164);
+          if (e164 && !phones.has(e164)) phones.set(e164, phone.label ?? null);
         }
       }
       for (const email of raw.emails) {
@@ -111,7 +133,8 @@ async function readContacts(contacts: Contact[]): Promise<ContactEntry[]> {
         if (normalized) emails.add(normalized);
       }
       if (phones.size === 0 && emails.size === 0) continue;
-      entries.push({ name: raw.name.trim(), phones: [...phones], emails: [...emails] });
+      const ranked = [...phones.keys()].sort((a, b) => phoneLabelRank(phones.get(a)!) - phoneLabelRank(phones.get(b)!));
+      entries.push({ name: raw.name.trim(), phones: ranked, phoneLabels: Object.fromEntries(phones), emails: [...emails] });
     }
   }
 
@@ -190,11 +213,12 @@ export async function scanContactsForFriends(
     if (e.phones.length === 0) continue;
     if (hashOf(e).some((h) => matchedHashes.has(h))) continue;
     if (excludedEmail && e.emails.includes(excludedEmail)) continue;
-    const e164 = e.phones[0];
     if (exclude.e164 && e.phones.includes(exclude.e164)) continue;
-    if (seenE164.has(e164)) continue;
-    seenE164.add(e164);
-    invitable.push({ name: e.name || e164, e164, phoneSha256: phoneHashByE164.get(e164)! });
+    const phones: InvitePhone[] = e.phones.map((p) => ({ e164: p, phoneSha256: phoneHashByE164.get(p)!, label: e.phoneLabels[p] ?? null }));
+    const primary = phones[0];
+    if (seenE164.has(primary.e164)) continue;
+    seenE164.add(primary.e164);
+    invitable.push({ name: e.name || primary.e164, e164: primary.e164, phoneSha256: primary.phoneSha256, phones });
   }
   invitable.sort((a, b) => a.name.localeCompare(b.name));
 

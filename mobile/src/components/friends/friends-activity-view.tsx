@@ -2,10 +2,10 @@
 // selected week, and hosts the map + floating chrome (pin-mode toggle,
 // slider, optional create-event FAB).
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,7 +16,6 @@ import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
-import { isProfileComplete, useSession } from '@/lib/auth';
 import type { EventCategory } from '@/lib/event-categories';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
 import { supabase } from '@/lib/supabase';
@@ -47,14 +46,7 @@ type Props = {
 };
 
 export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLongPress }: Props) {
-  const { session, profile } = useSession();
-  // Greet by first name only when the profile holds a real one. An Apple user
-  // who shared no name still has the email prefix seeded here, and "Welcome,
-  // shjhm99nnt" is colder than no name at all.
-  const firstName =
-    profile && isProfileComplete(profile.name, session?.user.email ?? '')
-      ? profile.name.trim().split(/\s+/)[0]
-      : null;
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const topChromeOffset = insets.top + 8;
   // Slider hugs the tab bar (no gap); FAB anchors 60pt above that.
@@ -69,24 +61,6 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   // interested/going to; 'network' also includes friends-of-friends.
   const [friendScope, setFriendScope] = useState<FriendScope>('friends');
   const [categoryFilter, setCategoryFilter] = useState<Set<EventCategory>>(() => new Set());
-  // Welcome modal state — persistent per user via AsyncStorage. Undefined
-  // while the flag is loading (don't flash the modal for a returning user);
-  // true = never shown or explicitly reset; false = already dismissed.
-  const [welcomeVisible, setWelcomeVisible] = useState<boolean | undefined>(undefined);
-
-  useEffect(() => {
-    let cancelled = false;
-    AsyncStorage.getItem(`welcome_seen:${myUserId}`).then((v) => {
-      if (!cancelled) setWelcomeVisible(v !== 'true');
-    });
-    return () => { cancelled = true; };
-  }, [myUserId]);
-
-  async function dismissWelcome() {
-    setWelcomeVisible(false);
-    await AsyncStorage.setItem(`welcome_seen:${myUserId}`, 'true');
-  }
-
   const load = useCallback(async () => {
     const result = await loadFriendActivityFeed(myUserId);
     setFeed(result);
@@ -211,66 +185,24 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
         <PinModeToggle value={pinMode} onChange={setPinMode} />
       </View>
 
-      <Modal
-        transparent
-        animationType="fade"
-        visible={welcomeVisible === true}
-        onRequestClose={dismissWelcome}>
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: 24,
-            backgroundColor: 'rgba(0, 0, 0, 0.65)',
-          }}>
-          <View
-            style={{
-              width: '100%',
-              maxWidth: 360,
-              backgroundColor: '#0F1523',
-              borderWidth: 1,
-              borderColor: 'rgba(255, 255, 255, 0.1)',
-              borderRadius: 24,
-              padding: 24,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.4,
-              shadowRadius: 24,
-            }}>
-            <Text className="mb-5 text-center text-xl font-semibold text-[#F2F2F5]">
-              {firstName ? `Welcome, ${firstName}` : 'Welcome'}
+      {/* No friends yet: the map is empty by definition, so say what fills
+          it and where to go. Replaces the one-time welcome modal (2026-09-11):
+          an empty state teaches the same thing without a dismiss step. */}
+      {feed.friendCount === 0 ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, right: 24, top: '34%' }}>
+          <View className="rounded-2xl border border-white/10 bg-[#0F1523]/95 p-4">
+            <Text className="text-base font-semibold text-[#F2F2F5]">Add friends to see their plans here</Text>
+            <Text className="mt-1 text-xs leading-relaxed text-[#8E8E98]">
+              Events your friends are going to show up on this map. Discover has events for you in the meantime.
             </Text>
-
-            <View className="items-center gap-3">
-              <Image
-                source={require('@/assets/images/icon.png')}
-                style={{ width: 72, height: 72, borderRadius: 16 }}
-              />
-              <Text className="text-2xl font-bold text-[#F2F2F5]">Our Atlas</Text>
-              <Text className="text-center text-sm text-[#8E8E98]">
-                Meet up with Friends or Friends-of-Friends. Do stuff near you.
-              </Text>
-            </View>
-
-            <Text className="mt-6 text-center text-base leading-relaxed text-[#F2F2F5]">
-              Add friends or discover new events to get started!
-            </Text>
-
-            <View className="mt-5 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5">
-              <Text className="text-[11px] leading-relaxed text-[#8E8E98]">
-                💡 Add friends from <Text className="text-[#F2F2F5]">Profile → Friends</Text> to see their events on the map.
-              </Text>
-            </View>
-
             <Pressable
-              onPress={dismissWelcome}
-              className="mt-5 rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80">
-              <Text className="text-center text-base font-semibold text-white">Got it</Text>
+              onPress={() => router.replace({ pathname: '/(app)/profile', params: { tab: 'friends' } })}
+              className="mt-3 self-start rounded-xl bg-[#3B7DD8] px-4 py-2 active:opacity-80">
+              <Text className="text-sm font-semibold text-white">Add friends</Text>
             </Pressable>
           </View>
         </View>
-      </Modal>
+      ) : null}
 
       {/* Category quick filter — sits below the pin-mode toggle. Horizontal
           scroll so all 15 categories are reachable without a modal. */}

@@ -241,7 +241,7 @@ export default function FindFriendsView({ userId, myEmail, onBack, onGoToSetting
           </View>
         ) : item.type === 'invite' ? (
           <View className="mb-2">
-            <ContactInviteRow myUserId={userId} candidate={item.candidate} invited={done.invited.has(item.candidate.phoneSha256)} />
+            <ContactInviteRow myUserId={userId} candidate={item.candidate} invited={item.candidate.phones.some((p) => done.invited.has(p.phoneSha256))} />
           </View>
         ) : (
           <Pressable

@@ -508,7 +508,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                     className={`text-xs font-semibold ${
                       nudgeElevated ? 'text-white' : 'text-[#8E8E98]'
                     }`}>
-                    I&apos;m going
+                    {nudgeElevated ? "I'm going" : "Got tickets? I'm going"}
                   </Text>
                 </Pressable>
               </View>

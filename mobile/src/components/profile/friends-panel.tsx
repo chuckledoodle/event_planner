@@ -104,12 +104,18 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
     <ScrollView
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
+      {/* One "Add friends" hub, the shape every social app uses: contacts,
+          a shareable link, a QR code for in-person. */}
+      <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+        Add friends
+      </Text>
+
       {/* Contacts are native-only, so skip the entry point on web rather
           than leaving a dead row behind. */}
       {Platform.OS === 'web' ? null : (
         <Pressable
           onPress={() => setView('find')}
-          className="mb-8 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
+          className="mb-3 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
           <View className="h-9 w-9 items-center justify-center rounded-full bg-[#3B7DD8]/15">
             <Users size={18} color="#3B7DD8" />
           </View>
@@ -122,11 +128,10 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
       )}
 
       <View>
-        <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-          Share your profile
-        </Text>
-        <Text className="mb-3 text-sm text-[#52525C]">Send a link, or show a code for a friend to scan.</Text>
         <ProfileLinkCard myName={profile?.name ?? 'Me'} />
+        <Text className="mt-2 text-xs text-[#52525C]">
+          Your link works anywhere — group chats, email. Or have a friend scan the code in person.
+        </Text>
       </View>
 
       {loading ? (
