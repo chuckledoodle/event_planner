@@ -6,7 +6,7 @@
 
 import { X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { getOrCreateProfileCode, profileUrl } from '@/lib/friend-discovery';
@@ -30,9 +30,10 @@ export default function ProfileLinkCard({ myName }: Props) {
   async function share() {
     if (!url) return;
     try {
-      // iOS concatenates `message` and `url` for Copy, which pastes the link
-      // twice. Share only the URL there; Messages/Mail still get a preview.
-      await Share.share(Platform.OS === 'ios' ? { url } : { message: url });
+      // Message only (no separate `url`): iOS would concatenate the two for
+      // Copy and paste the link twice. Messages/Mail still preview a URL
+      // inside the text. Same wording as the contacts invite SMS.
+      await Share.share({ message: `Add me on Our Atlas: ${url}` });
     } catch {
       // user dismissed
     }
@@ -50,7 +51,7 @@ export default function ProfileLinkCard({ myName }: Props) {
     <>
       <View className="flex-row gap-2">
         <Pressable onPress={share} className="flex-1 items-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80">
-          <Text className="text-sm font-semibold text-white">Share my profile</Text>
+          <Text className="text-sm font-semibold text-white">Share my link</Text>
         </Pressable>
         <Pressable onPress={() => setQrOpen(true)} className="flex-1 items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70">
           <Text className="text-sm font-medium text-[#F2F2F5]">Show QR code</Text>

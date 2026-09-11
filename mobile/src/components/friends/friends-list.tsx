@@ -6,7 +6,6 @@ import { useFriendSheet } from './friend-sheet-context';
 export type Friend = {
   id: string;
   name: string;
-  email: string;
   profile_photo_url: string | null;
 };
 
@@ -30,11 +29,10 @@ export default function FriendsList({ friends }: Props) {
       {friends.map((friend) => (
         <Pressable
           key={friend.id}
-          onPress={() => openFriend(friend.id)}
+          onPress={() => openFriend(friend.id, { name: friend.name, profilePhotoUrl: friend.profile_photo_url })}
           className="rounded-xl border border-white/10 bg-[#0F1523] px-4 py-3 active:bg-white/5">
           <FriendRow
             name={friend.name}
-            email={friend.email}
             profilePhotoUrl={friend.profile_photo_url}
           />
         </Pressable>

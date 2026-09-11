@@ -13,8 +13,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import type { FriendSheetHint } from '@/components/friends/friend-sheet-context';
 import ChartContent, { loadChart, type ChartData } from '@/components/profile/chart-view';
 import { useSession } from '@/lib/auth';
+import { describeFriendship, lookupFriendship, sendFriendRequest } from '@/lib/friend-requests';
 import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
 
@@ -86,17 +88,22 @@ function EventList({ events, onEventPress }: { events: EventRow[]; onEventPress:
 
 type Props = {
   friendId: string;
+  /** Name + photo the opener already had; paints the header before any fetch. */
+  hint?: FriendSheetHint;
   onClose: () => void;
-  onOpenFriend: (id: string) => void;
+  onOpenFriend: (id: string, hint?: FriendSheetHint) => void;
 };
 
-export default function FriendDetailContent({ friendId, onClose, onOpenFriend }: Props) {
+export default function FriendDetailContent({ friendId, hint, onClose, onOpenFriend }: Props) {
   const { session } = useSession();
   const { openEvent, bumpRefresh } = useEventSheet();
   const myId = session?.user.id;
 
   const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(() =>
+    hint ? { id: friendId, name: hint.name, bio: null, profile_photo_url: hint.profilePhotoUrl } : null
+  );
   const [isDirectFriend, setIsDirectFriend] = useState(false);
   const [going, setGoing] = useState<EventRow[]>([]);
   const [interested, setInterested] = useState<EventRow[]>([]);
@@ -109,16 +116,26 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
   const load = useCallback(async () => {
     if (!myId) return;
     setLoading(true);
+    setLoadError(null);
     setTab('events');
 
-    const [{ data: profileRow }, { data: friendship }] = await Promise.all([
-      supabase.from('users').select('id, name, bio, profile_photo_url').eq('id', friendId).maybeSingle(),
-      supabase
-        .from('friendships')
-        .select('id, status, requester_id')
-        .or(`and(requester_id.eq.${myId},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${myId})`)
-        .maybeSingle(),
-    ]);
+    let profileRow: Profile | null;
+    let friendship: Awaited<ReturnType<typeof lookupFriendship>>;
+    try {
+      const [profileRes, friendshipRes] = await Promise.all([
+        supabase.from('users').select('id, name, bio, profile_photo_url').eq('id', friendId).maybeSingle(),
+        lookupFriendship(myId, friendId),
+      ]);
+      if (profileRes.error) throw new Error(profileRes.error.message);
+      profileRow = (profileRes.data as Profile | null) ?? null;
+      friendship = friendshipRes;
+    } catch (e) {
+      // Shown under the header with a retry; never fall through to the
+      // "stranger" layout on a failed read.
+      setLoadError(e instanceof Error ? e.message : 'Failed to load');
+      setLoading(false);
+      return;
+    }
 
     if (!profileRow) {
       setProfile(null);
@@ -166,11 +183,10 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
       setGoing([]);
       setInterested([]);
 
-      if (friendship?.status === 'pending') {
-        setRequestStatus(friendship.requester_id === myId ? 'sent' : { received: friendship.id });
-      } else {
-        setRequestStatus('none');
-      }
+      const rel = describeFriendship(friendship, myId);
+      setRequestStatus(
+        rel?.status === 'received' ? { received: rel.friendshipId } : rel?.status === 'already_pending' ? 'sent' : 'none'
+      );
     }
 
     setChart(await chartPromise);
@@ -184,11 +200,12 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
   async function sendRequest() {
     if (!myId) return;
     setSending(true);
-    const { error } = await supabase
-      .from('friendships')
-      .insert({ requester_id: myId, addressee_id: friendId, status: 'pending' });
+    const result = await sendFriendRequest(myId, friendId);
     setSending(false);
-    if (!error) setRequestStatus('sent');
+    if (result.status === 'sent' || result.status === 'already_pending') setRequestStatus('sent');
+    else if (result.status === 'received') setRequestStatus({ received: result.friendshipId });
+    else if (result.status === 'already_friends') await load();
+    else if (result.status === 'error') Alert.alert("Couldn't send request", result.message);
   }
 
   async function handleBlock() {
@@ -233,14 +250,16 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
       </Pressable>
 
       <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        {loading ? (
-          <View className="mt-8 items-center py-8">
-            <ActivityIndicator color="#8E8E98" />
-          </View>
-        ) : !profile ? (
-          <View className="mt-8 items-center py-8">
-            <Text className="text-sm text-[#F2F2F5]">User not found.</Text>
-          </View>
+        {!profile ? (
+          loading ? (
+            <View className="mt-8 items-center py-8">
+              <ActivityIndicator color="#8E8E98" />
+            </View>
+          ) : (
+            <View className="mt-8 items-center py-8">
+              <Text className="text-sm text-[#F2F2F5]">User not found.</Text>
+            </View>
+          )
         ) : (
           <View className="gap-6">
             <View className="gap-3">
@@ -255,7 +274,20 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
               ) : null}
             </View>
 
-            {isMe ? (
+            {loadError ? (
+              <View className="items-center gap-3 py-6">
+                <Text className="text-center text-sm text-[#8E8E98]">Couldn&apos;t load this profile.</Text>
+                <Pressable onPress={load} className="rounded-xl border border-white/10 px-4 py-2 active:opacity-70">
+                  <Text className="text-sm font-medium text-[#F2F2F5]">Retry</Text>
+                </Pressable>
+              </View>
+            ) : loading ? (
+              // Header is already up (from the hint or a previous load); only
+              // the relation-dependent body waits on the fetches.
+              <View className="items-center py-8">
+                <ActivityIndicator color="#8E8E98" />
+              </View>
+            ) : isMe ? (
               <Text className="py-4 text-center text-sm text-[#52525C]">This is you.</Text>
             ) : isDirectFriend ? (
               <>
@@ -355,7 +387,7 @@ export default function FriendDetailContent({ friendId, onClose, onOpenFriend }:
                       {mutuals.map((m) => (
                         <Pressable
                           key={m.id}
-                          onPress={() => onOpenFriend(m.id)}
+                          onPress={() => onOpenFriend(m.id, { name: m.name, profilePhotoUrl: m.profile_photo_url })}
                           className="flex-row items-center gap-3">
                           <Avatar name={m.name} photoUrl={m.profile_photo_url} size={32} />
                           <Text className="text-sm font-medium text-[#F2F2F5]">{m.name}</Text>

@@ -41,10 +41,11 @@ type Props = {
   event: ExploreEvent;
   userId: string;
   userInterest: 'going' | 'interested' | null;
+  onInterestChange: (eventId: string, status: 'going' | 'interested' | null) => void;
 };
 
-export default function DiscoverCard({ event, userId, userInterest }: Props) {
-  const { openEvent, bumpRefresh } = useEventSheet();
+export default function DiscoverCard({ event, userId, userInterest, onInterestChange }: Props) {
+  const { openEvent } = useEventSheet();
   const meta = getCategoryMeta(
     event.category ?? classifyEvent({ title: event.title, venueName: event.venue_name, source: event.source }),
   );
@@ -103,7 +104,7 @@ export default function DiscoverCard({ event, userId, userInterest }: Props) {
           variant="icons"
           horizontal
           hideGoing={isTicketed(event.admission_type)}
-          onChange={bumpRefresh}
+          onChange={(status) => onInterestChange(event.id, status)}
         />
       </View>
     </View>

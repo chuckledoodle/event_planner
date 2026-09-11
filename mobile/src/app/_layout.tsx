@@ -106,14 +106,12 @@ function AuthGate() {
     // legal URLs without an account).
     const isPublic = inAuthGroup || PUBLIC_SEGMENTS.includes(segments[0] ?? '');
     const email = session?.user.email ?? '';
-    // Sign in with Apple must never reach the name prompt (App Store guideline
-    // 4): Apple returns the name only on the first authorization, so a returning
-    // or reinstalling user has nothing left to re-supply. login.tsx persists it
-    // once at that first sign-in; it stays editable in Profile → Settings.
-    // `providers` (all linked identities), not `provider` (signup only) — an
-    // account created with Google or email can link Apple later.
-    const viaApple = session?.user.app_metadata.providers?.includes('apple') ?? false;
-    const complete = profile ? viaApple || isProfileComplete(profile.name, email) : false;
+    // Sign in with Apple hands over the name only on the first authorization;
+    // login.tsx persists it then. When that didn't happen (Hide My Email +
+    // a reinstall, or a 1.0.1 sign-in), the seeded name is the relay-address
+    // prefix — a random string — so those users get the name step once, like
+    // everyone else. Users whose Apple name was captured never see it.
+    const complete = profile ? isProfileComplete(profile.name, email) : false;
 
     if (!session) {
       if (!isPublic) router.replace('/(auth)/login');
@@ -124,7 +122,14 @@ function AuthGate() {
     // deciding whether to route to onboarding.
     if (!profile) return;
 
-    if (!complete && !onOnboarding && !isPublic) {
+    // Incomplete profile → onboarding. Public routes (legal pages, /p, /invite)
+    // are left alone so a signed-in visitor isn't yanked away, but the login
+    // screen is NOT one of them: it sits in the (auth) group, and until
+    // 2026-09-11 that made it "public" here, so a fresh email/password
+    // sign-up (name still the email prefix) stayed parked on the login
+    // screen forever. That was Dad's phone.
+    const onLogin = inAuthGroup && !onOnboarding;
+    if (!complete && !onOnboarding && (onLogin || !isPublic)) {
       router.replace('/(auth)/onboarding');
     } else if (complete && inAuthGroup) {
       // Always default to Atlas after login regardless of friend count. The

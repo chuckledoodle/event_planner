@@ -7,6 +7,14 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { formatTime, toLocalKey } from '@/lib/calendar-utils';
+import { isTicketed } from '@/lib/sources';
+
+// Interested in a ticketed event that hasn't happened yet: the chip gets a
+// ticket marker, and the event sheet carries the "Got tickets? I'm going"
+// prompt. Replaces the separate Ticket-pending list (2026-09-11).
+function awaitingTicket(e: MyPlanEvent, now: number): boolean {
+  return e.status === 'interested' && isTicketed(e.admissionType) && new Date(e.date).getTime() >= now;
+}
 
 export type MyPlanEvent = {
   eventId: string;
@@ -53,6 +61,10 @@ export default function MyPlansCalendar({ events }: Props) {
   const byDate = useMemo(() => buildByDate(events), [events]);
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  // Fixed at mount: "upcoming" only needs to be right to the day, and the
+  // compiler lint forbids Date.now() in render.
+  const [now] = useState(() => Date.now());
 
   function prevMonth() {
     if (month === 0) { setYear((y) => y - 1); setMonth(11); } else setMonth((m) => m - 1);
@@ -146,7 +158,11 @@ export default function MyPlansCalendar({ events }: Props) {
                       className={`text-[9px] font-medium leading-tight ${
                         event.cancelledAt || event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
                       }`}>
-                      {event.cancelledAt ? `Cancelled · ${event.title}` : event.title}
+                      {event.cancelledAt
+                        ? `Cancelled · ${event.title}`
+                        : awaitingTicket(event, now)
+                          ? `🎟 ${event.title}`
+                          : event.title}
                     </Text>
                     <Text
                       className={`text-[8px] ${

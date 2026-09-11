@@ -18,7 +18,7 @@ import { ShareSheetContext, type ShareTarget } from '@/components/events/share-s
 import CreateEventSheet, { type LocationHint } from '@/components/explore/create-event-sheet';
 import { CreateEventSheetContext } from '@/components/explore/create-event-sheet-context';
 import FriendDetailContent from '@/components/friends/friend-detail-content';
-import { FriendSheetContext } from '@/components/friends/friend-sheet-context';
+import { FriendSheetContext, type FriendSheetHint } from '@/components/friends/friend-sheet-context';
 import { useSession } from '@/lib/auth';
 
 const EVENT_SNAPS = ['45%', '90%'];
@@ -52,9 +52,11 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   // ── Friend sheet ───────────────────────────────────────────────────────────
   const friendSheetRef = useRef<BottomSheetModal>(null);
   const [friendId, setFriendId] = useState<string | null>(null);
+  const [friendHint, setFriendHint] = useState<FriendSheetHint | undefined>(undefined);
 
-  const openFriend = useCallback((id: string) => {
+  const openFriend = useCallback((id: string, hint?: FriendSheetHint) => {
     setFriendId(id);
+    setFriendHint(hint);
     friendSheetRef.current?.present();
   }, []);
   const closeFriend = useCallback(() => friendSheetRef.current?.dismiss(), []);
@@ -113,7 +115,10 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             ref={friendSheetRef}
             snapPoints={FRIEND_SNAPS}
             enablePanDownToClose
-            onDismiss={() => setFriendId(null)}
+            onDismiss={() => {
+              setFriendId(null);
+              setFriendHint(undefined);
+            }}
             backgroundStyle={{ backgroundColor: '#0F1523' }}
             handleIndicatorStyle={{ backgroundColor: '#52525C' }}
             backdropComponent={(props) => (
@@ -121,7 +126,9 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             )}>
             {friendId ? (
               <FriendDetailContent
+                key={friendId}
                 friendId={friendId}
+                hint={friendHint}
                 onClose={closeFriend}
                 onOpenFriend={openFriend}
               />

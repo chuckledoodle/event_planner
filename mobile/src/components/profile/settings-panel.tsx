@@ -1,10 +1,13 @@
-// Settings panel of the Profile screen. Avatar upload, name / bio / FOF,
-// save button, sign-out, delete account. Extracted verbatim from the
-// pre-restructure profile.tsx so the account-editing UX is unchanged.
+// Settings panel of the Profile screen. Avatar upload, name / bio / privacy
+// switches, phone, notifications, sign-out, delete account.
+//
+// Everything autosaves (2026-09-11): text fields commit on blur, switches on
+// toggle, the avatar on pick. There is no Save button; a failed write shows
+// an error line and, for a switch, snaps it back.
 
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -19,7 +22,7 @@ import {
 } from 'react-native';
 
 import PhoneNumberField from '@/components/profile/phone-number-field';
-import { isProfileComplete, useSession } from '@/lib/auth';
+import { isProfileComplete, useSession, type Profile } from '@/lib/auth';
 import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
@@ -33,26 +36,25 @@ export default function SettingsPanel() {
   const [isDiscoverable, setIsDiscoverable] = useState(true);
   // Which toggle's helper text is currently expanded (only one at a time).
   const [openHelp, setOpenHelp] = useState<'bridge' | 'discoverable' | null>(null);
-  const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
 
   const email = session?.user.email ?? '';
 
+  // Sync local fields from the profile, but only the ones the user hasn't
+  // edited since the last sync: a save on one field refreshes the profile,
+  // and that refresh must not clobber typing in another field.
+  const syncedFrom = useRef<Profile | null>(null);
   useEffect(() => {
     if (!profile) return;
-    setName(profile.name);
-    setBio(profile.bio ?? '');
-    setIsBridge(profile.is_bridge);
-    setIsDiscoverable(profile.is_discoverable);
+    const prev = syncedFrom.current;
+    syncedFrom.current = profile;
+    if (!prev || name === prev.name) setName(profile.name);
+    if (!prev || bio === (prev.bio ?? '')) setBio(profile.bio ?? '');
+    if (!prev || isBridge === prev.is_bridge) setIsBridge(profile.is_bridge);
+    if (!prev || isDiscoverable === prev.is_discoverable) setIsDiscoverable(profile.is_discoverable);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- local values are read, not tracked
   }, [profile]);
-
-  const dirty =
-    profile !== null &&
-    (name !== profile.name ||
-      bio !== (profile.bio ?? '') ||
-      isBridge !== profile.is_bridge ||
-      isDiscoverable !== profile.is_discoverable);
 
   async function handlePickAvatar() {
     setStatus(null);
@@ -120,31 +122,52 @@ export default function SettingsPanel() {
     await supabase.auth.signOut();
   }
 
-  async function handleSave() {
+  type ProfilePatch = Partial<Pick<Profile, 'name' | 'bio' | 'is_bridge' | 'is_discoverable'>>;
+
+  async function saveProfile(patch: ProfilePatch): Promise<boolean> {
+    if (!session) {
+      setStatus({ kind: 'error', msg: 'Not authenticated' });
+      return false;
+    }
     setStatus(null);
+    const { error } = await supabase.from('users').update(patch).eq('id', session.user.id);
+    if (error) {
+      setStatus({ kind: 'error', msg: `Couldn't save — ${error.message}` });
+      return false;
+    }
+    await refreshProfile();
+    setStatus({ kind: 'success', msg: 'Saved' });
+    return true;
+  }
+
+  async function commitName() {
+    if (!profile) return;
     const trimmedName = name.trim();
-    const trimmedBio = bio.trim();
-    if (!trimmedName) return setStatus({ kind: 'error', msg: 'Name is required' });
+    if (trimmedName === profile.name) return;
+    if (!trimmedName) {
+      setName(profile.name);
+      return setStatus({ kind: 'error', msg: 'Name is required' });
+    }
     if (trimmedName.length > 100) return setStatus({ kind: 'error', msg: 'Name too long' });
-    if (trimmedBio.length > 500) return setStatus({ kind: 'error', msg: 'Bio too long' });
     if (!isProfileComplete(trimmedName, email)) {
       return setStatus({ kind: 'error', msg: `Pick something other than "${email.split('@')[0]}"` });
     }
-    if (!session) return setStatus({ kind: 'error', msg: 'Not authenticated' });
-    setSaving(true);
-    const { error } = await supabase
-      .from('users')
-      .update({
-        name: trimmedName,
-        bio: trimmedBio || null,
-        is_bridge: isBridge,
-        is_discoverable: isDiscoverable,
-      })
-      .eq('id', session.user.id);
-    setSaving(false);
-    if (error) return setStatus({ kind: 'error', msg: error.message });
-    await refreshProfile();
-    setStatus({ kind: 'success', msg: 'Saved' });
+    await saveProfile({ name: trimmedName });
+  }
+
+  async function commitBio() {
+    if (!profile) return;
+    const trimmedBio = bio.trim();
+    if (trimmedBio === (profile.bio ?? '')) return;
+    if (trimmedBio.length > 500) return setStatus({ kind: 'error', msg: 'Bio too long' });
+    await saveProfile({ bio: trimmedBio || null });
+  }
+
+  async function commitSwitch(field: 'is_bridge' | 'is_discoverable', value: boolean) {
+    const set = field === 'is_bridge' ? setIsBridge : setIsDiscoverable;
+    set(value);
+    const ok = await saveProfile({ [field]: value });
+    if (!ok) set(!value);
   }
 
   return (
@@ -152,7 +175,7 @@ export default function SettingsPanel() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1"
     >
-      <ScrollView contentContainerClassName="px-6 pt-2 pb-12">
+      <ScrollView contentContainerClassName="px-6 pt-2 pb-12" keyboardShouldPersistTaps="handled">
         <View className="items-center">
           <Pressable onPress={handlePickAvatar} disabled={uploadingAvatar}>
             <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#0F1523]">
@@ -194,6 +217,7 @@ export default function SettingsPanel() {
           <TextInput
             value={name}
             onChangeText={setName}
+            onBlur={commitName}
             placeholder="Your name"
             placeholderTextColor="#52525C"
             autoCapitalize="words"
@@ -205,6 +229,7 @@ export default function SettingsPanel() {
           <TextInput
             value={bio}
             onChangeText={setBio}
+            onBlur={commitBio}
             placeholder="A few words about you"
             placeholderTextColor="#52525C"
             multiline
@@ -217,7 +242,7 @@ export default function SettingsPanel() {
             <PrivacyToggle
               label="Be a bridge"
               value={isBridge}
-              onValueChange={setIsBridge}
+              onValueChange={(v) => commitSwitch('is_bridge', v)}
               helpOpen={openHelp === 'bridge'}
               onToggleHelp={() => setOpenHelp(openHelp === 'bridge' ? null : 'bridge')}
               helpText="When on, your friends who don't know each other can discover each other through you (they'll see 'via your name' in their friend-of-friend list). You always appear as the connection — never hidden. Turn off to stop introducing people in your network to each other."
@@ -225,7 +250,7 @@ export default function SettingsPanel() {
             <PrivacyToggle
               label="Discoverable to friends-of-friends"
               value={isDiscoverable}
-              onValueChange={setIsDiscoverable}
+              onValueChange={(v) => commitSwitch('is_discoverable', v)}
               helpOpen={openHelp === 'discoverable'}
               onToggleHelp={() => setOpenHelp(openHelp === 'discoverable' ? null : 'discoverable')}
               helpText="When on, people who share a mutual friend with you can see you and your events in their friend-of-friend list. Turn off to be visible only to your direct friends."
@@ -240,16 +265,6 @@ export default function SettingsPanel() {
             {status.msg}
           </Text>
         ) : null}
-
-        <Pressable
-          onPress={handleSave}
-          disabled={!dirty || saving}
-          className="mt-6 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-40"
-        >
-          {saving
-            ? <ActivityIndicator color="#fff" />
-            : <Text className="text-base font-semibold text-white">Save</Text>}
-        </Pressable>
 
         <NotificationPreferencesSection />
 

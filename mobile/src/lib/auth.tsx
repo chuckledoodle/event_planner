@@ -18,6 +18,10 @@ export type Profile = {
 type AuthContextValue = {
   session: Session | null
   profile: Profile | null
+  // Set when the users-row fetch failed for a signed-in session. AuthGate
+  // waits on `profile`, so without this a failed read left the user parked on
+  // the login screen with no message (Dad's phone, 2026-09-10).
+  profileError: string | null
   loading: boolean
   refreshProfile: () => Promise<void>
 }
@@ -25,6 +29,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue>({
   session: null,
   profile: null,
+  profileError: null,
   loading: true,
   refreshProfile: async () => {},
 })
@@ -39,6 +44,7 @@ export function isProfileComplete(name: string, email: string): boolean {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileError, setProfileError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   // Profile fetches overlap on sign-in: the auth listener starts one while a
@@ -49,13 +55,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = useCallback(async (userId: string) => {
     const seq = ++fetchSeq.current
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('users')
       .select('name, bio, profile_photo_url, is_bridge, is_discoverable')
       .eq('id', userId)
-      .single()
+      .maybeSingle()
     if (seq !== fetchSeq.current) return
     setProfile((data as Profile | null) ?? null)
+    // No row is also an error from the gate's point of view: the
+    // handle_new_user trigger should have created it.
+    setProfileError(error ? error.message : data ? null : 'Profile not found')
   }, [])
 
   // Resolves the user from the client, not the `session` state: callers refresh
@@ -79,7 +88,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, next) => {
       setSession(next)
       if (next?.user.id) await fetchProfile(next.user.id)
-      else setProfile(null)
+      else {
+        setProfile(null)
+        setProfileError(null)
+      }
     })
 
     return () => {
@@ -89,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchProfile])
 
   return (
-    <AuthContext.Provider value={{ session, profile, loading, refreshProfile }}>
+    <AuthContext.Provider value={{ session, profile, profileError, loading, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   )

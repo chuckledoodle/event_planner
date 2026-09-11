@@ -19,13 +19,13 @@ import { supabase } from '@/lib/supabase';
 type AcceptedRow = {
   requester_id: string;
   addressee_id: string;
-  requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
-  addressee: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+  requester: { id: string; name: string; profile_photo_url: string | null } | null;
+  addressee: { id: string; name: string; profile_photo_url: string | null } | null;
 };
 
 type PendingRow = {
   id: string;
-  requester: { id: string; name: string; email: string; profile_photo_url: string | null } | null;
+  requester: { id: string; name: string; profile_photo_url: string | null } | null;
 };
 
 type Props = {
@@ -50,26 +50,30 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
     const [{ data: acceptedData }, { data: pendingData }] = await Promise.all([
       supabase
         .from('friendships')
-        .select('requester_id, addressee_id, requester:users!requester_id(id,name,email,profile_photo_url), addressee:users!addressee_id(id,name,email,profile_photo_url)')
+        .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
         .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
         .eq('status', 'accepted'),
       supabase
         .from('friendships')
-        .select('id, requester:users!requester_id(id,name,email,profile_photo_url)')
+        .select('id, requester:users!requester_id(id,name,profile_photo_url)')
         .eq('addressee_id', userId)
         .eq('status', 'pending'),
     ]);
 
-    setFriends(
-      ((acceptedData as unknown as AcceptedRow[]) ?? [])
-        .map((f) => (f.requester_id === userId ? f.addressee : f.requester))
-        .filter((f): f is NonNullable<typeof f> => f !== null)
-    );
+    // Keyed by user id: a pair can only have one row now, but rows that
+    // pre-date the unique index (prod) may still be duplicated.
+    const byUser = new Map<string, Friend>();
+    for (const f of (acceptedData as unknown as AcceptedRow[]) ?? []) {
+      const other = f.requester_id === userId ? f.addressee : f.requester;
+      if (other && !byUser.has(other.id)) byUser.set(other.id, other);
+    }
+    setFriends([...byUser.values()]);
 
-    setPending(
-      ((pendingData as unknown as PendingRow[]) ?? [])
-        .filter((r) => r.requester !== null)
-        .map((r) => ({ id: r.id, requester: r.requester! }))
+    const byRequester = new Map<string, PendingRequest>();
+    for (const r of (pendingData as unknown as PendingRow[]) ?? []) {
+      if (r.requester && !byRequester.has(r.requester.id)) byRequester.set(r.requester.id, { id: r.id, requester: r.requester });
+    }
+    setPending([...byRequester.values()]
     );
   }, [userId]);
 
@@ -100,12 +104,18 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
     <ScrollView
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
+      {/* One "Add friends" hub, the shape every social app uses: contacts,
+          a shareable link, a QR code for in-person. */}
+      <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
+        Add friends
+      </Text>
+
       {/* Contacts are native-only, so skip the entry point on web rather
           than leaving a dead row behind. */}
       {Platform.OS === 'web' ? null : (
         <Pressable
           onPress={() => setView('find')}
-          className="mb-8 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
+          className="mb-3 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1523] px-5 py-4 active:opacity-80">
           <View className="h-9 w-9 items-center justify-center rounded-full bg-[#3B7DD8]/15">
             <Users size={18} color="#3B7DD8" />
           </View>
@@ -118,11 +128,10 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
       )}
 
       <View>
-        <Text className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#52525C]">
-          Share your profile
-        </Text>
-        <Text className="mb-3 text-sm text-[#52525C]">Send a link, or show a code for a friend to scan.</Text>
         <ProfileLinkCard myName={profile?.name ?? 'Me'} />
+        <Text className="mt-2 text-xs text-[#52525C]">
+          Your link works anywhere — group chats, email. Or have a friend scan the code in person.
+        </Text>
       </View>
 
       {loading ? (

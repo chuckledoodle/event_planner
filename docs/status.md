@@ -20,6 +20,54 @@ small branches (`fix/1.0.2-followups`). Prod is level with dev.
 Parallel, Chuck's side, non-blocking: toll-free verification; Supabase billing (dev → free org,
 prod org → Pro). Track 3 is done except items folded into 4 and 5.
 
+## 1.0.2 follow-ups — branch `fix/1.0.2-data-integrity` (2026-09-11, uncommitted)
+Source: parents' two-phone TestFlight test 2026-09-10. Twilio 21608 was the account's missing
+Trust Hub profile (approved 2026-09-11, nothing to change in Supabase). Prod + dev auth config
+verified identical via Management API: Verify provider, email confirm OFF.
+
+**Plumbing — applied to dev AND prod 2026-09-11.** Prod dedupe first (backups in scratchpad):
+2 duplicate friendship rows (Charlie↔dad) and 1 push-token row (Apple Test on Charlie's phone)
+deleted by id. `delete-my-account` deployed to both. CLI relinked to dev. **Any build that still
+selects `users.email` (1.0.1 store build, the parents' current TestFlight build) now errors on the
+Friends panel — ship a new TestFlight build before the next two-phone test.**
+Migrations:
+- `20260911120000` friendships unique pair + no-self; event_interests SELECT = self + friends +
+  FoF (`get_friend_and_fof_user_ids` now STABLE); `event_rsvp_counts()` for Discover ranking;
+  events.visibility default `friends_only`, user_created can't be public.
+- `20260911130000` blocks enforced on friendship/share inserts (`is_blocked_either_way`); shares
+  only to friends, recipient may update `read_at` only; users UPDATE limited to profile columns,
+  email follows auth.users via trigger; notification_tokens unique per token + claim trigger;
+  invite_links legacy FOR ALL policy dropped; event_ingest_queue revoked; series read scoped.
+- `20260911140000` users SELECT column grant (hides email/email_sha256/last_seen_at). **Breaks
+  1.0.1 Friends panel until users update — accepted by Chuck 2026-09-11.**
+- `delete-my-account` removes user_created events, series, avatar objects (deployed to dev).
+
+**Client, done (tsc clean, lint = baseline 21):** email removed from friend rows/requests;
+optimistic accept/decline; friend sheet seeded from name+photo hint (`openFriend(id, hint)`,
+keyed by friendId) with a visible load error + retry; event sheet attendees paint before
+closeness; Discover patches RSVP locally and ignores its own refreshKey bump;
+`EventInterestButton.onChange` receives the written status. `lib/friend-requests.ts`
+`sendFriendRequest`/`lookupFriendship` is now the only insert path (profile link, friend sheet,
+contact match); friends list + share sheet dedupe by user id; Apple users whose name is the relay
+prefix get the name step; `/p/<code>` shows the live relation (Realtime on friendships) and opens
+the friend sheet once friends; `/p` + `/invite` dismiss open sheets, `/invite` success opens the
+inviter's sheet; `keyboardShouldPersistTaps="handled"` on Settings, create sheet, share sheet,
+Discover; SMS provider errors mapped to a generic message; Public option removed from the create
+sheet; Discover ranking uses `event_rsvp_counts`; login shows a Retry / Sign out banner when the
+profile row fails to load (`profileError` in auth context).
+
+**Product batch, done (2026-09-11):** Settings autosaves (text on blur, switches on toggle, no Save
+button; profile sync skips fields being edited); onboarding phone help text shortened; welcome
+modal replaced by a no-friends empty state on the map (`feed.friendCount === 0`, links to
+Profile → Friends); Ticket-pending list removed — calendar chips get a 🎟 marker and the event
+sheet's chip reads "Got tickets? I'm going"; chart copy (no "Event fingerprint.", Taste →
+Categories, Wide net → Eclectic, Top crew → Goes with); Friends panel is one "Add friends"
+section, share button "Share my link" sends `Add me on Our Atlas: <url>`; invite candidates carry
+every number on the card (mobile-labelled first) and the Invite button asks which when there are
+several. **Next:** two-phone device test (parents), then prod: friendships dedupe + 3 migrations.
+
+**Later:** TanStack Query migration (Chuck deferred 2026-09-11).
+
 ## Context
 - **1.0.1 is live on the App Store** (since this morning, Apple ID 6798724467). Real users exist;
   every schema change must stay backward compatible with 1.0.1 clients.
