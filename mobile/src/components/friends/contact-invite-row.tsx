@@ -26,7 +26,8 @@ function prettyLabel(label: string | null): string {
 
 export default function ContactInviteRow({ myUserId, candidate, invited }: Props) {
   const [state, setState] = useState<'idle' | 'working' | 'invited' | 'error'>(invited ? 'invited' : 'idle');
-  const phones = candidate.phones.length > 0
+  // `?? []`: a scan cached by an older build has no `phones`.
+  const phones = (candidate.phones ?? []).length > 0
     ? candidate.phones
     : [{ e164: candidate.e164, phoneSha256: candidate.phoneSha256, label: null }];
   const primary = phones[0];

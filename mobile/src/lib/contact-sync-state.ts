@@ -45,7 +45,9 @@ export function rememberMatchIds(userId: string, ids: Iterable<string>): Promise
 
 export type CachedScan<T> = { scan: T; at: number };
 
-const scanKey = (userId: string) => `contact_sync_last_scan:${userId}`;
+// v2 (2026-09-11): InviteCandidate gained `phones`; older cached scans are
+// ignored rather than read into code that indexes the new field.
+const scanKey = (userId: string) => `contact_sync_last_scan:v2:${userId}`;
 
 export async function getCachedScan<T>(userId: string): Promise<CachedScan<T> | null> {
   try {
