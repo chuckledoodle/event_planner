@@ -25,8 +25,12 @@ Source: parents' two-phone TestFlight test 2026-09-10. Twilio 21608 was the acco
 Trust Hub profile (approved 2026-09-11, nothing to change in Supabase). Prod + dev auth config
 verified identical via Management API: Verify provider, email confirm OFF.
 
-**Plumbing (3 migrations, dry-run clean, Chuck runs `supabase db push`; prod needs a friendships
-dedupe first — count + backup + "prod"):**
+**Plumbing — applied to dev AND prod 2026-09-11.** Prod dedupe first (backups in scratchpad):
+2 duplicate friendship rows (Charlie↔dad) and 1 push-token row (Apple Test on Charlie's phone)
+deleted by id. `delete-my-account` deployed to both. CLI relinked to dev. **Any build that still
+selects `users.email` (1.0.1 store build, the parents' current TestFlight build) now errors on the
+Friends panel — ship a new TestFlight build before the next two-phone test.**
+Migrations:
 - `20260911120000` friendships unique pair + no-self; event_interests SELECT = self + friends +
   FoF (`get_friend_and_fof_user_ids` now STABLE); `event_rsvp_counts()` for Discover ranking;
   events.visibility default `friends_only`, user_created can't be public.
