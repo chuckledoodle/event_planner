@@ -21,6 +21,9 @@ export type EventSheetHint = {
   /** Other dates of the same recurring event, when the opener already has
    *  them (date-chip taps). Seeds the chip strip so it never flashes empty. */
   siblings?: { id: string; date: string }[];
+  /** Horizontal offset of the date-chip strip at the moment of a chip tap,
+   *  restored on the new sheet so the strip doesn't move under the finger. */
+  chipStripScrollX?: number;
 };
 
 // Signal sent by the create-event flow so the map screen can jump to the new

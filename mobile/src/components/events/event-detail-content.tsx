@@ -232,9 +232,11 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
   const [siblings, setSiblings] = useState<{ id: string; date: string }[]>(() => hint?.siblings ?? []);
-  // Date-chip strip: scrolled so the selected chip is in view on mount, so a
-  // hop to a far-right date doesn't snap the strip back to its start.
+  // Date-chip strip: the hop remounts this sheet, so the strip's scroll offset
+  // travels through the hint and is restored verbatim. The strip must not
+  // move under the finger; only the highlight changes.
   const chipStripRef = useRef<ScrollView>(null);
+  const chipStripX = useRef(hint?.chipStripScrollX ?? 0);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -443,19 +445,18 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   ref={chipStripRef}
                   horizontal
                   showsHorizontalScrollIndicator={false}
+                  onScroll={(e) => { chipStripX.current = e.nativeEvent.contentOffset.x; }}
+                  scrollEventThrottle={32}
+                  onContentSizeChange={() => {
+                    if (chipStripX.current > 0) chipStripRef.current?.scrollTo({ x: chipStripX.current, animated: false });
+                  }}
                   contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
                   {/* Current + siblings in date order, selected by id: the strip
                       keeps its shape when the user hops between dates. */}
                   {[{ id: core.id, date: core.date }, ...siblings.filter((s) => s.id !== core.id)]
                     .sort((a, b) => a.date.localeCompare(b.date))
                     .map((s) => (
-                      <View
-                        key={s.id}
-                        onLayout={
-                          s.id === core.id
-                            ? (e) => chipStripRef.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 12), animated: false })
-                            : undefined
-                        }>
+                      <View key={s.id}>
                       <DateChip
                         dateIso={s.date}
                         selected={s.id === core.id}
@@ -470,6 +471,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                                 source: core.source,
                                 admissionType: core.admission_type,
                                 siblings: [{ id: core.id, date: core.date }, ...siblings.filter((x) => x.id !== s.id)],
+                                chipStripScrollX: chipStripX.current,
                               })
                         }
                       />
