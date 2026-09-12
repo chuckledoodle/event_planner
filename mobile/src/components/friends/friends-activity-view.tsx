@@ -2,8 +2,9 @@
 // selected week, and hosts the map + floating chrome (pin-mode toggle,
 // slider, optional create-event FAB).
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { Plus, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { Region } from 'react-native-maps';
@@ -61,6 +62,21 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   // interested/going to; 'network' also includes friends-of-friends.
   const [friendScope, setFriendScope] = useState<FriendScope>('friends');
   const [categoryFilter, setCategoryFilter] = useState<Set<EventCategory>>(() => new Set());
+  // No-friends hint: shown while friendCount is 0, until dismissed (X, a tap
+  // anywhere, or the Add friends button). Dismissal is remembered per user;
+  // undefined = flag still loading, so a returning user never sees a flash.
+  const [hintDismissed, setHintDismissed] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(`no_friends_hint_dismissed:${myUserId}`).then((v) => {
+      if (!cancelled) setHintDismissed(v === 'true');
+    });
+    return () => { cancelled = true; };
+  }, [myUserId]);
+  function dismissHint() {
+    setHintDismissed(true);
+    AsyncStorage.setItem(`no_friends_hint_dismissed:${myUserId}`, 'true').catch(() => {});
+  }
   const load = useCallback(async () => {
     const result = await loadFriendActivityFeed(myUserId);
     setFeed(result);
@@ -178,6 +194,38 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
         focusRegion={focusRegion}
       />
 
+      {/* No friends yet: the map is empty by definition, so say what fills
+          it and where to go. Replaces the one-time welcome modal (2026-09-11).
+          The transparent full-screen Pressable makes "tap anywhere" dismiss;
+          it sits below the chrome in z-order so the toggles keep working. */}
+      {feed.friendCount === 0 && hintDismissed === false ? (
+        <Pressable onPress={dismissHint} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, right: 24, top: '34%' }}>
+            <View className="rounded-2xl border border-white/10 bg-[#0F1523]/95 p-4 pr-10">
+              <Pressable
+                onPress={dismissHint}
+                hitSlop={10}
+                style={{ position: 'absolute', top: 10, right: 10 }}
+                className="h-6 w-6 items-center justify-center rounded-full bg-white/10 active:bg-white/20">
+                <X size={14} color="#F2F2F5" />
+              </Pressable>
+              <Text className="text-base font-semibold text-[#F2F2F5]">Add friends to see their plans here</Text>
+              <Text className="mt-1 text-xs leading-relaxed text-[#8E8E98]">
+                Events your friends are going to show up on this map. Discover has events for you in the meantime.
+              </Text>
+              <Pressable
+                onPress={() => {
+                  dismissHint();
+                  router.replace({ pathname: '/(app)/profile', params: { tab: 'friends' } });
+                }}
+                className="mt-3 self-start rounded-xl bg-[#3B7DD8] px-4 py-2 active:opacity-80">
+                <Text className="text-sm font-semibold text-white">Add friends</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Pressable>
+      ) : null}
+
       <View
         style={{ position: 'absolute', left: 12, right: 12, top: topChromeOffset }}
         className="flex-row items-center justify-between">
@@ -185,24 +233,6 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
         <PinModeToggle value={pinMode} onChange={setPinMode} />
       </View>
 
-      {/* No friends yet: the map is empty by definition, so say what fills
-          it and where to go. Replaces the one-time welcome modal (2026-09-11):
-          an empty state teaches the same thing without a dismiss step. */}
-      {feed.friendCount === 0 ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, right: 24, top: '34%' }}>
-          <View className="rounded-2xl border border-white/10 bg-[#0F1523]/95 p-4">
-            <Text className="text-base font-semibold text-[#F2F2F5]">Add friends to see their plans here</Text>
-            <Text className="mt-1 text-xs leading-relaxed text-[#8E8E98]">
-              Events your friends are going to show up on this map. Discover has events for you in the meantime.
-            </Text>
-            <Pressable
-              onPress={() => router.replace({ pathname: '/(app)/profile', params: { tab: 'friends' } })}
-              className="mt-3 self-start rounded-xl bg-[#3B7DD8] px-4 py-2 active:opacity-80">
-              <Text className="text-sm font-semibold text-white">Add friends</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
 
       {/* Category quick filter — sits below the pin-mode toggle. Horizontal
           scroll so all 15 categories are reachable without a modal. */}

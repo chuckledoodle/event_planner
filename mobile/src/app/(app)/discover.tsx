@@ -190,7 +190,9 @@ export default function DiscoverScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
-            className="flex-1 py-2 text-sm text-[#F2F2F5]"
+            // text-[14px] not text-sm: a lineHeight on an iOS TextInput clips
+            // descenders ("Yoga" lost the tail of its g).
+            className="flex-1 py-2 text-[14px] text-[#F2F2F5]"
           />
           {searchInput.length > 0 ? (
             <Pressable onPress={() => setSearchInput('')} hitSlop={8}>

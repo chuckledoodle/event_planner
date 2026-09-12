@@ -24,11 +24,11 @@ export default function Root({ children }: PropsWithChildren) {
         <meta property="og:title" content="Our Atlas" />
         <meta property="og:description" content="Meet up with friends, or friends of friends. Do stuff near you." />
         <meta property="og:type" content="website" />
-        <meta property="og:image" content="https://ouratlas.world/og-image.png" />
-        <meta property="og:image:width" content="1024" />
-        <meta property="og:image:height" content="1024" />
+        <meta property="og:image" content="https://ouratlas.world/og-image.jpg" />
+        <meta property="og:image:width" content="640" />
+        <meta property="og:image:height" content="640" />
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:image" content="https://ouratlas.world/og-image.png" />
+        <meta name="twitter:image" content="https://ouratlas.world/og-image.jpg" />
         <ScrollViewStyleReset />
       </head>
       <body style={{ backgroundColor: '#080D16' }}>{children}</body>
