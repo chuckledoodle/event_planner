@@ -11,7 +11,7 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { Check, Flag, Share2, X } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -232,6 +232,9 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
   const [siblings, setSiblings] = useState<{ id: string; date: string }[]>(() => hint?.siblings ?? []);
+  // Date-chip strip: scrolled so the selected chip is in view on mount, so a
+  // hop to a far-right date doesn't snap the strip back to its start.
+  const chipStripRef = useRef<ScrollView>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -270,7 +273,15 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
         .order('date', { ascending: true });
       q = evt.venue_name ? q.eq('venue_name', evt.venue_name) : q.is('venue_name', null);
       void q.then(({ data }) => {
-        setSiblings((data ?? []) as { id: string; date: string }[]);
+        // Merge, don't replace: dates the strip already shows (from the hint)
+        // stay put even if the fetch window (future only) wouldn't include them.
+        const fetched = (data ?? []) as { id: string; date: string }[];
+        setSiblings((prev) => {
+          const byId = new Map(prev.map((p) => [p.id, p]));
+          for (const f of fetched) byId.set(f.id, f);
+          byId.delete(eventId);
+          return [...byId.values()];
+        });
       });
     }
 
@@ -429,6 +440,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   Also on
                 </Text>
                 <ScrollView
+                  ref={chipStripRef}
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
@@ -437,8 +449,14 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   {[{ id: core.id, date: core.date }, ...siblings.filter((s) => s.id !== core.id)]
                     .sort((a, b) => a.date.localeCompare(b.date))
                     .map((s) => (
-                      <DateChip
+                      <View
                         key={s.id}
+                        onLayout={
+                          s.id === core.id
+                            ? (e) => chipStripRef.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 12), animated: false })
+                            : undefined
+                        }>
+                      <DateChip
                         dateIso={s.date}
                         selected={s.id === core.id}
                         onPress={() =>
@@ -455,6 +473,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                               })
                         }
                       />
+                      </View>
                     ))}
                 </ScrollView>
               </View>
