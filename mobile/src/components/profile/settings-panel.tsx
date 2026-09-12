@@ -1,16 +1,21 @@
 // Settings panel of the Profile screen. Avatar upload, name / bio / privacy
 // switches, phone, notifications, sign-out, delete account.
 //
-// Everything autosaves (2026-09-11): text fields commit on blur, switches on
-// toggle, the avatar on pick. There is no Save button; a failed write shows
-// an error line and, for a switch, snaps it back.
+// Everything autosaves (2026-09-11): the name commits on Done/blur, the bio
+// on its keyboard Done bar/blur, switches on toggle, the avatar on pick.
+// Feedback is per field: a small "Saved" check next to the label for two
+// seconds, or an error under the field with the typed value kept. There is
+// no Save button and no shared status line for these (2026-09-12).
 
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { Check } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  InputAccessoryView,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -27,6 +32,25 @@ import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
+const BIO_ACCESSORY_ID = 'settings-bio-done';
+
+type Field = 'name' | 'bio' | 'is_bridge' | 'is_discoverable';
+type FieldMark = { kind: 'saved' } | { kind: 'error'; msg: string };
+
+function SavedMark({ mark }: { mark?: FieldMark }) {
+  if (mark?.kind !== 'saved') return null;
+  return (
+    <View className="flex-row items-center gap-1">
+      <Check size={12} color="#34D399" strokeWidth={3} />
+      <Text className="text-[11px] font-medium text-emerald-400">Saved</Text>
+    </View>
+  );
+}
+
+function FieldError({ mark }: { mark?: FieldMark }) {
+  if (mark?.kind !== 'error') return null;
+  return <Text className="mt-1.5 text-xs text-red-400">{mark.msg}</Text>;
+}
 
 export default function SettingsPanel() {
   const { session, profile, refreshProfile } = useSession();
@@ -37,7 +61,22 @@ export default function SettingsPanel() {
   // Which toggle's helper text is currently expanded (only one at a time).
   const [openHelp, setOpenHelp] = useState<'bridge' | 'discoverable' | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  // Avatar + delete-account feedback only; field saves use `marks`.
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; msg: string } | null>(null);
+  const [marks, setMarks] = useState<Partial<Record<Field, FieldMark>>>({});
+  const markTimers = useRef<Partial<Record<Field, ReturnType<typeof setTimeout>>>>({});
+  function setMark(field: Field, mark: FieldMark | null) {
+    setMarks((m) => ({ ...m, [field]: mark ?? undefined }));
+    const pending = markTimers.current[field];
+    if (pending) clearTimeout(pending);
+    if (mark?.kind === 'saved') {
+      markTimers.current[field] = setTimeout(() => setMarks((m) => ({ ...m, [field]: undefined })), 2000);
+    }
+  }
+  useEffect(() => {
+    const timers = markTimers.current;
+    return () => { Object.values(timers).forEach((t) => t && clearTimeout(t)); };
+  }, []);
 
   const email = session?.user.email ?? '';
 
@@ -124,49 +163,45 @@ export default function SettingsPanel() {
 
   type ProfilePatch = Partial<Pick<Profile, 'name' | 'bio' | 'is_bridge' | 'is_discoverable'>>;
 
-  async function saveProfile(patch: ProfilePatch): Promise<boolean> {
+  async function saveProfile(field: Field, patch: ProfilePatch): Promise<boolean> {
     if (!session) {
-      setStatus({ kind: 'error', msg: 'Not authenticated' });
+      setMark(field, { kind: 'error', msg: 'Not signed in' });
       return false;
     }
-    setStatus(null);
     const { error } = await supabase.from('users').update(patch).eq('id', session.user.id);
     if (error) {
-      setStatus({ kind: 'error', msg: `Couldn't save — ${error.message}` });
+      setMark(field, { kind: 'error', msg: "Couldn't save. Check your connection and try again." });
       return false;
     }
     await refreshProfile();
-    setStatus({ kind: 'success', msg: 'Saved' });
+    setMark(field, { kind: 'saved' });
     return true;
   }
 
   async function commitName() {
     if (!profile) return;
     const trimmedName = name.trim();
-    if (trimmedName === profile.name) return;
-    if (!trimmedName) {
-      setName(profile.name);
-      return setStatus({ kind: 'error', msg: 'Name is required' });
-    }
-    if (trimmedName.length > 100) return setStatus({ kind: 'error', msg: 'Name too long' });
+    if (trimmedName === profile.name) return setMark('name', null);
+    if (!trimmedName) return setMark('name', { kind: 'error', msg: 'Name is required' });
+    if (trimmedName.length > 100) return setMark('name', { kind: 'error', msg: 'Name too long' });
     if (!isProfileComplete(trimmedName, email)) {
-      return setStatus({ kind: 'error', msg: `Pick something other than "${email.split('@')[0]}"` });
+      return setMark('name', { kind: 'error', msg: `Pick something other than "${email.split('@')[0]}"` });
     }
-    await saveProfile({ name: trimmedName });
+    await saveProfile('name', { name: trimmedName });
   }
 
   async function commitBio() {
     if (!profile) return;
     const trimmedBio = bio.trim();
-    if (trimmedBio === (profile.bio ?? '')) return;
-    if (trimmedBio.length > 500) return setStatus({ kind: 'error', msg: 'Bio too long' });
-    await saveProfile({ bio: trimmedBio || null });
+    if (trimmedBio === (profile.bio ?? '')) return setMark('bio', null);
+    if (trimmedBio.length > 500) return setMark('bio', { kind: 'error', msg: 'Bio too long' });
+    await saveProfile('bio', { bio: trimmedBio || null });
   }
 
   async function commitSwitch(field: 'is_bridge' | 'is_discoverable', value: boolean) {
     const set = field === 'is_bridge' ? setIsBridge : setIsDiscoverable;
     set(value);
-    const ok = await saveProfile({ [field]: value });
+    const ok = await saveProfile(field, { [field]: value });
     if (!ok) set(!value);
   }
 
@@ -213,23 +248,33 @@ export default function SettingsPanel() {
         ) : null}
 
         <View className="mt-6 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
-          <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Name</Text>
+            <SavedMark mark={marks.name} />
+          </View>
           <TextInput
             value={name}
             onChangeText={setName}
             onBlur={commitName}
+            onSubmitEditing={commitName}
+            returnKeyType="done"
             placeholder="Your name"
             placeholderTextColor="#52525C"
             autoCapitalize="words"
             maxLength={100}
             className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
           />
+          <FieldError mark={marks.name} />
 
-          <Text className="mt-5 text-xs uppercase tracking-wider text-[#52525C]">Bio</Text>
+          <View className="mt-5 flex-row items-center justify-between">
+            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Bio</Text>
+            <SavedMark mark={marks.bio} />
+          </View>
           <TextInput
             value={bio}
             onChangeText={setBio}
             onBlur={commitBio}
+            inputAccessoryViewID={Platform.OS === 'ios' ? BIO_ACCESSORY_ID : undefined}
             placeholder="A few words about you"
             placeholderTextColor="#52525C"
             multiline
@@ -237,11 +282,13 @@ export default function SettingsPanel() {
             maxLength={500}
             className="mt-2 min-h-[80px] rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
           />
+          <FieldError mark={marks.bio} />
 
           <View className="mt-6 gap-4 border-t border-white/10 pt-5">
             <PrivacyToggle
               label="Be a bridge"
               value={isBridge}
+              mark={marks.is_bridge}
               onValueChange={(v) => commitSwitch('is_bridge', v)}
               helpOpen={openHelp === 'bridge'}
               onToggleHelp={() => setOpenHelp(openHelp === 'bridge' ? null : 'bridge')}
@@ -250,6 +297,7 @@ export default function SettingsPanel() {
             <PrivacyToggle
               label="Discoverable to friends-of-friends"
               value={isDiscoverable}
+              mark={marks.is_discoverable}
               onValueChange={(v) => commitSwitch('is_discoverable', v)}
               helpOpen={openHelp === 'discoverable'}
               onToggleHelp={() => setOpenHelp(openHelp === 'discoverable' ? null : 'discoverable')}
@@ -286,6 +334,15 @@ export default function SettingsPanel() {
           </Pressable>
         </View>
       </ScrollView>
+      {Platform.OS === 'ios' ? (
+        <InputAccessoryView nativeID={BIO_ACCESSORY_ID}>
+          <View className="flex-row justify-end border-t border-white/10 bg-[#0F1523] px-4 py-2">
+            <Pressable onPress={() => Keyboard.dismiss()} hitSlop={8} className="active:opacity-70">
+              <Text className="text-sm font-semibold text-[#3B7DD8]">Done</Text>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -428,6 +485,7 @@ function BlockedUsersSection() {
 function PrivacyToggle({
   label,
   value,
+  mark,
   onValueChange,
   helpOpen,
   onToggleHelp,
@@ -435,6 +493,7 @@ function PrivacyToggle({
 }: {
   label: string;
   value: boolean;
+  mark?: FieldMark;
   onValueChange: (v: boolean) => void;
   helpOpen: boolean;
   onToggleHelp: () => void;
@@ -451,9 +510,11 @@ function PrivacyToggle({
             className="h-4 w-4 items-center justify-center rounded-full border border-white/20">
             <Text style={{ fontSize: 10, fontWeight: '700', color: '#8E8E98', lineHeight: 12 }}>i</Text>
           </Pressable>
+          <SavedMark mark={mark} />
         </View>
         <Switch value={value} onValueChange={onValueChange} />
       </View>
+      <FieldError mark={mark} />
       {helpOpen ? (
         <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
       ) : null}
