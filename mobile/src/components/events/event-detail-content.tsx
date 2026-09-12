@@ -231,7 +231,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   const [nudgeElevated, setNudgeElevated] = useState(false);
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
-  const [siblings, setSiblings] = useState<{ id: string; date: string }[]>([]);
+  const [siblings, setSiblings] = useState<{ id: string; date: string }[]>(() => hint?.siblings ?? []);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -305,9 +305,6 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   }, [eventId, userId]);
 
   useEffect(() => {
-    // Reset siblings so switching to a new event doesn't flash the prior
-    // event's date chips while the new siblings fetch races behind load().
-    setSiblings([]);
     load();
   }, [load]);
 
@@ -435,19 +432,30 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
-                  <DateChip
-                    dateIso={core.date}
-                    selected
-                    onPress={() => {}}
-                  />
-                  {siblings.map((s) => (
-                    <DateChip
-                      key={s.id}
-                      dateIso={s.date}
-                      selected={false}
-                      onPress={() => openEvent(s.id)}
-                    />
-                  ))}
+                  {/* Current + siblings in date order, selected by id: the strip
+                      keeps its shape when the user hops between dates. */}
+                  {[{ id: core.id, date: core.date }, ...siblings.filter((s) => s.id !== core.id)]
+                    .sort((a, b) => a.date.localeCompare(b.date))
+                    .map((s) => (
+                      <DateChip
+                        key={s.id}
+                        dateIso={s.date}
+                        selected={s.id === core.id}
+                        onPress={() =>
+                          s.id === core.id
+                            ? undefined
+                            : openEvent(s.id, {
+                                title: core.title,
+                                date: s.date,
+                                venueName: core.venue_name,
+                                externalUrl: core.external_url,
+                                source: core.source,
+                                admissionType: core.admission_type,
+                                siblings: [{ id: core.id, date: core.date }, ...siblings.filter((x) => x.id !== s.id)],
+                              })
+                        }
+                      />
+                    ))}
                 </ScrollView>
               </View>
             ) : null}

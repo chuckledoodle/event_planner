@@ -18,6 +18,9 @@ export type EventSheetHint = {
   admissionType?: 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door' | null;
   myInterest?: 'going' | 'interested' | null;
   friends?: PinFriend[];
+  /** Other dates of the same recurring event, when the opener already has
+   *  them (date-chip taps). Seeds the chip strip so it never flashes empty. */
+  siblings?: { id: string; date: string }[];
 };
 
 // Signal sent by the create-event flow so the map screen can jump to the new
