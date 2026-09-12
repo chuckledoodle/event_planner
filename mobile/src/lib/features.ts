@@ -14,3 +14,16 @@
  * never match. Test without sends via `[auth.sms.test_otp]` numbers.
  */
 export const PHONE_VERIFICATION_ENABLED = true;
+
+/**
+ * "More sharing options" on the event share sheet (system share sheet with
+ * an event URL).
+ *
+ * OFF since 2026-09-12: there is no web page and no in-app route for
+ * `/events/<id>`, so the link 404s for non-users and opens an unmatched
+ * route for users. In-app sharing (event_shares → My Plans inbox) is
+ * unaffected. Turn on once the event landing page + route exist; flip
+ * `EVENT_URL_BASE` in share-sheet-content.tsx to ouratlas.world at the
+ * same time.
+ */
+export const EXTERNAL_EVENT_SHARE_ENABLED = false;

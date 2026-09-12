@@ -16,6 +16,7 @@ import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
 import type { ShareTarget } from './share-sheet-context';
 import { useSession } from '@/lib/auth';
+import { EXTERNAL_EVENT_SHARE_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
 
 const EVENT_URL_BASE = 'https://event-planner-plum-chi.vercel.app/events';
@@ -202,6 +203,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
           )}
         </Pressable>
 
+        {EXTERNAL_EVENT_SHARE_ENABLED ? (
         <View className="mt-8 border-t border-white/10 pt-6">
           <Pressable
             onPress={handleNativeShare}
@@ -220,6 +222,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
             Opens iMessage, mail, or any installed app.
           </Text>
         </View>
+        ) : null}
       </BottomSheetScrollView>
     </>
   );
