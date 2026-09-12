@@ -188,7 +188,7 @@ type Props = {
 };
 
 export default function EventDetailContent({ eventId, hint, onClose }: Props) {
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const { bumpRefresh, openEvent } = useEventSheet();
   const { openFriend } = useFriendSheet();
   const { openShare } = useShareSheet();
@@ -332,21 +332,44 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     Linking.openURL(url);
   }
 
+  // Optimistic RSVP: the button, the Going/Interested lists and "You" row
+  // all update from local state the instant the user taps. The full reload
+  // and the global refresh run behind it instead of gating the UI.
+  function applyMyInterest(status: 'going' | 'interested' | null) {
+    if (!userId) return;
+    setMyInterest(status);
+    const strip = (list: Attendee[]) => list.filter((a) => !a.isMe);
+    const me: Attendee = {
+      id: userId,
+      name: profile?.name ?? 'You',
+      photoUrl: profile?.profile_photo_url ?? null,
+      status: status ?? 'interested',
+      closeness: 0,
+      isMe: true,
+    };
+    setGoing((prev) => (status === 'going' ? [me, ...strip(prev)] : strip(prev)));
+    setInterested((prev) => (status === 'interested' ? [me, ...strip(prev)] : strip(prev)));
+    setAttendeesLoaded(true);
+  }
+
+  function reconcileAfterWrite() {
+    void load();
+    bumpRefresh();
+  }
+
   async function handleMarkGoing() {
     if (!userId) return;
-    // Optimistic: flip local state before the DB write, then reconcile.
-    setMyInterest('going');
+    applyMyInterest('going');
     setNudgeElevated(false);
     const { error } = await supabase
       .from('event_interests')
       .upsert({ user_id: userId, event_id: eventId, status: 'going' }, { onConflict: 'user_id,event_id' });
     if (error) {
-      // Roll back on failure — reload will restore true state.
+      // Roll back on failure — reload restores true state.
       await load();
       return;
     }
-    await load();
-    bumpRefresh();
+    reconcileAfterWrite();
   }
 
   if (!userId) return null;
@@ -449,9 +472,9 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   userId={userId}
                   userInterest={myInterest}
                   hideGoing={isTicketed(core.admission_type)}
-                  onChange={async () => {
-                    await load();
-                    bumpRefresh();
+                  onChange={(status) => {
+                    applyMyInterest(status);
+                    reconcileAfterWrite();
                   }}
                 />
               </View>
