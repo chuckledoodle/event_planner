@@ -8,16 +8,16 @@ Find which of a user's phone contacts are on Our Atlas → friend them; invite t
 ## Decisions
 - **Match by phone number** (normalized to E.164) **and email** (`lower(trim(...))`).
   Email was a v1 cut, un-cut on 2026-08-27 — see "Email matching" below.
-- **Collect phone at signup/onboarding** (optional field) so it's on file by the time this ships. Worth adding to signup **now** so data accumulates from launch.
+- **Collect phone in Settings** (optional, SMS-verified). Onboarding collected it too until 2026-09-13; the send-code step failed on first launch, so signup is name-only.
 
 ## Flow
-1. Entry: onboarding + Profile → Friends ("Find friends from contacts").
+1. Entry: Profile → Friends ("Find friends from contacts").
 2. Soft explainer → Contacts permission (`expo-contacts`).
 3. Read contacts on-device → normalize phones to E.164 and emails to `lower(trim(...))` → **SHA-256 hash** → send only hashes to an Edge Function.
 4. Function returns matches (discoverable users only) → "N people you know are on Our Atlas" with **Add friend** (reuses friend-request flow); non-matches → **Invite** via existing invite link.
 
 ## Backend
-- **Signup/onboarding:** optional phone step after the name step; normalized to E.164 (`+1`/US default), then SMS-verified.
+- **Phone capture:** Settings > Phone only (no onboarding step since 2026-09-13); normalized to E.164 (`+1`/US default), then SMS-verified.
 - **Migration:** `public.user_phones` (1:1 extension table), `phone_sha256` indexed + trigger-populated.
   - **Deviation from the original plan:** phone does *not* live on `users`. `users` has a blanket
     `authenticated can read all profiles` SELECT policy plus a table-level `GRANT ALL`; RLS filters
@@ -60,10 +60,10 @@ ever do.
 after an OTP, so with no provider no user can register a number and phone matching returns nothing
 for everyone. This is why email matching exists — see below.
 
-**Gated off in the app.** `PHONE_VERIFICATION_ENABLED` in `mobile/src/lib/features.ts` is `false`,
-so the phone field is hidden in Settings and onboarding and the client doesn't collect or transmit
-contact phone hashes at all (they could only match an empty table). Everything native ships now, so
-enabling it later is: provision provider → `supabase config push` → flip the constant → `eas update`.
+**Feature flag.** `PHONE_VERIFICATION_ENABLED` in `mobile/src/lib/features.ts` (`true` since
+2026-09-08, Twilio Verify on dev). When `false` the phone field is hidden in Settings and the client
+doesn't collect or transmit contact phone hashes at all (they could only match an empty table).
+Flipping it is JS-only: provider config → `supabase config push` → constant → `eas update`.
 No migration, no rebuild, no App Store review.
 
 **Blocked on:** no SMS provider is provisioned. `supabase/config.toml` has the Twilio block stubbed
