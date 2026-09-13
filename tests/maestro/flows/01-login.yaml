@@ -1,0 +1,9 @@
+# Sign in as a cast member and land on the app shell with all four tabs.
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- assertVisible: "Atlas"
+- assertVisible: "Discover"
+- assertVisible: "My Plans"
+- assertVisible: "Profile"
+- takeScreenshot: 01-signed-in

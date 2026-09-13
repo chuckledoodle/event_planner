@@ -1,0 +1,16 @@
+# Settings: edit the bio, tap Done above the keyboard, see the per-field
+# "Saved" mark. No Save button exists any more.
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- tapOn: "Profile"
+- tapOn: "Settings"
+- assertNotVisible: "Save"
+- tapOn: "A few words about you|Bio from Maestro.*"
+- eraseText: 60
+- inputText: "Bio from Maestro ${RUN_ID}"
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 10000
+- takeScreenshot: 04-bio-saved

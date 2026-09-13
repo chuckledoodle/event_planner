@@ -1,0 +1,25 @@
+# Event sheet date chips: hop to another date; the title stays, the sheet
+# stays open, the chip strip keeps its order.
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- tapOn: "Discover"
+- tapOn: "Search events"
+- inputText: "Chelsea Flea"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Chelsea Flea"
+    timeout: 20000
+- tapOn:
+    text: "Chelsea Flea"
+    index: 0
+- extendedWaitUntil:
+    visible: "Also on"
+    timeout: 20000
+- takeScreenshot: 03-dates-before
+- tapOn:
+    text: "[A-Z][a-z]{2}, [A-Z][a-z]{2} \\d{1,2}"
+    index: 1
+- assertVisible: "Chelsea Flea"
+- assertVisible: "Also on"
+- takeScreenshot: 03-dates-after

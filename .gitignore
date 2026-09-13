@@ -55,3 +55,6 @@ mobile/store/
 
 # integration-test cast ids (regenerated every run)
 tests/integration/.cast.json
+
+# Maestro run artifacts (logs contain env values)
+tests/maestro/out/

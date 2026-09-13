@@ -78,12 +78,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!mounted) return
-      setSession(data.session)
-      if (data.session?.user.id) await fetchProfile(data.session.user.id)
-      setLoading(false)
-    })
+    supabase.auth.getSession()
+      .then(async ({ data }) => {
+        if (!mounted) return
+        setSession(data.session)
+        if (data.session?.user.id) await fetchProfile(data.session.user.id)
+        setLoading(false)
+      })
+      // A storage failure (keychain unavailable) used to leave `loading` true
+      // forever: a blank screen with no way out. Treat it as signed out.
+      .catch(() => {
+        if (mounted) setLoading(false)
+      })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, next) => {
       setSession(next)

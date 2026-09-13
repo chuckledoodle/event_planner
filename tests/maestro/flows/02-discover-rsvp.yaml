@@ -1,0 +1,29 @@
+# Discover: search, open an event sheet, RSVP Interested, see yourself in the
+# attendee list, undo. Uses a recurring curated event that exists on dev.
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- tapOn: "Discover"
+- tapOn: "Search events"
+- inputText: "Chelsea Flea"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Chelsea Flea"
+    timeout: 20000
+- takeScreenshot: 02-search-results
+- tapOn:
+    text: "Chelsea Flea"
+    index: 0
+- extendedWaitUntil:
+    visible: "Interested"
+    timeout: 20000
+- takeScreenshot: 02-event-sheet
+- tapOn: "Interested"
+- extendedWaitUntil:
+    visible: "You"
+    timeout: 10000
+- takeScreenshot: 02-after-rsvp
+- tapOn: "Interested"
+- extendedWaitUntil:
+    notVisible: "You"
+    timeout: 10000

@@ -42,3 +42,12 @@ seed once per run), `friends`, `privacy` (the adversary: what zed can/can't see 
 **Run it before every migration push.** A privacy rule regressing shows up here first.
 Known finding recorded in `links-invites.test.ts`: `redeem_invite_link` answers `phone_required`
 before `self` for targeted invites (minor).
+
+## Simulator + Maestro (drafts) — 2026-09-13
+
+`tests/maestro/build-sim.sh` builds a Debug simulator app (adds the keychain entitlement Xcode omits
+for ad-hoc simulator signing); `tests/maestro/run.sh` installs it and runs `tests/maestro/flows/`
+against local Metro + the integration cast. `_connect-and-login.yaml` is proven (dev launcher →
+URL → dev-menu dismissal → login form). Flows `01`–`06` are **drafts**: written, not yet green.
+The app itself falls back to AsyncStorage for the session on simulator dev builds only
+(`lib/supabase.ts`), and a storage failure no longer hangs the auth gate (`lib/auth.tsx`).

@@ -86,6 +86,9 @@ export default function EventInterestButton({
           onPress={() => toggle('interested')}
           disabled={disabled}
           hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel="Interested"
+          accessibilityState={{ selected: displayed === 'interested' }}
           className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 ${
             displayed === 'interested'
               ? 'border border-[#3B7DD8]/40 bg-[#3B7DD8]/15'
@@ -102,6 +105,9 @@ export default function EventInterestButton({
             onPress={() => toggle('going')}
             disabled={disabled}
             hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel="Going"
+            accessibilityState={{ selected: displayed === 'going' }}
             className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 ${
               displayed === 'going'
                 ? 'border border-emerald-500 bg-emerald-600'

@@ -1,0 +1,28 @@
+# My Plans: an RSVP made in the sheet shows on the calendar.
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- tapOn: "Discover"
+- tapOn: "Search events"
+- inputText: "Chelsea Flea"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Chelsea Flea"
+    timeout: 20000
+- tapOn:
+    text: "Chelsea Flea"
+    index: 0
+- extendedWaitUntil:
+    visible: "Interested"
+    timeout: 20000
+- tapOn: "Interested"
+- extendedWaitUntil:
+    visible: "You"
+    timeout: 10000
+- swipe:
+    direction: DOWN
+- tapOn: "My Plans"
+- extendedWaitUntil:
+    visible: "Chelsea Flea"
+    timeout: 20000
+- takeScreenshot: 06-my-plans

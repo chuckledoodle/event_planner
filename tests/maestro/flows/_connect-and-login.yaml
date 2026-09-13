@@ -1,0 +1,56 @@
+# Subflow: get the dev client onto the local Metro server, then sign in with
+# email/password if the login screen is showing. Idempotent: a session
+# persisted from a previous flow skips the form.
+#
+# No deep link: a custom-scheme URL makes iOS show an "Open in Our Atlas?"
+# dialog that blocks the screen. If the launcher lists the server, tap it;
+# on a fresh install the list is empty, so enter the URL by hand.
+appId: com.chuckgerard.atlas
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- runFlow:
+    when:
+      visible: ".*:8081.*"
+    commands:
+      - tapOn: ".*:8081.*"
+- runFlow:
+    when:
+      visible: "Enter URL manually"
+    commands:
+      - tapOn: "Enter URL manually"
+      - tapOn: "http://"
+      - inputText: "http://localhost:8081"
+      - tapOn: "Connect"
+# The dev client can open its developer menu over the app (first-run tour
+# with "Continue", or the menu itself with "Close"). Dismiss either.
+- runFlow:
+    when:
+      visible: "This is the developer menu.*"
+    commands:
+      - tapOn: "Continue"
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - tapOn: "Close"
+- extendedWaitUntil:
+    visible: "ATLAS|Sign in|Discover"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "Email"
+    commands:
+      - tapOn: "Email"
+      - inputText: ${EMAIL}
+      - tapOn: "Password"
+      - inputText: ${PASSWORD}
+      - pressKey: Enter
+      - tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Discover"
+    timeout: 30000

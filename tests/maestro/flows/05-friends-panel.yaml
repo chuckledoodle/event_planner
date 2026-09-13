@@ -1,0 +1,19 @@
+# Friends panel: the Add friends hub, the friends list, and a friend sheet
+# that paints with the name immediately.
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- tapOn: "Profile"
+- tapOn: "Friends"
+- assertVisible: "Add friends"
+- assertVisible: "Share my link"
+- assertVisible: "Show QR code"
+- assertVisible: "Your friends.*"
+- takeScreenshot: 05-friends-panel
+- tapOn: "${FRIEND_NAME}"
+- assertVisible: "${FRIEND_NAME}"
+- extendedWaitUntil:
+    visible: "Events"
+    timeout: 15000
+- assertVisible: "Chart"
+- takeScreenshot: 05-friend-sheet
