@@ -89,7 +89,9 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
     setFeed(result);
     markLoaded();
   }, [myUserId, markLoaded]);
-  loadRef.current = load;
+  useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
 
   // Refetch when the event sheet reports a change (RSVP toggled inside).
   useEffect(() => {

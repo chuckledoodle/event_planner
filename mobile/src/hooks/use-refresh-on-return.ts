@@ -18,7 +18,9 @@ export function useRefreshOnReturn(reload: () => void | Promise<void>, staleAfte
   const lastLoadedAt = useRef(0);
   const focused = useRef(false);
   const reloadRef = useRef(reload);
-  reloadRef.current = reload;
+  useEffect(() => {
+    reloadRef.current = reload;
+  });
 
   const refreshIfStale = useCallback(() => {
     if (Date.now() - lastLoadedAt.current < staleAfterMs) return;
