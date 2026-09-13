@@ -1,6 +1,6 @@
 // Deferred deep links: an invite token or profile code that arrived before
 // the app was installed (or before sign-in) and must survive until the
-// right moment -- the phone step for invites, first landing for profiles.
+// right moment -- the Settings phone field for invites, first landing for profiles.
 //
 // Two sources:
 //   1. The app itself opening /invite/<token> or /p/<code> while signed out.

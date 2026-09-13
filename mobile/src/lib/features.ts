@@ -5,7 +5,7 @@
 // redeploy) with no new native build and no App Store review.
 
 /**
- * Phone-number capture + SMS verification in Settings and onboarding.
+ * Phone-number capture + SMS verification in Settings.
  *
  * ON since 2026-09-08: Twilio Verify is the Supabase Auth SMS provider on dev
  * (`[auth.sms.twilio_verify]` in supabase/config.toml). Prod follows once its

@@ -4,13 +4,13 @@
 // redeem_invite_link, then the inviter's profile sheet opens over the map.
 // Opening the link dismisses any sheet that was up.
 // Number-bound link: the RPC answers 'phone_required'; the token is stashed
-// and the phone step (onboarding or Settings) redeems it against the number
+// and the Settings phone field redeems it against the number
 // the user types -- see lib/friend-discovery.redeemPhoneInvite.
 //
 // Signed out on the web = landing page: inviter's name + photo + "Open in
 // Our Atlas", which drops `ouratlas:invite:<token>` on the clipboard for the
 // post-install welcome, then heads to the App Store. Signed out on native:
-// stash + login; onboarding picks it up.
+// stash + login; the Settings phone field picks it up after onboarding.
 
 import Head from 'expo-router/head';
 import { useLocalSearchParams, useRouter } from 'expo-router';

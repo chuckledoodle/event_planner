@@ -1,4 +1,4 @@
-// Phone number entry + SMS verification, shared by onboarding and Settings.
+// Phone number entry + SMS verification, rendered by Settings (onboarding dropped it 2026-09-13).
 // Owns the small state machine (enter number -> enter code -> verified) and
 // delegates each step to lib/phone-verification.
 //
