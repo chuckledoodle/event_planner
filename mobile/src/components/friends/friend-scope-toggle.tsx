@@ -12,7 +12,7 @@ type Props = {
 
 const LABELS: Record<FriendScope, string> = {
   friends: 'Friends',
-  network: 'Extended',
+  network: 'Friends of Friends',
 };
 
 export default function FriendScopeToggle({ value, onChange }: Props) {
