@@ -5,7 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Plus, X } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
 import type { EventCategory } from '@/lib/event-categories';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
 import { supabase } from '@/lib/supabase';
@@ -77,10 +78,18 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
     setHintDismissed(true);
     AsyncStorage.setItem(`no_friends_hint_dismissed:${myUserId}`, 'true').catch(() => {});
   }
+  // Fresh-on-return: friends' RSVPs aren't pushed live; the map catches up when
+  // the tab or the app comes back after STALE_AFTER_MS. `load` is declared
+  // below, so the hook reaches it through a ref.
+  const loadRef = useRef<() => Promise<void>>(async () => {});
+  const markLoaded = useRefreshOnReturn(() => { void loadRef.current(); });
+
   const load = useCallback(async () => {
     const result = await loadFriendActivityFeed(myUserId);
     setFeed(result);
-  }, [myUserId]);
+    markLoaded();
+  }, [myUserId, markLoaded]);
+  loadRef.current = load;
 
   // Refetch when the event sheet reports a change (RSVP toggled inside).
   useEffect(() => {

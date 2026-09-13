@@ -27,6 +27,7 @@ import DiscoverCard from '@/components/discover/discover-card';
 import SeriesCard from '@/components/discover/series-card';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import CategoryFilterStrip from '@/components/friends/category-filter-strip';
+import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
 import EventPinMap from '@/components/friends/event-pin-map';
 import DateTimeField from '@/components/ui/date-time-field';
 import { useSession } from '@/lib/auth';
@@ -121,6 +122,13 @@ export default function DiscoverScreen() {
     loadFeedCache(userId).then(setCache);
   }, [userId, refreshKey]);
 
+  // Fresh-on-return: reload the feed (and the friend-graph cache behind it)
+  // when the tab or the app comes back after STALE_AFTER_MS. See the hook.
+  const markLoaded = useRefreshOnReturn(() => {
+    if (!userId) return;
+    loadFeedCache(userId).then(setCache);
+  });
+
   const load = useCallback(async () => {
     if (!userId) return;
     // Custom range only applies once BOTH dates are set; otherwise the
@@ -142,7 +150,8 @@ export default function DiscoverScreen() {
       cache ?? undefined,
     );
     setFeed(result);
-  }, [userId, categories, timeChip, customFrom, customTo, searchDebounced, cache]);
+    markLoaded();
+  }, [userId, categories, timeChip, customFrom, customTo, searchDebounced, cache, markLoaded]);
 
   useEffect(() => {
     const keyChanged = refreshKey !== handledKeyRef.current;
