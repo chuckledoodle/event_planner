@@ -68,7 +68,13 @@ export default function MyPlansCalendar({ events, focus }: Props) {
   }
   const { openEvent } = useEventSheet();
 
-  const byDate = useMemo(() => buildByDate(events), [events]);
+  // Future only (2026-09-13): the past lives on Profile > Chart > History.
+  // Earlier days of the current month stay in the grid, dimmed and empty.
+  const startOfToday = useMemo(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime(), [today]);
+  const upcoming = useMemo(() => events.filter((e) => new Date(e.date).getTime() >= startOfToday), [events, startOfToday]);
+  const byDate = useMemo(() => buildByDate(upcoming), [upcoming]);
+  const atCurrentMonth = year === today.getFullYear() && month === today.getMonth();
+  const isPastDay = (d: number) => new Date(year, month, d).getTime() < startOfToday;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -77,6 +83,7 @@ export default function MyPlansCalendar({ events, focus }: Props) {
   const [now] = useState(() => Date.now());
 
   function prevMonth() {
+    if (atCurrentMonth) return;
     if (month === 0) { setYear((y) => y - 1); setMonth(11); } else setMonth((m) => m - 1);
   }
   function nextMonth() {
@@ -96,8 +103,8 @@ export default function MyPlansCalendar({ events, focus }: Props) {
   return (
     <View>
       <View className="flex-row items-center justify-between">
-        <Pressable onPress={prevMonth} hitSlop={10} className="rounded-lg p-1.5">
-          <Text className="text-lg leading-none text-[#8E8E98]">‹</Text>
+        <Pressable onPress={prevMonth} hitSlop={10} disabled={atCurrentMonth} className="rounded-lg p-1.5">
+          <Text className={`text-lg leading-none ${atCurrentMonth ? 'text-[#2A2A33]' : 'text-[#8E8E98]'}`}>‹</Text>
         </Pressable>
         <Text className="text-sm font-semibold text-[#F2F2F5]">
           {MONTHS[month]} {year}
@@ -128,11 +135,12 @@ export default function MyPlansCalendar({ events, focus }: Props) {
           }
 
           const dayEvents = byDate.get(dateKey(day)) ?? [];
+          const past = isPastDay(day);
 
           return (
             <View
               key={day}
-              style={{ width: `${100 / 7}%`, minHeight: 84 }}
+              style={{ width: `${100 / 7}%`, minHeight: 84, opacity: past ? 0.35 : 1 }}
               className="border-r border-b border-white/6 p-1">
               <View
                 className={`h-5 w-5 items-center justify-center rounded-full ${

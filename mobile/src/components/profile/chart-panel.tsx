@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import ChartContent, { loadChart, type ChartData } from './chart-view';
+import HistoryList, { loadHistory, type PastPlan } from './history-list';
 import { useSession } from '@/lib/auth';
 
 export default function ChartPanel() {
@@ -14,14 +15,16 @@ export default function ChartPanel() {
   const userId = session?.user.id;
 
   const [data, setData] = useState<ChartData | null>(null);
+  const [history, setHistory] = useState<PastPlan[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) return;
     // Top-crew is the only section that requires the viewer to be party to
     // the target's friendships. Enable it only when viewing self.
-    const result = await loadChart(userId, { withTopCrew: true });
+    const [result, past] = await Promise.all([loadChart(userId, { withTopCrew: true }), loadHistory(userId)]);
     setData(result);
+    setHistory(past);
   }, [userId]);
 
   useEffect(() => {
@@ -50,6 +53,7 @@ export default function ChartPanel() {
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
       <ChartContent data={data} displayName={displayName} header="full" />
+      <HistoryList items={history} />
     </ScrollView>
   );
 }
