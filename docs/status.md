@@ -127,7 +127,7 @@ issued, HTTPS + AASA + `/privacy` + `/terms` serving. Dev allow-list has the new
 
 **Needed:**
 - [x] Prod allow-list has `https://ouratlas.world/auth/callback` (2026-09-08).
-- [ ] `docs/app-store-listing.md` URLs → new host (at 1.0.2 submission).
+- [x] Listing URLs → `ouratlas.world` (doc + App Store Connect 1.0.2 via `eas metadata:push`, 2026-09-13; release set to manual). Age rating / categories untouched.
 - [ ] Keep `event-planner-plum-chi.vercel.app` serving forever (1.0.1 binaries only know it).
 
 ## Track 4 — Prod catch-up (all gated on "prod")
