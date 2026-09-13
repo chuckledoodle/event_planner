@@ -95,11 +95,18 @@ export default function MyPlansScreen() {
 
   const loadEvents = useCallback(async () => {
     if (!userId) return;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('event_interests')
       .select('status, event:events(id,title,date,venue_name,borough,external_url,source,admission_type,cancelled_at,hidden_at)')
       .eq('user_id', userId)
       .order('event(date)', { ascending: true });
+    // A failed read is not "no plans": keep what's showing (2026-09-13: a
+    // transient error right after foregrounding painted the empty state).
+    if (error) {
+      console.warn('[my-plans] load failed, keeping previous list:', error.message);
+      setEvents((prev) => prev ?? []); // first load: leave the spinner, not forever
+      return;
+    }
 
     const plans: MyPlanEvent[] = ((data ?? []) as unknown as PlanRow[])
       .filter((r) => r.event !== null)

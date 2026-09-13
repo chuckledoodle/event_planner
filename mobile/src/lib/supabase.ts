@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient } from '@supabase/supabase-js'
 import * as Device from 'expo-device'
 import * as SecureStore from 'expo-secure-store'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 
 // Universal storage: SecureStore on native (keychain / Keystore-backed),
 // localStorage on web. Supabase auth uses this for session persistence.
@@ -51,3 +51,15 @@ export const supabase = createClient(url, anonKey, {
     flowType: 'pkce', // required for mobile OAuth deep-link callback
   },
 })
+
+// The token-refresh timer only runs while the app is in the foreground (RN
+// suspends timers in the background). Supabase's React Native guidance: tell
+// the client when the app comes back so it refreshes promptly instead of
+// firing requests with a stale token. Added 2026-09-13 after a foregrounded
+// screen came up empty on a failed request.
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') supabase.auth.startAutoRefresh()
+    else supabase.auth.stopAutoRefresh()
+  })
+}

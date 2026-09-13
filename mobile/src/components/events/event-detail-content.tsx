@@ -603,19 +603,24 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                 ) : null}
                 <Pressable
                   onPress={handleMarkGoing}
+                  // Amber outline = the same "still to confirm" mark as the dot on
+                  // the My Plans calendar; shown only while you're Interested, so
+                  // it disappears with the chip once you mark Going.
                   className={`flex-row items-center justify-center gap-1.5 self-start rounded-full px-3 py-1.5 ${
                     nudgeElevated
                       ? 'border border-emerald-500 bg-emerald-600'
-                      : 'border border-white/15 bg-white/5 active:bg-white/10'
+                      : myInterest === 'interested'
+                        ? 'border-2 border-[#F59E0B] bg-[#F59E0B]/10 active:bg-[#F59E0B]/20'
+                        : 'border border-white/15 bg-white/5 active:bg-white/10'
                   }`}>
                   <Check
                     size={14}
-                    color={nudgeElevated ? '#fff' : '#8E8E98'}
+                    color={nudgeElevated ? '#fff' : myInterest === 'interested' ? '#F59E0B' : '#8E8E98'}
                     strokeWidth={2.5}
                   />
                   <Text
                     className={`text-xs font-semibold ${
-                      nudgeElevated ? 'text-white' : 'text-[#8E8E98]'
+                      nudgeElevated ? 'text-white' : myInterest === 'interested' ? 'text-[#F59E0B]' : 'text-[#8E8E98]'
                     }`}>
                     {nudgeElevated ? "I'm going" : "Got tickets? I'm going"}
                   </Text>
