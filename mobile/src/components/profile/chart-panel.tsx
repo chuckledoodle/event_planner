@@ -65,7 +65,7 @@ export default function ChartPanel() {
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
       <ChartContent data={data} displayName={displayName} header="full" />
-      <HistoryList items={history} hasMore={historyHasMore} loadingMore={loadingMore} onLoadMore={loadMoreHistory} />
+      <HistoryList userId={userId} items={history} hasMore={historyHasMore} loadingMore={loadingMore} onLoadMore={loadMoreHistory} />
     </ScrollView>
   );
 }

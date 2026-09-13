@@ -3,7 +3,8 @@
 // Going, blue Interested). Self-only by decision (2026-09-13): friends keep
 // the summary on the friend sheet, not the list.
 
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { STATUS_COLORS } from '@/lib/status-colors';
@@ -43,26 +44,69 @@ export async function loadHistory(userId: string, offset = 0): Promise<{ items: 
   return { items, hasMore: rows.length > HISTORY_PAGE };
 }
 
+/** Title search across every past RSVP, newest first. Server-side so it finds
+ *  events beyond the pages already loaded. */
+export async function searchHistory(userId: string, query: string): Promise<PastPlan[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const { data } = await supabase
+    .from('event_interests')
+    .select('status, event:events!inner(id,title,date,venue_name,external_url)')
+    .eq('user_id', userId)
+    .lt('event.date', new Date().toISOString())
+    .ilike('event.title', `%${q.replace(/[%_]/g, '')}%`)
+    .order('event(date)', { ascending: false })
+    .limit(50);
+  type Row = { status: 'going' | 'interested'; event: { id: string; title: string; date: string; venue_name: string | null; external_url: string | null } | null };
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => r.event !== null)
+    .map((r) => ({ eventId: r.event!.id, title: r.event!.title, date: r.event!.date, venueName: r.event!.venue_name, externalUrl: r.event!.external_url, status: r.status }));
+}
+
 function monthLabel(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
 export default function HistoryList({
+  userId,
   items,
   hasMore,
   loadingMore,
   onLoadMore,
 }: {
+  userId: string;
   items: PastPlan[];
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
 }) {
   const { openEvent } = useEventSheet();
-  if (items.length === 0) return null;
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<PastPlan[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const searchSeq = useRef(0);
+
+  // Debounced title search across all past RSVPs; empty query = the paged list.
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) { setResults(null); setSearching(false); return; }
+    setSearching(true);
+    const seq = ++searchSeq.current;
+    const t = setTimeout(async () => {
+      const found = await searchHistory(userId, q);
+      if (seq === searchSeq.current) { setResults(found); setSearching(false); }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query, userId]);
+
+  // Nothing to show and no search in progress: hide the whole section.
+  if (items.length === 0 && !query) return null;
+
+  const searchMode = query.trim().length > 0;
+  const list = searchMode ? (results ?? []) : items;
 
   const groups: { label: string; items: PastPlan[] }[] = [];
-  for (const item of items) {
+  for (const item of list) {
     const label = monthLabel(item.date);
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.items.push(item);
@@ -72,6 +116,23 @@ export default function HistoryList({
   return (
     <View className="mt-8 gap-6">
       <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">History</Text>
+      <View className="flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search past events"
+          placeholderTextColor="#52525C"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          className="flex-1 py-2 text-[14px] text-[#F2F2F5]"
+        />
+        {query.length > 0 ? (
+          <Pressable onPress={() => setQuery('')} hitSlop={8}>
+            <Text className="text-sm text-[#8E8E98]">✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {groups.map((g) => (
         <View key={g.label} className="gap-2">
           <Text className="text-xs font-medium text-[#8E8E98]">{g.label}</Text>
@@ -92,7 +153,13 @@ export default function HistoryList({
           ))}
         </View>
       ))}
-      {hasMore ? (
+      {searchMode ? (
+        searching ? (
+          <View className="items-center py-3"><ActivityIndicator color="#8E8E98" /></View>
+        ) : list.length === 0 ? (
+          <Text className="py-3 text-center text-sm text-[#52525C]">No past events match “{query.trim()}”.</Text>
+        ) : null
+      ) : hasMore ? (
         <Pressable
           onPress={onLoadMore}
           disabled={loadingMore}
