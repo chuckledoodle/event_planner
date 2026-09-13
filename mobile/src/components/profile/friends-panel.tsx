@@ -6,7 +6,7 @@
 // links already out there, and number-bound invites live in Find Friends).
 
 import { ChevronRight, Users } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import FindFriendsView from '@/components/friends/find-friends-view';
@@ -80,6 +80,27 @@ export default function FriendsPanel({ onOpenSettings }: Props) {
   useEffect(() => {
     load().finally(() => setLoading(false));
   }, [load]);
+
+  // Live: any friendships row that touches me (a request arriving, an accept
+  // from the other side) refetches the panel. The tab badge already did this;
+  // the panel itself only refetched on mount or pull-to-refresh, so a request
+  // could land while the user was looking straight at the list (2026-09-13).
+  const channelId = useId();
+  useEffect(() => {
+    if (!userId) return;
+    const onChange = () => { load(); };
+    const channels = [
+      supabase
+        .channel(`friends-panel-req${channelId}:${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, onChange)
+        .subscribe(),
+      supabase
+        .channel(`friends-panel-add${channelId}:${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, onChange)
+        .subscribe(),
+    ];
+    return () => { channels.forEach((c) => supabase.removeChannel(c)); };
+  }, [userId, load, channelId]);
 
   async function onRefresh() {
     setRefreshing(true);

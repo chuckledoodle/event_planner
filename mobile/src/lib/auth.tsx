@@ -53,18 +53,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // and overwrite fresher data.
   const fetchSeq = useRef(0)
 
+  // Right after sign-in the first read can be rejected with "JWT issued at
+  // future": the auth service and the database disagree by a second or two
+  // about the token's issue time. Seen on the simulator 2026-09-13; before
+  // the Retry banner existed it was a silent stall on the login screen. So:
+  // up to three attempts with a short pause, then the banner.
   const fetchProfile = useCallback(async (userId: string) => {
     const seq = ++fetchSeq.current
-    const { data, error } = await supabase
-      .from('users')
-      .select('name, bio, profile_photo_url, is_bridge, is_discoverable')
-      .eq('id', userId)
-      .maybeSingle()
+    const delays = [0, 700, 1500]
+    let data: Profile | null = null
+    let message: string | null = null
+    for (const delay of delays) {
+      if (delay) await new Promise((r) => setTimeout(r, delay))
+      if (seq !== fetchSeq.current) return
+      const res = await supabase
+        .from('users')
+        .select('name, bio, profile_photo_url, is_bridge, is_discoverable')
+        .eq('id', userId)
+        .maybeSingle()
+      data = (res.data as Profile | null) ?? null
+      message = res.error ? res.error.message : data ? null : 'Profile not found'
+      if (!message) break
+    }
     if (seq !== fetchSeq.current) return
-    setProfile((data as Profile | null) ?? null)
+    setProfile(data)
     // No row is also an error from the gate's point of view: the
     // handle_new_user trigger should have created it.
-    setProfileError(error ? error.message : data ? null : 'Profile not found')
+    setProfileError(message)
   }, [])
 
   // Resolves the user from the client, not the `session` state: callers refresh
