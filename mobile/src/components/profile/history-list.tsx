@@ -3,7 +3,6 @@
 // Going, blue Interested). Self-only by decision (2026-09-13): friends keep
 // the summary on the friend sheet, not the list.
 
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
@@ -19,43 +18,51 @@ export type PastPlan = {
   status: 'going' | 'interested';
 };
 
-/** Past RSVPs (both statuses), newest first. */
-export async function loadHistory(userId: string): Promise<PastPlan[]> {
+export const HISTORY_PAGE = 20;
+
+/** One page of past RSVPs (both statuses), newest first. `!inner` makes the
+ *  date filter apply to the rows themselves, so offsets page correctly. */
+export async function loadHistory(userId: string, offset = 0): Promise<{ items: PastPlan[]; hasMore: boolean }> {
   const { data } = await supabase
     .from('event_interests')
-    .select('status, event:events(id,title,date,venue_name,external_url)')
+    .select('status, event:events!inner(id,title,date,venue_name,external_url)')
     .eq('user_id', userId)
     .lt('event.date', new Date().toISOString())
-    .order('event(date)', { ascending: false });
+    .order('event(date)', { ascending: false })
+    .range(offset, offset + HISTORY_PAGE); // one extra row answers "is there more?"
   type Row = { status: 'going' | 'interested'; event: { id: string; title: string; date: string; venue_name: string | null; external_url: string | null } | null };
-  return ((data ?? []) as unknown as Row[])
-    .filter((r) => r.event !== null)
-    .map((r) => ({
-      eventId: r.event!.id,
-      title: r.event!.title,
-      date: r.event!.date,
-      venueName: r.event!.venue_name,
-      externalUrl: r.event!.external_url,
-      status: r.status,
-    }));
+  const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.event !== null);
+  const items = rows.slice(0, HISTORY_PAGE).map((r) => ({
+    eventId: r.event!.id,
+    title: r.event!.title,
+    date: r.event!.date,
+    venueName: r.event!.venue_name,
+    externalUrl: r.event!.external_url,
+    status: r.status,
+  }));
+  return { items, hasMore: rows.length > HISTORY_PAGE };
 }
 
 function monthLabel(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
-const PAGE = 20;
-
-export default function HistoryList({ items }: { items: PastPlan[] }) {
+export default function HistoryList({
+  items,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+}: {
+  items: PastPlan[];
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+}) {
   const { openEvent } = useEventSheet();
-  // Newest PAGE rows first; "Show more" reveals the rest in PAGE steps so a
-  // long history isn't one endless scroll under the chart.
-  const [visible, setVisible] = useState(PAGE);
   if (items.length === 0) return null;
-  const shown = items.slice(0, visible);
 
   const groups: { label: string; items: PastPlan[] }[] = [];
-  for (const item of shown) {
+  for (const item of items) {
     const label = monthLabel(item.date);
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.items.push(item);
@@ -85,11 +92,12 @@ export default function HistoryList({ items }: { items: PastPlan[] }) {
           ))}
         </View>
       ))}
-      {items.length > visible ? (
+      {hasMore ? (
         <Pressable
-          onPress={() => setVisible((v) => v + PAGE)}
-          className="items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70">
-          <Text className="text-sm font-medium text-[#F2F2F5]">Show more ({items.length - visible} earlier)</Text>
+          onPress={onLoadMore}
+          disabled={loadingMore}
+          className="items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70 disabled:opacity-50">
+          <Text className="text-sm font-medium text-[#F2F2F5]">{loadingMore ? 'Loading…' : 'Show earlier'}</Text>
         </Pressable>
       ) : null}
     </View>

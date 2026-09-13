@@ -16,20 +16,32 @@ export default function ChartPanel() {
 
   const [data, setData] = useState<ChartData | null>(null);
   const [history, setHistory] = useState<PastPlan[]>([]);
+  const [historyHasMore, setHistoryHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) return;
     // Top-crew is the only section that requires the viewer to be party to
     // the target's friendships. Enable it only when viewing self.
-    const [result, past] = await Promise.all([loadChart(userId, { withTopCrew: true }), loadHistory(userId)]);
+    const [result, past] = await Promise.all([loadChart(userId, { withTopCrew: true }), loadHistory(userId, 0)]);
     setData(result);
-    setHistory(past);
+    setHistory(past.items);
+    setHistoryHasMore(past.hasMore);
   }, [userId]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  async function loadMoreHistory() {
+    if (!userId || loadingMore) return;
+    setLoadingMore(true);
+    const next = await loadHistory(userId, history.length);
+    setHistory((prev) => [...prev, ...next.items]);
+    setHistoryHasMore(next.hasMore);
+    setLoadingMore(false);
+  }
 
   async function onRefresh() {
     setRefreshing(true);
@@ -53,7 +65,7 @@ export default function ChartPanel() {
       contentContainerClassName="px-6 pt-2 pb-12"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
       <ChartContent data={data} displayName={displayName} header="full" />
-      <HistoryList items={history} />
+      <HistoryList items={history} hasMore={historyHasMore} loadingMore={loadingMore} onLoadMore={loadMoreHistory} />
     </ScrollView>
   );
 }
