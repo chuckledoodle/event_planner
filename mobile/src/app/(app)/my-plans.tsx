@@ -174,10 +174,20 @@ export default function MyPlansScreen() {
   // so shares that arrive while the user is elsewhere (e.g. a push they then
   // tap through) aren't reflected yet. Refetch on focus so the list is always
   // current when the user lands here.
+  // Each time the tab gains focus: refresh both lists and snap the calendar
+  // back to the current month. It used to keep whatever month you had paged
+  // to, so after a look at July your upcoming plans seemed to vanish.
+  const [calendarFocus, setCalendarFocus] = useState(() => {
+    const d = new Date();
+    return { token: 0, year: d.getFullYear(), month: d.getMonth() };
+  });
   useFocusEffect(
     useCallback(() => {
+      loadEvents();
       loadShared();
-    }, [loadShared]),
+      const d = new Date();
+      setCalendarFocus((f) => ({ token: f.token + 1, year: d.getFullYear(), month: d.getMonth() }));
+    }, [loadEvents, loadShared]),
   );
 
   async function onRefresh() {
@@ -275,7 +285,7 @@ export default function MyPlansScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />
         }>
         {tab === 'calendar' ? (
-          <CalendarPane events={events} router={router} userId={userId} onChange={loadEvents} />
+          <CalendarPane events={events} router={router} userId={userId} onChange={loadEvents} calendarFocus={calendarFocus} />
         ) : (
           <SharedPane
             shared={shared}
@@ -323,11 +333,13 @@ function CalendarPane({
   router,
   userId,
   onChange,
+  calendarFocus,
 }: {
   events: MyPlanEvent[] | null;
   router: ReturnType<typeof useRouter>;
   userId: string;
   onChange: () => Promise<void>;
+  calendarFocus: { token: number; year: number; month: number };
 }) {
   if (events === null) {
     return (
@@ -354,7 +366,7 @@ function CalendarPane({
 
   return (
     <View className="mt-6 gap-6">
-      <MyPlansCalendar events={events} />
+      <MyPlansCalendar events={events} focus={calendarFocus} />
     </View>
   );
 }

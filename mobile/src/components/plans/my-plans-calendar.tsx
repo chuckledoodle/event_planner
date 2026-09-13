@@ -41,6 +41,8 @@ const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 type Props = {
   events: MyPlanEvent[];
+  /** Bumped by the parent when the tab gains focus: snap to this month. */
+  focus?: { token: number; year: number; month: number };
 };
 
 function buildByDate(events: MyPlanEvent[]): Map<string, MyPlanEvent[]> {
@@ -53,10 +55,17 @@ function buildByDate(events: MyPlanEvent[]): Map<string, MyPlanEvent[]> {
   return map;
 }
 
-export default function MyPlansCalendar({ events }: Props) {
+export default function MyPlansCalendar({ events, focus }: Props) {
   const today = useMemo(() => new Date(), []);
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
+  // Reset to the focused month when the parent says the tab was re-entered.
+  const [seenFocus, setSeenFocus] = useState(focus?.token ?? 0);
+  if (focus && focus.token !== seenFocus) {
+    setSeenFocus(focus.token);
+    setYear(focus.year);
+    setMonth(focus.month);
+  }
   const { openEvent } = useEventSheet();
 
   const byDate = useMemo(() => buildByDate(events), [events]);
