@@ -167,21 +167,25 @@ export default function MyPlansCalendar({ events, focus }: Props) {
                       })
                     }
                     className={`rounded-md px-1 py-0.5 ${
-                      event.cancelledAt
-                        ? 'bg-red-500/70'
-                        : event.status === 'going' ? 'bg-emerald-600/80' : 'bg-[#3B7DD8]/15'
+                      event.status === 'going' ? 'bg-emerald-600/80' : 'bg-[#3B7DD8]/15'
                     }`}>
                     <Text
                       numberOfLines={2}
                       className={`text-[9px] font-medium leading-tight ${
-                        event.cancelledAt || event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
+                        event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
                       }`}>
-                      {awaitingTicket(event, now) && !event.cancelledAt ? (
+                      {/* Dots, not words, at this size: red = cancelled (the sheet
+                          says so in full), amber = ticket still to buy. */}
+                      {event.cancelledAt ? (
+                        <View
+                          style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#EF4444', marginRight: 3, transform: [{ translateY: -1 }] }}
+                        />
+                      ) : awaitingTicket(event, now) ? (
                         <View
                           style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginRight: 3, transform: [{ translateY: -1 }] }}
                         />
                       ) : null}
-                      {event.cancelledAt ? `Cancelled · ${event.title}` : event.title}
+                      {event.title}
                     </Text>
                     <Text
                       className={`text-[8px] ${

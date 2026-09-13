@@ -3,6 +3,7 @@
 // Going, blue Interested). Self-only by decision (2026-09-13): friends keep
 // the summary on the friend sheet, not the list.
 
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
@@ -43,12 +44,18 @@ function monthLabel(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
+const PAGE = 20;
+
 export default function HistoryList({ items }: { items: PastPlan[] }) {
   const { openEvent } = useEventSheet();
+  // Newest PAGE rows first; "Show more" reveals the rest in PAGE steps so a
+  // long history isn't one endless scroll under the chart.
+  const [visible, setVisible] = useState(PAGE);
   if (items.length === 0) return null;
+  const shown = items.slice(0, visible);
 
   const groups: { label: string; items: PastPlan[] }[] = [];
-  for (const item of items) {
+  for (const item of shown) {
     const label = monthLabel(item.date);
     const last = groups[groups.length - 1];
     if (last && last.label === label) last.items.push(item);
@@ -78,6 +85,13 @@ export default function HistoryList({ items }: { items: PastPlan[] }) {
           ))}
         </View>
       ))}
+      {items.length > visible ? (
+        <Pressable
+          onPress={() => setVisible((v) => v + PAGE)}
+          className="items-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70">
+          <Text className="text-sm font-medium text-[#F2F2F5]">Show more ({items.length - visible} earlier)</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
