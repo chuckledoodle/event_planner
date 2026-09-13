@@ -184,6 +184,36 @@ function dedupRecurringPins(items: Grouped[]): Grouped[] {
   return result;
 }
 
+// Events at the SAME coordinate (a venue with several distinct events) would
+// each render their own overlapping marker, and the map repaints an arbitrary
+// one on top — so the icon + RSVP badge flickered between them. Collapse them
+// to one marker whose badge represents the soonest upcoming event; a tap still
+// opens the picker with every event at that spot.
+type PinCluster = { rep: Grouped; members: Grouped[] };
+
+function clusterByCoord(items: Grouped[]): PinCluster[] {
+  const nowIso = new Date().toISOString();
+  const byCoord = new Map<string, Grouped[]>();
+  for (const g of items) {
+    const key = `${g.latitude.toFixed(5)},${g.longitude.toFixed(5)}`;
+    const list = byCoord.get(key);
+    if (list) list.push(g);
+    else byCoord.set(key, [g]);
+  }
+  const clusters: PinCluster[] = [];
+  for (const list of byCoord.values()) {
+    if (list.length === 1) {
+      clusters.push({ rep: list[0], members: list });
+      continue;
+    }
+    const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+    // Soonest upcoming; if all are past, the one closest to now.
+    const rep = sorted.find((g) => g.date >= nowIso) ?? sorted[sorted.length - 1];
+    clusters.push({ rep, members: sorted });
+  }
+  return clusters;
+}
+
 export default function EventPinMap({
   events,
   myOwnEvents,
@@ -202,6 +232,8 @@ export default function EventPinMap({
     if (!categoryFilter || categoryFilter.size === 0) return deduped;
     return deduped.filter((g) => categoryFilter.has(g.category));
   }, [events, myOwnEvents, categoryFilter]);
+  // One marker per coordinate (soonest upcoming represents the stack).
+  const clusters = useMemo(() => clusterByCoord(grouped), [grouped]);
   const { openEvent } = useEventSheet();
   const { session, profile } = useSession();
   const mapRef = useRef<MapView>(null);
@@ -262,7 +294,8 @@ export default function EventPinMap({
           onLongPress?.(e.nativeEvent.coordinate);
         }}>
 
-        {grouped.map((g) => {
+        {clusters.map((c) => {
+          const g = c.rep;
           const myInterest = userInterestsByEventId[g.eventId] ?? null;
           // People mode + I'm the only person on this pin (no friends attending):
           // show my own avatar as the single-friend pin instead of falling back
@@ -285,23 +318,23 @@ export default function EventPinMap({
               key={g.eventId}
               coordinate={{ latitude: g.latitude, longitude: g.longitude }}
               onPress={() => {
-                // Overlap detection in screen space: if any other pin sits
-                // within OVERLAP_PX_THRESHOLD of this one at the current zoom,
-                // show the picker so the user can disambiguate. Otherwise
-                // (the common case) open the event directly.
+                // The picker lists every event at this exact spot (the cluster's
+                // members) plus any other pins within OVERLAP_PX_THRESHOLD at the
+                // current zoom. Only one member and nothing nearby → open direct.
                 const region = regionRef.current;
-                const overlaps = grouped.filter(
-                  (other) =>
-                    other.eventId !== g.eventId &&
-                    pixelDistanceBetween(other, g, region, windowSize.width, windowSize.height) <
+                const nearby = clusters.filter(
+                  (o) =>
+                    o.rep.eventId !== c.rep.eventId &&
+                    pixelDistanceBetween(o.rep, c.rep, region, windowSize.width, windowSize.height) <
                       OVERLAP_PX_THRESHOLD,
                 );
-                if (overlaps.length === 0) {
+                const members = [c, ...nearby].flatMap((x) => x.members);
+                if (members.length === 1) {
                   openWithFocus(g);
                   return;
                 }
                 focusMapOnPin(g);
-                setOverlapEvents([g, ...overlaps]);
+                setOverlapEvents(members);
                 pickerRef.current?.present();
               }}
               anchor={{ x: 0.5, y: 0.5 }}

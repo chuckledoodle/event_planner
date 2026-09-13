@@ -255,6 +255,24 @@ export default function EventPinMap({
     if (!categoryFilter || categoryFilter.size === 0) return deduped;
     return deduped.filter((g) => categoryFilter.has(g.category));
   }, [events, myOwnEvents, categoryFilter]);
+  // Events at the same coordinate collapse to one marker (soonest upcoming),
+  // so the badge doesn't flicker between stacked pins. Mirrors native
+  // clusterByCoord; web has no picker, so a click opens the representative.
+  const clusters = useMemo(() => {
+    const nowIso = new Date().toISOString();
+    const byCoord = new Map<string, Grouped[]>();
+    for (const g of grouped) {
+      const key = `${g.latitude.toFixed(5)},${g.longitude.toFixed(5)}`;
+      const list = byCoord.get(key);
+      if (list) list.push(g);
+      else byCoord.set(key, [g]);
+    }
+    return [...byCoord.values()].map((list) => {
+      if (list.length === 1) return list[0];
+      const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+      return sorted.find((g) => g.date >= nowIso) ?? sorted[sorted.length - 1];
+    });
+  }, [grouped]);
 
   const openWithSheet = useCallback(
     (g: Grouped) => {
@@ -294,7 +312,7 @@ export default function EventPinMap({
         <MapEventBridge onLongPress={onLongPress} onRegionChangeComplete={onRegionChangeComplete} />
         <FocusController focusRegion={focusRegion} />
 
-        {grouped.map((g) => {
+        {clusters.map((g) => {
           const myInterest = userInterestsByEventId[g.eventId] ?? null;
           // People mode + I'm the only one on this pin: show my own avatar
           // rather than falling back to the category icon (matches native).
