@@ -66,19 +66,19 @@ nyc,events,friends,social,map,plans,rsvp,brooklyn,manhattan,queens,concert,brunc
 ## Support URL
 
 ```
-https://event-planner-plum-chi.vercel.app/support
+https://ouratlas.world/support
 ```
 
 ## Marketing URL (optional)
 
 ```
-https://event-planner-plum-chi.vercel.app
+https://ouratlas.world
 ```
 
 ## Privacy Policy URL
 
 ```
-https://event-planner-plum-chi.vercel.app/privacy
+https://ouratlas.world/privacy
 ```
 
 ## Age rating rationale (12+)

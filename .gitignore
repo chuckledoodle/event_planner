@@ -48,3 +48,7 @@ next-env.d.ts
 # ignore everything in .claude except the shared hook/settings config
 /.claude/*
 !/.claude/settings.json
+
+# EAS Metadata pull output (listing + screenshots); docs/app-store-listing.md is the source of truth
+mobile/store.config.json
+mobile/store/
