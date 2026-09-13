@@ -12,16 +12,18 @@ import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 
-// Foreground behavior: still show the banner + play sound + set badge
-// when a push arrives while the app is open. Without this, iOS silently
-// swallows the notification (matches OS default but our app isn't a
-// realtime chat where in-app banners would be redundant).
+// Foreground behavior: nothing. A push that arrives while the app is open
+// is dropped (no banner, no Notification Center entry, no sound), matching
+// the iOS default and what social apps do -- the Friends panel and share
+// inbox already update live, so a banner over them was redundant and could
+// trail an action the user had already taken (friend request accepted
+// before its push landed, 2026-09-13). Background + killed are unaffected.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
+    shouldShowBanner: false,
+    shouldShowList: false,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
   }),
 });
 
