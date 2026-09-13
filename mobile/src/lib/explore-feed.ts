@@ -218,8 +218,26 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
   }
 
   const interestByEventId = await loadInterestMap(userId, eventIds);
-  const recommended = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods);
-  const items = groupIntoFeedItems(recommended);
+  // Browse hides what you've acted on; a typed search finds everything.
+  // Otherwise "Chelsea Flea" typed after an RSVP would come back empty and
+  // read as the app having lost it (2026-09-13).
+  const recommended = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods, {
+    excludeRsvpd: !isSearching,
+  });
+  let items = groupIntoFeedItems(recommended);
+
+  // A series follows the same rule as a single event: once any of its dates
+  // carries your RSVP it leaves the browse grid (My Plans → the sheet's date
+  // chips is the way back to its other dates). Computed from the full fetch,
+  // since the RSVP'd occurrence itself is already gone from `recommended`.
+  if (!isSearching) {
+    const rsvpdSeriesKeys = new Set<string>();
+    for (const e of events) {
+      if (!interestByEventId[e.id]) continue;
+      rsvpdSeriesKeys.add(e.series?.id ?? `heuristic:${e.title}||${e.venue_name ?? ''}`);
+    }
+    items = items.filter((item) => item.kind !== 'series' || !rsvpdSeriesKeys.has(item.series.id));
+  }
 
   return { recommended, items, interestByEventId };
 }
@@ -363,6 +381,7 @@ async function computeRecommended(
   eventIds: string[],
   myCategories: Set<EventCategory> = new Set(),
   myNeighborhoods: Set<string> = new Set(),
+  opts: { excludeRsvpd: boolean } = { excludeRsvpd: true },
 ): Promise<ExploreEvent[]> {
   if (events.length === 0) return [];
 
@@ -371,7 +390,7 @@ async function computeRecommended(
   const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
   return events
-    .filter((e) => !interestByEventId[e.id]) // don't recommend events I've already RSVP'd to
+    .filter((e) => !opts.excludeRsvpd || !interestByEventId[e.id]) // browse: don't recommend what I've RSVP'd to
     .map((e) => {
       const cat = e.category ?? classifyEvent({ title: e.title, venueName: e.venue_name, source: e.source });
       const categoryBonus = myCategories.has(cat) ? 3 : 0;
