@@ -564,6 +564,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               </View>
               <Pressable
                 onPress={() => openShare({ eventId: core.id, title: core.title })}
+                accessibilityRole="button"
+                accessibilityLabel="Share"
                 className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 active:opacity-70">
                 <Share2 size={16} color="#F2F2F5" />
               </Pressable>
