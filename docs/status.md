@@ -66,6 +66,14 @@ section, share button "Share my link" sends `Add me on Our Atlas: <url>`; invite
 every number on the card (mobile-labelled first) and the Invite button asks which when there are
 several. **Next:** two-phone device test (parents), then prod: friendships dedupe + 3 migrations.
 
+**2026-09-13 (after the simulator walk):** profile fetch retries on sign-in skew; Friends panel live
+on friendships; bottom-sheet contents exposed to accessibility; series hidden from Discover browse
+once any date has my RSVP, search exhaustive; RSVP'd date chips outlined in status colour; My Plans
+snaps to the current month + reloads on focus; Discover + map refresh on tab focus / app foreground
+when older than 5 min (`hooks/use-refresh-on-return.ts`). Lint: 19 pre-existing
+`set-state-in-effect` flags left as-is by decision (fix alongside the caching migration).
+Integration suite: `npm run test:integration` (38 checks). Maestro flows are drafts.
+
 **Later:** TanStack Query migration (Chuck deferred 2026-09-11).
 
 ## Context
