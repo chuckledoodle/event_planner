@@ -120,7 +120,7 @@ export default function HistoryList({
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search past events"
+          placeholder="Search by event name"
           placeholderTextColor="#52525C"
           autoCapitalize="none"
           autoCorrect={false}
@@ -157,7 +157,7 @@ export default function HistoryList({
         searching ? (
           <View className="items-center py-3"><ActivityIndicator color="#8E8E98" /></View>
         ) : list.length === 0 ? (
-          <Text className="py-3 text-center text-sm text-[#52525C]">No past events match “{query.trim()}”.</Text>
+          <Text className="py-3 text-center text-sm text-[#52525C]">No past events named “{query.trim()}”.</Text>
         ) : null
       ) : hasMore ? (
         <Pressable
