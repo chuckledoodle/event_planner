@@ -2,7 +2,6 @@
 // event sheet (RSVP, remove, share all live in that sheet — no intermediate
 // detail card needed).
 
-import { CircleAlert } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -161,7 +160,9 @@ export default function MyPlansCalendar({ events }: Props) {
                         event.cancelledAt || event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
                       }`}>
                       {awaitingTicket(event, now) && !event.cancelledAt ? (
-                        <CircleAlert size={9} color="#F59E0B" strokeWidth={3} style={{ marginRight: 2, transform: [{ translateY: 1 }] }} />
+                        <View
+                          style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginRight: 3, transform: [{ translateY: -1 }] }}
+                        />
                       ) : null}
                       {event.cancelledAt ? `Cancelled · ${event.title}` : event.title}
                     </Text>
