@@ -163,14 +163,23 @@ function AttendeeSection({
           <Pressable
             key={a.id}
             onPress={() => onOpenFriend(a.id, { name: a.name, profilePhotoUrl: a.photoUrl })}
+            // "You" row takes the status colour: green when Going, blue when
+            // Interested, matching the buttons and the calendar chips.
             className={`flex-row items-center rounded-xl border px-3 py-2.5 ${
-              a.isMe ? 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16] active:bg-white/5'
+              a.isMe
+                ? a.status === 'going'
+                  ? 'border-emerald-500/40 bg-emerald-600/15'
+                  : 'border-[#3B7DD8]/30 bg-[#3B7DD8]/10'
+                : 'border-white/8 bg-[#080D16] active:bg-white/5'
             }`}>
             <View className="flex-1">
               <FriendRow name={a.isMe ? 'You' : a.name} profilePhotoUrl={a.photoUrl} />
             </View>
             {a.isMe ? (
-              <Text className="text-[10px] font-semibold uppercase tracking-wider text-[#3B7DD8]">
+              <Text
+                className={`text-[10px] font-semibold uppercase tracking-wider ${
+                  a.status === 'going' ? 'text-emerald-400' : 'text-[#3B7DD8]'
+                }`}>
                 Me
               </Text>
             ) : null}
