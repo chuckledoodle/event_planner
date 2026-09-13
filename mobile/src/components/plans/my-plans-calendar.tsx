@@ -3,7 +3,9 @@
 // detail card needed).
 
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+
+import { STATUS_COLORS } from '@/lib/status-colors';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { formatTime, toLocalKey } from '@/lib/calendar-utils';
@@ -67,6 +69,9 @@ export default function MyPlansCalendar({ events, focus }: Props) {
     setMonth(focus.month);
   }
   const { openEvent } = useEventSheet();
+  // A busy day shows two chips + "+N more"; tapping that opens this sheet with
+  // the full day's list so hidden events stay reachable.
+  const [daySheet, setDaySheet] = useState<{ label: string; items: MyPlanEvent[] } | null>(null);
 
   // Future only (2026-09-13): the past lives on Profile > Chart > History.
   // Earlier days of the current month stay in the grid, dimmed and empty.
@@ -196,15 +201,76 @@ export default function MyPlansCalendar({ events, focus }: Props) {
                   </Pressable>
                 ))}
                 {dayEvents.length > 2 ? (
-                  <Text className="px-0.5 text-[9px] text-[#52525C]">
-                    +{dayEvents.length - 2} more
-                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setDaySheet({
+                        label: new Date(year, month, day).toLocaleDateString('en-US', {
+                          weekday: 'long', month: 'long', day: 'numeric',
+                        }),
+                        items: dayEvents,
+                      })
+                    }
+                    hitSlop={6}
+                    className="rounded-md px-1 py-1 active:bg-white/5">
+                    <Text className="text-[9px] font-medium text-[#8E8E98]">
+                      +{dayEvents.length - 2} more
+                    </Text>
+                  </Pressable>
                 ) : null}
               </View>
             </View>
           );
         })}
       </View>
+
+      <Modal
+        visible={daySheet !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setDaySheet(null)}>
+        <Pressable onPress={() => setDaySheet(null)} className="flex-1 justify-end bg-black/60">
+          <Pressable onPress={(e) => e.stopPropagation()} className="max-h-[70%] rounded-t-3xl border-t border-white/10 bg-[#0F1523] px-5 pb-10 pt-4">
+            <View className="mb-3 flex-row items-center justify-between">
+              <Text className="text-base font-semibold text-[#F2F2F5]">{daySheet?.label}</Text>
+              <Pressable onPress={() => setDaySheet(null)} hitSlop={10}>
+                <Text className="text-sm text-[#8E8E98]">Done</Text>
+              </Pressable>
+            </View>
+            <ScrollView className="gap-2">
+              {daySheet?.items.map((e) => (
+                <Pressable
+                  key={e.eventId}
+                  onPress={() => {
+                    setDaySheet(null);
+                    openEvent(e.eventId, {
+                      title: e.title,
+                      date: e.date,
+                      venueName: e.venueName,
+                      externalUrl: e.externalUrl,
+                      myInterest: e.status,
+                    });
+                  }}
+                  className="mb-2 flex-row items-center gap-3 rounded-xl border border-white/8 bg-[#080D16] px-4 py-3 active:bg-white/5">
+                  <View
+                    style={{
+                      width: 8, height: 8, borderRadius: 4,
+                      backgroundColor: e.cancelledAt ? '#EF4444' : STATUS_COLORS[e.status],
+                    }}
+                  />
+                  <View className="min-w-0 flex-1">
+                    <Text numberOfLines={1} className="text-sm font-semibold text-[#F2F2F5]">
+                      {e.cancelledAt ? `Cancelled · ${e.title}` : e.title}
+                    </Text>
+                    <Text className="text-xs text-[#52525C]">
+                      {formatTime(e.date)}{e.venueName ? ` · ${e.venueName}` : ''}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
