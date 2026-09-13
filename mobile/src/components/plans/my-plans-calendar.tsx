@@ -2,6 +2,7 @@
 // event sheet (RSVP, remove, share all live in that sheet — no intermediate
 // detail card needed).
 
+import { CircleAlert } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -10,8 +11,9 @@ import { formatTime, toLocalKey } from '@/lib/calendar-utils';
 import { isTicketed } from '@/lib/sources';
 
 // Interested in a ticketed event that hasn't happened yet: the chip gets a
-// ticket marker, and the event sheet carries the "Got tickets? I'm going"
-// prompt. Replaces the separate Ticket-pending list (2026-09-11).
+// small amber attention mark ("something to do here, soon"), and the event
+// sheet carries the "Got tickets? I'm going" prompt. Replaces the separate
+// Ticket-pending list (2026-09-11); was a 🎟 emoji until 2026-09-12.
 function awaitingTicket(e: MyPlanEvent, now: number): boolean {
   return e.status === 'interested' && isTicketed(e.admissionType) && new Date(e.date).getTime() >= now;
 }
@@ -158,11 +160,10 @@ export default function MyPlansCalendar({ events }: Props) {
                       className={`text-[9px] font-medium leading-tight ${
                         event.cancelledAt || event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
                       }`}>
-                      {event.cancelledAt
-                        ? `Cancelled · ${event.title}`
-                        : awaitingTicket(event, now)
-                          ? `🎟 ${event.title}`
-                          : event.title}
+                      {awaitingTicket(event, now) && !event.cancelledAt ? (
+                        <CircleAlert size={9} color="#F59E0B" strokeWidth={3} style={{ marginRight: 2, transform: [{ translateY: 1 }] }} />
+                      ) : null}
+                      {event.cancelledAt ? `Cancelled · ${event.title}` : event.title}
                     </Text>
                     <Text
                       className={`text-[8px] ${
