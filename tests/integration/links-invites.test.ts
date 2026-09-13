@@ -74,8 +74,9 @@ describe('number-bound invites', () => {
     const { data: friends } = await zed.rpc('friend_ids_of_viewer')
     expect((friends as string[]).map(String)).toContain(cast.ava.id)
 
+    // A consumed token reads as 'invalid' afterwards (redeemed_by is set).
     const twice = await invokeAs('zed', 'redeem-phone-invite', { token, phone: cast.zed.phone })
-    expect(['already_friends', 'already_redeemed', 'success']).toContain(twice.json?.status)
+    expect(['invalid', 'already_friends']).toContain(twice.json?.status)
   })
 
   it('an unknown token is rejected everywhere', async () => {
