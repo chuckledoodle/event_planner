@@ -108,9 +108,7 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             backdropComponent={(props) => (
               <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.55} pressBehavior="close" />
             )}>
-            {/* Keyed per event: a date-chip tap remounts with the new hint, so
-                the new date paints on the tap instead of after the fetch. */}
-            {eventId ? <EventDetailContent key={eventId} eventId={eventId} hint={hint} onClose={closeEvent} /> : null}
+            {eventId ? <EventDetailContent eventId={eventId} hint={hint} onClose={closeEvent} /> : null}
           </BottomSheetModal>
 
           <BottomSheetModal

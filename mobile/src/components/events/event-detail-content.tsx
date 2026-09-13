@@ -11,7 +11,7 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { Check, Flag, Share2, X } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -232,11 +232,26 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
   const [siblings, setSiblings] = useState<{ id: string; date: string }[]>(() => hint?.siblings ?? []);
-  // Date-chip strip: the hop remounts this sheet, so the strip's scroll offset
-  // travels through the hint and is restored verbatim. The strip must not
-  // move under the finger; only the highlight changes.
-  const chipStripRef = useRef<ScrollView>(null);
-  const chipStripX = useRef(hint?.chipStripScrollX ?? 0);
+
+  // Same sheet instance across a date-chip hop (no remount: that re-laid out
+  // the card and reset its scroll). When the event prop changes, patch the
+  // few things that differ during this render: id + date on the header,
+  // the highlighted chip, and the RSVP state. Description, cover, venue and
+  // the chip strip stay as they are; load() reconciles the rest quietly.
+  const [renderedEventId, setRenderedEventId] = useState(eventId);
+  if (renderedEventId !== eventId) {
+    setRenderedEventId(eventId);
+    setCore((prev) =>
+      prev && hint
+        ? { ...prev, id: eventId, date: hint.date, title: hint.title, venue_name: hint.venueName ?? prev.venue_name }
+        : prev
+          ? { ...prev, id: eventId }
+          : null
+    );
+    setMyInterest(hint?.myInterest ?? null);
+    setNudgeElevated(false);
+    if (hint?.siblings) setSiblings(hint.siblings);
+  }
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -442,14 +457,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   Also on
                 </Text>
                 <ScrollView
-                  ref={chipStripRef}
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  onScroll={(e) => { chipStripX.current = e.nativeEvent.contentOffset.x; }}
-                  scrollEventThrottle={32}
-                  onContentSizeChange={() => {
-                    if (chipStripX.current > 0) chipStripRef.current?.scrollTo({ x: chipStripX.current, animated: false });
-                  }}
                   contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
                   {/* Current + siblings in date order, selected by id: the strip
                       keeps its shape when the user hops between dates. */}
@@ -471,7 +480,6 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                                 source: core.source,
                                 admissionType: core.admission_type,
                                 siblings: [{ id: core.id, date: core.date }, ...siblings.filter((x) => x.id !== s.id)],
-                                chipStripScrollX: chipStripX.current,
                               })
                         }
                       />
