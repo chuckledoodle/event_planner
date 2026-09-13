@@ -143,6 +143,13 @@ export default function SettingsPanel() {
     setUploadingAvatar(false);
   }
 
+  function confirmSignOut() {
+    Alert.alert('Sign out?', "You'll need to sign in again to see your plans and friends.", [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => supabase.auth.signOut() },
+    ]);
+  }
+
   function confirmDelete() {
     Alert.alert(
       'Delete account?',
@@ -320,7 +327,7 @@ export default function SettingsPanel() {
 
         <View className="mt-10 border-t border-white/10 pt-6">
           <Pressable
-            onPress={() => supabase.auth.signOut()}
+            onPress={confirmSignOut}
             className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70"
           >
             <Text className="text-center text-sm text-[#F2F2F5]">Sign out</Text>
