@@ -69,6 +69,9 @@ export default function LoginScreen() {
   const [info, setInfo] = useState<string | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [lastProvider, setLastProvider] = useState<AuthProviderName | null>(null);
+  // The email form is a fallback behind a link, as on most social apps; it
+  // opens by itself for people who signed in with email last time.
+  const [showEmail, setShowEmail] = useState(false);
 
   // Sign in with Apple only exists on real iOS devices. Feature-detect once.
   useEffect(() => {
@@ -77,7 +80,10 @@ export default function LoginScreen() {
   }, []);
 
   useEffect(() => {
-    getLastAuthProvider().then(setLastProvider);
+    getLastAuthProvider().then((provider) => {
+      setLastProvider(provider);
+      if (provider === 'email') setShowEmail(true);
+    });
   }, []);
 
   async function handleApple() {
@@ -224,9 +230,12 @@ export default function LoginScreen() {
               </Text>
             ) : null}
 
+            {/* Primary: Apple on iOS (Apple requires it alongside Google and
+                nearly everyone has an Apple ID); Google on web. Email is a
+                fallback behind a link so the first screen is two choices. */}
             {appleAvailable ? (
               <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
                 buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
                 cornerRadius={12}
                 style={{ width: '100%', height: 46, marginBottom: 12 }}
@@ -237,73 +246,89 @@ export default function LoginScreen() {
             <Pressable
               onPress={handleGoogle}
               disabled={loading}
-              className="flex-row items-center justify-center rounded-xl bg-white px-4 py-3 active:opacity-80 disabled:opacity-50"
+              className={
+                appleAvailable
+                  ? 'flex-row items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 py-3 active:opacity-80 disabled:opacity-50'
+                  : 'flex-row items-center justify-center rounded-xl bg-white px-4 py-3 active:opacity-80 disabled:opacity-50'
+              }
             >
-              <Text className="text-base font-semibold text-gray-800">Continue with Google</Text>
+              <Text className={appleAvailable ? 'text-base font-semibold text-[#F2F2F5]' : 'text-base font-semibold text-gray-800'}>
+                Continue with Google
+              </Text>
             </Pressable>
 
-            <View className="my-5 flex-row items-center">
-              <View className="h-px flex-1 bg-white/10" />
-              <Text className="mx-3 text-xs text-[#52525C]">or</Text>
-              <View className="h-px flex-1 bg-white/10" />
-            </View>
+            {!showEmail ? (
+              <Pressable onPress={() => setShowEmail(true)} className="mt-5 py-1 active:opacity-70">
+                <Text className="text-center text-xs text-[#8E8E98]">
+                  Use email instead
+                </Text>
+              </Pressable>
+            ) : (
+              <>
+                <View className="my-5 flex-row items-center">
+                  <View className="h-px flex-1 bg-white/10" />
+                  <Text className="mx-3 text-xs text-[#52525C]">or</Text>
+                  <View className="h-px flex-1 bg-white/10" />
+                </View>
 
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Email"
-              placeholderTextColor="#52525C"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect={false}
-              keyboardType="email-address"
-              // text-[16px] not text-base: a lineHeight on an iOS TextInput
-              // clips descenders (p, g) until the field re-lays out.
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
-            />
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Password"
-              placeholderTextColor="#52525C"
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="password"
-              className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
-            />
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Email"
+                  placeholderTextColor="#52525C"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  // text-[16px] not text-base: a lineHeight on an iOS TextInput
+                  // clips descenders (p, g) until the field re-lays out.
+                  className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
+                />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Password"
+                  placeholderTextColor="#52525C"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
+                />
+
+                <Pressable
+                  onPress={handleSubmit}
+                  disabled={loading}
+                  className="mt-4 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-50"
+                >
+                  {loading
+                    ? <ActivityIndicator color="#fff" />
+                    : (
+                      <Text className="text-base font-semibold text-white">
+                        {mode === 'sign-in' ? 'Sign in' : 'Create account'}
+                      </Text>
+                    )}
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in');
+                    setError(null);
+                    setInfo(null);
+                  }}
+                  className="mt-4"
+                >
+                  <Text className="text-center text-xs text-[#8E8E98]">
+                    {mode === 'sign-in' ? "Don't have an account? " : 'Already have an account? '}
+                    <Text className="text-[#F2F2F5]">
+                      {mode === 'sign-in' ? 'Sign up' : 'Sign in'}
+                    </Text>
+                  </Text>
+                </Pressable>
+              </>
+            )}
 
             {error ? <Text className="mt-3 text-sm text-red-400">{error}</Text> : null}
             {info ? <Text className="mt-3 text-sm text-emerald-400">{info}</Text> : null}
-
-            <Pressable
-              onPress={handleSubmit}
-              disabled={loading}
-              className="mt-4 flex-row items-center justify-center rounded-xl bg-[#3B7DD8] px-4 py-3 active:opacity-80 disabled:opacity-50"
-            >
-              {loading
-                ? <ActivityIndicator color="#fff" />
-                : (
-                  <Text className="text-base font-semibold text-white">
-                    {mode === 'sign-in' ? 'Sign in' : 'Create account'}
-                  </Text>
-                )}
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in');
-                setError(null);
-                setInfo(null);
-              }}
-              className="mt-4"
-            >
-              <Text className="text-center text-xs text-[#8E8E98]">
-                {mode === 'sign-in' ? "Don't have an account? " : 'Already have an account? '}
-                <Text className="text-[#F2F2F5]">
-                  {mode === 'sign-in' ? 'Sign up' : 'Sign in'}
-                </Text>
-              </Text>
-            </Pressable>
           </View>
 
           {Platform.OS === 'web' ? (
