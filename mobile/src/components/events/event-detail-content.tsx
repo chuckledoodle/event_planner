@@ -116,10 +116,13 @@ function friendsToAttendees(friends: PinFriend[], myId: string): Attendee[] {
 function DateChip({
   dateIso,
   selected,
+  myStatus,
   onPress,
 }: {
   dateIso: string;
   selected: boolean;
+  /** My RSVP on this date, if any: outlines the chip in the status colour. */
+  myStatus?: 'going' | 'interested' | null;
   onPress: () => void;
 }) {
   const d = new Date(dateIso);
@@ -128,6 +131,7 @@ function DateChip({
     <Pressable
       onPress={onPress}
       disabled={selected}
+      style={myStatus ? { borderColor: STATUS_COLORS[myStatus], borderWidth: 2 } : undefined}
       className={`rounded-full border px-3 py-1.5 ${
         selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/15 bg-white/5 active:bg-white/10'
       }`}>
@@ -241,6 +245,27 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
   const [siblings, setSiblings] = useState<{ id: string; date: string }[]>(() => hint?.siblings ?? []);
+  // My RSVP per date in the strip (series only): outlines the chips I've
+  // acted on in the status colour. Loaded whenever the strip changes.
+  const [myStatusByDate, setMyStatusByDate] = useState<Record<string, 'going' | 'interested'>>({});
+  useEffect(() => {
+    if (!userId) return;
+    const ids = [eventId, ...siblings.map((s) => s.id)];
+    if (ids.length < 2) return;
+    let cancelled = false;
+    supabase
+      .from('event_interests')
+      .select('event_id, status')
+      .eq('user_id', userId)
+      .in('event_id', ids)
+      .then(({ data }) => {
+        if (cancelled) return;
+        const next: Record<string, 'going' | 'interested'> = {};
+        for (const r of (data ?? []) as { event_id: string; status: 'going' | 'interested' }[]) next[r.event_id] = r.status;
+        setMyStatusByDate(next);
+      });
+    return () => { cancelled = true; };
+  }, [userId, eventId, siblings]);
 
   // Same sheet instance across a date-chip hop (no remount: that re-laid out
   // the card and reset its scroll). When the event prop changes, patch the
@@ -260,6 +285,12 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     setMyInterest(hint?.myInterest ?? null);
     setNudgeElevated(false);
     if (hint?.siblings) setSiblings(hint.siblings);
+    // Attendees belong to a date: clear them so the previous date's list is
+    // never shown under the new header (a screenshot caught "You, Interested"
+    // under Sunday after hopping from Saturday). Brief blank beats wrong.
+    setGoing([]);
+    setInterested([]);
+    setAttendeesLoaded(false);
   }
 
   const load = useCallback(async () => {
@@ -372,6 +403,12 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   function applyMyInterest(status: 'going' | 'interested' | null) {
     if (!userId) return;
     setMyInterest(status);
+    setMyStatusByDate((prev) => {
+      const next = { ...prev };
+      if (status) next[eventId] = status;
+      else delete next[eventId];
+      return next;
+    });
     const strip = (list: Attendee[]) => list.filter((a) => !a.isMe);
     const me: Attendee = {
       id: userId,
@@ -478,6 +515,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                       <DateChip
                         dateIso={s.date}
                         selected={s.id === core.id}
+                        myStatus={myStatusByDate[s.id] ?? null}
                         onPress={() =>
                           s.id === core.id
                             ? undefined
