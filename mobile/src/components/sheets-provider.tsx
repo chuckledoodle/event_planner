@@ -96,6 +96,14 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
           {children}
 
           <BottomSheetModal
+
+            // Library default accessible={true} collapses the sheet into ONE
+
+            // accessibility element: contents vanish from VoiceOver and UI
+
+            // automation (found 2026-09-13). Expose the children.
+
+            accessible={false}
             ref={eventSheetRef}
             snapPoints={EVENT_SNAPS}
             enablePanDownToClose
@@ -112,6 +120,14 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
           </BottomSheetModal>
 
           <BottomSheetModal
+
+            // Library default accessible={true} collapses the sheet into ONE
+
+            // accessibility element: contents vanish from VoiceOver and UI
+
+            // automation (found 2026-09-13). Expose the children.
+
+            accessible={false}
             ref={friendSheetRef}
             snapPoints={FRIEND_SNAPS}
             enablePanDownToClose
@@ -136,6 +152,14 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
           </BottomSheetModal>
 
           <BottomSheetModal
+
+            // Library default accessible={true} collapses the sheet into ONE
+
+            // accessibility element: contents vanish from VoiceOver and UI
+
+            // automation (found 2026-09-13). Expose the children.
+
+            accessible={false}
             ref={shareSheetRef}
             snapPoints={SHARE_SNAPS}
             enablePanDownToClose

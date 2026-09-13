@@ -253,6 +253,10 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
 
   return (
     <BottomSheetModal
+      // Library default accessible={true} collapses the sheet into ONE
+      // accessibility element: contents vanish from VoiceOver and UI
+      // automation (found 2026-09-13). Expose the children.
+      accessible={false}
       ref={ref}
       snapPoints={['70%', '92%']}
       backgroundStyle={{ backgroundColor: '#0F1523' }}
