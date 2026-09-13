@@ -280,6 +280,7 @@ export default function SettingsPanel() {
           <FieldError mark={marks.bio} />
 
           <View className="mt-6 gap-4 border-t border-white/10 pt-5">
+            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Atlas</Text>
             <PrivacyToggle
               label="Be a bridge"
               value={isBridge}
@@ -290,7 +291,7 @@ export default function SettingsPanel() {
               helpText="When on, your friends who don't know each other can discover each other through you (they'll see 'via your name' in their friend-of-friend list). You always appear as the connection — never hidden. Turn off to stop introducing people in your network to each other."
             />
             <PrivacyToggle
-              label="Discoverable to friends-of-friends"
+              label="Discoverable to friends of friends"
               value={isDiscoverable}
               mark={marks.is_discoverable}
               onValueChange={(v) => commitSwitch('is_discoverable', v)}
@@ -367,6 +368,8 @@ const NOTIFICATION_ROWS: { type: NotificationType; label: string }[] = [
 function NotificationPreferencesSection() {
   const { session } = useSession();
   const [prefs, setPrefs] = useState<Record<NotificationType, boolean> | null>(null);
+  // Collapsed by default (2026-09-13): three toggles nobody changes often.
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!session) return;
@@ -406,18 +409,29 @@ function NotificationPreferencesSection() {
 
   return (
     <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
-      <Text className="text-xs uppercase tracking-wider text-[#52525C]">Notifications</Text>
-      <View className="mt-3 gap-3">
-        {NOTIFICATION_ROWS.map((row) => (
-          <View key={row.type} className="flex-row items-center justify-between">
-            <Text className="flex-1 pr-3 text-sm text-[#F2F2F5]">{row.label}</Text>
-            <Switch value={prefs[row.type]} onValueChange={(v) => toggle(row.type, v)} />
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        className="flex-row items-center justify-between active:opacity-70">
+        <Text className="text-xs uppercase tracking-wider text-[#52525C]">Notifications</Text>
+        <Text className="text-xs text-[#52525C]">{open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {open ? (
+        <>
+          <View className="mt-3 gap-3">
+            {NOTIFICATION_ROWS.map((row) => (
+              <View key={row.type} className="flex-row items-center justify-between">
+                <Text className="flex-1 pr-3 text-sm text-[#F2F2F5]">{row.label}</Text>
+                <Switch value={prefs[row.type]} onValueChange={(v) => toggle(row.type, v)} />
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
-      <Text className="mt-3 text-[11px] leading-relaxed text-[#52525C]">
-        Turn off notifications system-wide from iOS Settings → Our Atlas.
-      </Text>
+          <Text className="mt-3 text-[11px] leading-relaxed text-[#52525C]">
+            Turn off notifications system-wide from iOS Settings → Our Atlas.
+          </Text>
+        </>
+      ) : null}
     </View>
   );
 }
