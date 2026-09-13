@@ -6,7 +6,8 @@ export default defineConfig({
     environment: 'node',
     // e2e specs run under Playwright (npm run test:e2e), not vitest; mobile has
     // its own toolchain.
-    exclude: [...configDefaults.exclude, 'tests/e2e/**', 'mobile/**'],
+    // tests/integration needs dev Supabase creds: `npm run test:integration`.
+    exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/integration/**', 'mobile/**'],
   },
   resolve: {
     alias: {

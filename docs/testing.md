@@ -26,3 +26,19 @@ These import root `lib/{calendar-utils,event-categories}.ts` + `types/database.t
 - **Auth / OAuth** — third-party; validated manually.
 - **App UI flows** — no automated e2e on the Expo app yet (Maestro/Detox candidate).
 - Web smoke checks during the cutover were done ad-hoc via headless Playwright against deployed URLs (not committed).
+
+## Integration suite (dev Supabase, real users) — added 2026-09-13
+
+`npm run test:integration` (~20s). Seeds a fixed cast of 11 users on **dev** (`*@atlastest.example`,
+two friend groups bridged by eve↔finn, ben `is_bridge=false`, ivy `is_discoverable=false`, zed a
+stranger), then drives everything through the anon-key client **as each user** (their own JWT), so
+RLS, RPCs and edge functions run exactly as the phone runs them. The service role is used only to
+seed/clean. Refuses to run if `.env.local` points at prod.
+
+Files in `tests/integration/`: `setup.ts` (cast, clients, helpers), `global-setup.ts` (reset +
+seed once per run), `friends`, `privacy` (the adversary: what zed can/can't see or do), `rsvp-events`,
+`links-invites`, `contacts-delete`. Files run serially; each cleans up what it creates.
+
+**Run it before every migration push.** A privacy rule regressing shows up here first.
+Known finding recorded in `links-invites.test.ts`: `redeem_invite_link` answers `phone_required`
+before `self` for targeted invites (minor).

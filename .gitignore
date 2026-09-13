@@ -52,3 +52,6 @@ next-env.d.ts
 # EAS Metadata pull output (listing + screenshots); docs/app-store-listing.md is the source of truth
 mobile/store.config.json
 mobile/store/
+
+# integration-test cast ids (regenerated every run)
+tests/integration/.cast.json

@@ -11,7 +11,8 @@
     "mobile": "npm --prefix mobile start",
     "mobile:web": "npm --prefix mobile run web",
     "mobile:ios": "npm --prefix mobile run ios",
-    "mobile:android": "npm --prefix mobile run android"
+    "mobile:android": "npm --prefix mobile run android",
+    "test:integration": "vitest run -c vitest.integration.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.0",
