@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
     series_upserted: 0,
     series_skipped: { non_generatable: 0, inactive: 0, geocode_failed: 0 },
     events_synced: 0,
+    events_removed_unplaceable: 0,
     geocode_failures: [] as { slug: string; address: string }[],
   }
 
@@ -131,6 +132,17 @@ Deno.serve(async (req) => {
     if (!geo) {
       stats.series_skipped.geocode_failed++
       stats.geocode_failures.push({ slug: s.id, address: s.venue.address })
+      // A series we can't place must not keep showing wherever an earlier
+      // run put it (Bryant Park sat in North Dakota until 2026-09-14). Drop
+      // its upcoming rows -- RSVPs on them cascade -- and leave past rows
+      // as history. The slug is in the response so the seed gets fixed.
+      const { count } = await supabase
+        .from('events')
+        .delete({ count: 'exact' })
+        .eq('source', 'atlas')
+        .like('external_id', `${s.id}:%`)
+        .gte('date', windowStart.toISOString())
+      stats.events_removed_unplaceable += count ?? 0
       continue
     }
 
