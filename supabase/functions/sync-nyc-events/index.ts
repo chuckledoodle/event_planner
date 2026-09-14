@@ -9,7 +9,8 @@
 // run writes a sync_runs row.
 
 import { createAdminClient } from '../_shared/supabase.ts'
-import { forwardGeocode } from '../_shared/neighborhoods.ts'
+import { forwardGeocode, reverseGeocode, type ForwardResult } from '../_shared/neighborhoods.ts'
+import { resolveParkVenue } from '../_shared/nyc-parks.ts'
 import { classifyEvent, isCivicNoticeEvent, isKidFamilyEvent } from '../_shared/event-categories.ts'
 import { finishRun, startRun, sweepIfSafe, type RunStats } from '../_shared/sync-run.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
@@ -44,6 +45,10 @@ const BOROUGH_MAP: Record<string, string> = {
 }
 
 const WINDOW_DAYS = 60
+// A title+venue that posts on this many distinct days in the window is a
+// standing listing ("Ongoing Museum Exhibit", daily pickleball), not an
+// event: it would put the same pin on the map every day.
+const REPEAT_DAYS_LIMIT = 14
 
 function stripHtml(html: string): string {
   return html
@@ -85,8 +90,9 @@ async function fetchNycEvents(apiKey: string, seenAt: string, maxPages = Infinit
   const endDate = formatApiDate(end, true)
 
   const seen = new Set<string>()
+  const items: NycItem[] = []
   const events: EventInsert[] = []
-  const stats: RunStats = { fetched: 0, upserted: 0, cancelled: 0, geocode_failed: 0, filtered: 0 }
+  const stats: RunStats = { fetched: 0, upserted: 0, cancelled: 0, geocode_failed: 0, filtered: 0, park_resolved: 0, repeats_skipped: 0 }
   let page = 1
   let numPages = 1
 
@@ -105,6 +111,40 @@ async function fetchNycEvents(apiKey: string, seenAt: string, maxPages = Infinit
       if (seen.has(item.guid)) continue
       seen.add(item.guid)
       stats.fetched++
+      items.push(item)
+    }
+
+    page++
+  }
+
+  // Standing listings: same title at the same place on REPEAT_DAYS_LIMIT+ days.
+  const daysByListing = new Map<string, Set<string>>()
+  const listingKey = (it: NycItem) =>
+    `${it.name.toLowerCase().replace(/\s+/g, ' ').trim()}|${(it.address || it.location || '').toLowerCase().replace(/\s+/g, ' ').trim()}`
+  for (const it of items) {
+    const k = listingKey(it)
+    const d = daysByListing.get(k) ?? new Set<string>()
+    d.add(it.startDate.slice(0, 10))
+    daysByListing.set(k, d)
+  }
+
+  // Park centroids are shared by many events; one reverse geocode per park.
+  const parkGeoCache = new Map<string, ForwardResult | null>()
+  async function parkGeo(name: string, lat: number, lng: number, borough: string): Promise<ForwardResult | null> {
+    if (parkGeoCache.has(name)) return parkGeoCache.get(name)!
+    const labels = await reverseGeocode(lat, lng)
+    const geo = labels?.neighborhood ? { lat, lng, neighborhood: labels.neighborhood, borough } : null
+    parkGeoCache.set(name, geo)
+    return geo
+  }
+
+  {
+    for (const item of items) {
+      if ((daysByListing.get(listingKey(item))?.size ?? 0) >= REPEAT_DAYS_LIMIT) {
+        stats.repeats_skipped!++
+        stats.filtered++
+        continue
+      }
       if (isKidFamilyEvent(item.name) || isCivicNoticeEvent(item.name)) {
         stats.filtered++
         continue
@@ -115,8 +155,17 @@ async function fetchNycEvents(apiKey: string, seenAt: string, maxPages = Infinit
         continue
       }
 
-      const addressStr = item.location || item.address || ''
-      const geo = addressStr ? await forwardGeocode(addressStr, borough) : null
+      // Feed strings carry HTML entities ("St. John&rsquo;s"); decode for display.
+      const addressStr = stripHtml(item.location || item.address || '')
+      // Park / recreation-center names resolve offline (Mapbox can't place
+      // them); everything else goes through Mapbox as before.
+      const park = resolveParkVenue(item.address, borough) ?? resolveParkVenue(item.location, borough)
+      let geo: ForwardResult | null = null
+      if (park) {
+        geo = await parkGeo(park.name, park.lat, park.lng, borough)
+        if (geo) stats.park_resolved!++
+      }
+      if (!geo && addressStr) geo = await forwardGeocode(addressStr, borough)
       // Non-user events must be pinnable AND land in a named neighborhood —
       // the neighborhood requirement is the Discover-eligibility gate,
       // enforced at ingest so we don't spend downstream storage on rows the
@@ -149,8 +198,6 @@ async function fetchNycEvents(apiKey: string, seenAt: string, maxPages = Infinit
         cancelled_at: item.canceled ? seenAt : null,
       })
     }
-
-    page++
   }
 
   return { events, stats, complete: page > numPages, windowStart: now, windowEnd: end }

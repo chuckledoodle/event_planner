@@ -16,6 +16,9 @@ export type RunStats = {
   cancelled: number
   geocode_failed: number
   filtered: number
+  // nyc_gov only
+  park_resolved?: number
+  repeats_skipped?: number
 }
 
 export type SyncRun = { id: number; startedAt: Date }
