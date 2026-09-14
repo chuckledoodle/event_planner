@@ -1,0 +1,29 @@
+{
+  "_doc": "Curated street addresses for New York Cares partner/venue names (the feed's Location_Name__tl, matched case-insensitively). Consulted before any Mapbox venue search and never overwritten by sync. Add an entry when a name shows up in a run's geocode_failures and you can verify the address.",
+  "partners": {
+    "The River Fund New York": {
+      "address": "89-11 Lefferts Blvd, Richmond Hill, NY 11418",
+      "borough": "Queens"
+    },
+    "The New Jewish Home": {
+      "address": "120 W 106th St, New York, NY 10025",
+      "borough": "Manhattan"
+    },
+    "New York Public Library - Hudson Park Branch": {
+      "address": "66 Leroy St, New York, NY 10014",
+      "borough": "Manhattan"
+    },
+    "Part of the Solution Location (Webster Ave)": {
+      "address": "2759 Webster Ave, Bronx, NY 10458",
+      "borough": "Bronx"
+    },
+    "Center for Employment Opportunities (CEO)": {
+      "address": "50 Broadway, New York, NY 10004",
+      "borough": "Manhattan"
+    },
+    "Salvation Army - Astoria Corps Community Center": {
+      "address": "45-18 Broadway, Astoria, NY 11103",
+      "borough": "Queens"
+    }
+  }
+}

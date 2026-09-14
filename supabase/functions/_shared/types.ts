@@ -7,6 +7,7 @@ export type EventSource =
   | 'house_of_yes' | 'littlefield' | 'secret_science_club' | 'freddys'
   | 'other_half' | 'threes' | 'bohemian_hall' | 'barbes' | 'viewcy' | 'screen_slate'
   | 'nyc_parks' | 'elsewhere' | 'public_records'
+  | 'new_york_cares'
 
 export type EventAdmissionType = 'walk_in' | 'reserve' | 'ticket_paid' | 'pwyw' | 'door'
 export type EventVisibility = 'friends_only' | 'friends_of_friends' | 'public'

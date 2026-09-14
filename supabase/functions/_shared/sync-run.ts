@@ -8,7 +8,7 @@
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 
-export type SyncSource = 'nyc_gov' | 'ticketmaster'
+export type SyncSource = 'nyc_gov' | 'ticketmaster' | 'new_york_cares'
 
 export type RunStats = {
   fetched: number

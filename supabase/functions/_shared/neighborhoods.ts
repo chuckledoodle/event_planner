@@ -158,6 +158,43 @@ export async function forwardVenueLookup(venueName: string): Promise<ForwardResu
   }
 }
 
+export type VenueCandidate = ForwardResult & { name: string }
+
+// Top Search Box hits for a venue name, with the POI name Mapbox matched so
+// the caller can decide whether the hit is really that venue. Used by feeds
+// that give a partner/venue name and a borough but no address (New York
+// Cares): the caller enforces borough + name agreement, because a bare
+// venue-name search happily returns a same-named org in another state or
+// the wrong branch of a library system. NYC-bbox filtered like the rest.
+export async function forwardVenueCandidates(venueName: string, limit = 3): Promise<VenueCandidate[]> {
+  const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
+  if (!token) return []
+
+  const params = new URLSearchParams({
+    q: venueName,
+    access_token: token,
+    country: 'us',
+    proximity: '-74.0060,40.7128',
+    limit: String(limit),
+  })
+
+  try {
+    const res = await fetch(`https://api.mapbox.com/search/searchbox/v1/forward?${params}`)
+    if (!res.ok) return []
+    const data = await res.json()
+    const features = (data?.features ?? []) as { geometry?: { coordinates?: [number, number] }; properties?: { name?: string } }[]
+    const out: VenueCandidate[] = []
+    for (const f of features) {
+      const c = f.geometry?.coordinates
+      if (!c || !isInNYC(c[1], c[0])) continue
+      out.push({ lat: c[1], lng: c[0], name: f.properties?.name ?? '', ...extractPlaceLabels(f) })
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
 // When `borough` is provided (e.g. from the NYC events API), we include it
 // in the query text so Mapbox biases toward that borough. Post-response we
 // also enforce that the returned point is inside the wide NYC/NJ bbox —
