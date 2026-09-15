@@ -168,7 +168,7 @@ Follow this order — each item below is the Apple category → what to declare.
 - Purposes: **Analytics**
 - (PostHog product usage. `identify()` is never called, so events are tied only to an anonymous device id, not the account — hence "No". If you ever call `posthog.identify(userId)`, flip this to **Yes**.)
 
-**Do NOT declare**: Location, Contacts, Health, Financial Info, Sensitive Info, Purchases, Search History, Browsing History. Verified in code — the app requests no device location (no `expo-location`, no `showsUserLocation`), uses no IDFA/advertising, and has no App Tracking Transparency prompt. Event pins are venue locations the user enters (User Content), not the user's own device location.
+**Do NOT declare**: Location, Health, Financial Info, Sensitive Info, Purchases, Search History, Browsing History. (Contacts IS declared as of 1.0.2 — see above.) Verified in code — the app requests no device location (no `expo-location`, no `showsUserLocation`), uses no IDFA/advertising, and has no App Tracking Transparency prompt. Event pins are venue locations the user enters (User Content), not the user's own device location.
 
 ## App Review Information (for Apple reviewers, private)
 
@@ -207,12 +207,33 @@ an event or sends a friend request); photo-library access is only used if you
 choose a profile picture. The app does not collect device location — event pins
 are locations the user enters. No third-party tracking or ads.
 
+Phone number (optional): Profile → Settings → Phone sends a one-time
+SMS code so friends who have your number can find you. To test without a
+real phone, enter +1 212 555 0001 and use code 123456 (a test number on our
+side; no SMS is sent). The number is never shown on a profile and can be
+removed from the same screen.
+
+Find friends from contacts (optional): Profile → Friends → Find friends →
+"Find friends from contacts" asks for Contacts permission. Matching is done with SHA-256
+hashes computed on the device; names and raw numbers are not uploaded and
+nothing from the address book is stored. Declining the permission leaves
+every other feature working.
+
 Account deletion: Profile → Settings → Delete account (immediate and permanent).
 
 Contact: cngerard1@gmail.com
 ```
 
 ## What's New (release notes — 4000 chars)
+
+For 1.0.2:
+
+```
+• Find friends from your contacts — matched privately on your phone, nothing from your address book is uploaded
+• Add a phone number in Settings so friends who already have it can find you (optional, verified by text)
+• Bug fixes and polish
+```
+(The 09-13 commits — ranked sign-in providers, foreground-notification fix, My Plans day sheet — landed the same day as build 7; add them here only if they are in the build you submit.)
 
 For the very first release:
 
@@ -238,9 +259,9 @@ Made in NYC. cngerard1@gmail.com
 ## App Store submission — order of operations
 
 1. `eas submit --profile production --platform ios --latest` → wait ~15–30 min for processing.
-2. App Store tab → 1.0.1 version → **attach the processed build**.
+2. App Store tab → current version (1.0.2) → **attach the processed build**.
 3. Upload **screenshots** (required — see below) + paste description / promo / keywords / URLs.
-4. Complete **App Privacy** questionnaire (matches the Nutrition Label section above).
+4. Complete **App Privacy** questionnaire (matches the Nutrition Label section above). For 1.0.2 this means **adding two data types** that 1.0.1 did not declare: Contact Info → Phone Number, and Contacts → Contacts. App Privacy is app-level, not per-version: App Store Connect → the app → **App Privacy** → Edit → add the types → Publish. Do this before or with the 1.0.2 submission; Apple compares it against the binary's privacy manifest.
 5. Fill **App Review Information** (phone + demo account + Review Notes above).
 6. Set **Age rating** (12+) and **Pricing** (Free).
 7. **Add for Review → Submit to App Store.**
@@ -255,7 +276,7 @@ Made in NYC. cngerard1@gmail.com
 - ✅ **Account deletion** in-app (Profile → Settings → Delete account — Guideline 5.1.1(v)).
 - ⬜ **Demo account logs in on the prod build** and shows friends + RSVPs (empty account = common rejection).
 - ⬜ **Privacy label matches reality** (no Location, no tracking; Performance Data + Device ID declared).
-- ⬜ **Phone Number + Contacts declared** (added with contact matching; `NSContactsUsageDescription` set via the `expo-contacts` config plugin, `WRITE_CONTACTS` blocked on Android).
+- ⬜ **Phone Number + Contacts declared in App Store Connect → App Privacy** (the binary's privacy manifest in `app.json` and this doc already list them; the ASC questionnaire has not been updated since 1.0.1. `NSContactsUsageDescription` set via the `expo-contacts` config plugin, `WRITE_CONTACTS` blocked on Android).
 - ⬜ **No crashes / placeholder content** in the core flows (create, RSVP, share, deep link) — the store review is stricter than TestFlight's.
 
 ## Placeholders / must-fix before submission
