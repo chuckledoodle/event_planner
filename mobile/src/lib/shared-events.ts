@@ -21,11 +21,13 @@ export function useUnreadShareCount(): number {
 
   const fetchCount = useCallback(async () => {
     if (!session) return null;
+    // Unread shares of upcoming events only, matching the Shared with me list.
     const { count: c } = await supabase
       .from('event_shares')
-      .select('id', { count: 'exact', head: true })
+      .select('id, event:events!inner(date)', { count: 'exact', head: true })
       .eq('recipient_id', session.user.id)
-      .is('read_at', null);
+      .is('read_at', null)
+      .gte('event.date', new Date().toISOString());
     return c ?? 0;
   }, [session]);
 
