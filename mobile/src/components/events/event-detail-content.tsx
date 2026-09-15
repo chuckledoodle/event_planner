@@ -24,7 +24,7 @@ import { useFriendSheet, type FriendSheetHint } from '@/components/friends/frien
 import type { PinFriend } from '@/components/friends/event-pin';
 import { useSession } from '@/lib/auth';
 import { eventVenueLabel } from '@/lib/event-location';
-import { isTicketed } from '@/lib/sources';
+import { isSignupSource, isTicketed } from '@/lib/sources';
 import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
 
@@ -577,7 +577,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                   onPress={() => handleGetTicketsPress(core.external_url!)}
                   className="rounded-xl bg-[#3B7DD8] py-3 active:opacity-80">
                   <Text className="text-center text-sm font-semibold text-white">
-                    Get tickets ↗
+                    {isSignupSource(core.source) ? 'Sign up ↗' : 'Get tickets ↗'}
                   </Text>
                 </Pressable>
               ) : (
@@ -598,7 +598,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               <View className="gap-1.5">
                 {nudgeElevated ? (
                   <Text className="text-xs font-medium text-[#8E8E98]">
-                    Got your ticket? Mark yourself going.
+                    {isSignupSource(core.source) ? 'Signed up? Mark yourself going.' : 'Got your ticket? Mark yourself going.'}
                   </Text>
                 ) : null}
                 <Pressable
