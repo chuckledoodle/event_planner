@@ -327,6 +327,8 @@ export default function SettingsPanel() {
 
         <BlockedUsersSection />
 
+        <SupportSection />
+
         <View className="mt-10 border-t border-white/10 pt-6">
           <Pressable
             onPress={confirmSignOut}
@@ -342,8 +344,6 @@ export default function SettingsPanel() {
             <Text className="text-center text-sm text-red-400">Delete account</Text>
           </Pressable>
         </View>
-
-        <SupportSection />
       </ScrollView>
       {Platform.OS === 'ios' ? (
         <InputAccessoryView nativeID={BIO_ACCESSORY_ID}>
@@ -554,7 +554,7 @@ function SupportSection() {
     <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
       <Text className="text-xs uppercase tracking-wider text-[#52525C]">Support</Text>
       <Pressable
-        onPress={() => router.push('/support')}
+        onPress={() => router.push(Platform.OS === 'web' ? '/support' : '/(app)/profile/support')}
         accessibilityRole="button"
         className="mt-3 flex-row items-center justify-between py-2 active:opacity-70">
         <Text className="text-sm text-[#F2F2F5]">Help & support</Text>
