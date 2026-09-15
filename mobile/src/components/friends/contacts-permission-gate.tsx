@@ -20,7 +20,7 @@ export default function ContactsPermissionGate({ blocked, onContinue }: Props) {
       <Text className="mt-1 text-xs text-[#8E8E98]">
         {blocked
           ? 'Contacts access is off for Our Atlas. Turn it on in Settings.'
-          : 'Contacts are matched on your phone and never uploaded.'}
+          : 'Only scrambled fingerprints leave your phone, never names or numbers.'}
       </Text>
       <Pressable
         onPress={blocked ? () => Linking.openSettings() : onContinue}

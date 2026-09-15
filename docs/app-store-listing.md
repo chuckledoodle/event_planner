@@ -45,7 +45,7 @@ WHAT YOU CAN DO
 BUILT FOR PRIVACY
 
 • No cross-app tracking. No advertising IDs.
-• Finding friends from your contacts is optional and happens on your device — your address book is never uploaded.
+• Finding friends from your contacts is optional — matching uses scrambled fingerprints made on your phone; names and your address book are never uploaded.
 • No device location required. You decide when and where to drop a pin.
 • Only your friends see your RSVPs by default. Friends-of-friends visibility is opt-in and toggleable in Settings.
 • Delete your account any time — Profile → Settings → Delete account. It's permanent and immediate.
