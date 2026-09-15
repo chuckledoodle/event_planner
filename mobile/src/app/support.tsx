@@ -74,7 +74,7 @@ export default function SupportScreen() {
         friendships, and any events you created.
       </P>
 
-      <H2>Still stuck?</H2>
+      <H2>Still stuck? Or have any feedback to share?</H2>
       <P>
         Email <MailLink email={SUPPORT_EMAIL} /> and we&apos;ll get back to you.
       </P>

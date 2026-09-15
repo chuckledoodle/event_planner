@@ -31,7 +31,6 @@ import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession, type Profile } from '@/lib/auth';
 import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
-import { openFeedback, SUPPORT_EMAIL } from '@/lib/support';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const BIO_ACCESSORY_ID = 'settings-bio-done';
@@ -547,16 +546,10 @@ function PrivacyToggle({
   );
 }
 
-// Help & support opens the same Support page the App Store links to; Send
-// feedback opens the mail app with the subject prefilled.
+// Help & support opens the same Support page the App Store links to; the
+// page ends with the contact address for questions and feedback.
 function SupportSection() {
   const router = useRouter();
-  // Set when mail couldn't open and the address was copied instead.
-  const [copied, setCopied] = useState(false);
-  async function sendFeedback() {
-    const result = await openFeedback();
-    setCopied(result === 'copied');
-  }
   return (
     <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
       <Text className="text-xs uppercase tracking-wider text-[#52525C]">Support</Text>
@@ -567,19 +560,6 @@ function SupportSection() {
         <Text className="text-sm text-[#F2F2F5]">Help & support</Text>
         <ChevronRight size={16} color="#52525C" />
       </Pressable>
-      <View className="h-px bg-white/10" />
-      <Pressable
-        onPress={() => void sendFeedback()}
-        accessibilityRole="button"
-        className="flex-row items-center justify-between py-2 active:opacity-70">
-        <Text className="text-sm text-[#F2F2F5]">Send feedback</Text>
-        <ChevronRight size={16} color="#52525C" />
-      </Pressable>
-      {copied ? (
-        <Text className="mt-1 text-xs text-[#8E8E98]">
-          Couldn&apos;t open your mail app. Address copied: {SUPPORT_EMAIL}
-        </Text>
-      ) : null}
     </View>
   );
 }
