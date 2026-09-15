@@ -5,7 +5,7 @@
 // Inline chrome (top to bottom):
 //   - Search bar + view toggle
 //   - Time range chips (includes Custom → inline date pickers)
-//   - Time-of-day chips (Morning/Afternoon/Evening/Late; composes with the above)
+//   - Time-of-day chips (Morning/Afternoon/Evening; composes with the above)
 //   - Category chips
 // No "More filters" — neighborhood/venue filters are deferred until we
 // need them again.
