@@ -24,6 +24,30 @@
     "Salvation Army - Astoria Corps Community Center": {
       "address": "45-18 Broadway, Astoria, NY 11103",
       "borough": "Queens"
+    },
+    "Washington Heights/180th Street - West Side Campaign Against Hunger": {
+      "address": "549 W 180th St, New York, NY 10033",
+      "borough": "Manhattan"
+    },
+    "Project Hospitality - Shine Center": {
+      "address": "205 Canal St, Staten Island, NY 10304",
+      "borough": "Staten Island"
+    },
+    "Center of Hope International Bread of Life Food Pantry": {
+      "address": "38-49 12th St, Long Island City, NY 11101",
+      "borough": "Queens"
+    },
+    "Sisters With Purpose, Inc.": {
+      "address": "1592 Fulton St, Brooklyn, NY 11213",
+      "borough": "Brooklyn"
+    },
+    "New York Common Pantry - Choice Pantry Bronx": {
+      "address": "1290 Hoe Ave, Bronx, NY 10459",
+      "borough": "Bronx"
+    },
+    "N.Y.C.H.A. Stapleton": {
+      "address": "230 Broad St, Staten Island, NY 10304",
+      "borough": "Staten Island"
     }
   }
 }
