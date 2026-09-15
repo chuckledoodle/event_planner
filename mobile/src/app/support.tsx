@@ -6,11 +6,6 @@ import { SUPPORT_EMAIL } from '@/lib/support';
 export default function SupportScreen() {
   return (
     <LegalScreen title="Support">
-      <P>
-        Need help with Our Atlas? Email <MailLink email={SUPPORT_EMAIL} /> and we&apos;ll get
-        back to you.
-      </P>
-
       <H2>Getting around</H2>
       <P>
         <Em>What&apos;s the difference between the map and Discover?{'\n'}</Em>
@@ -33,17 +28,6 @@ export default function SupportScreen() {
 
       <H2>Plans and RSVPs</H2>
       <P>
-        <Em>Why can&apos;t I mark myself Going on some events?{'\n'}</Em>
-        Events that need a ticket or a signup, like concerts and volunteer shifts, only offer
-        Interested up front. Get your ticket or sign up on the source site, then open the
-        event and mark yourself going from there. That keeps “Going” honest for your friends.
-      </P>
-      <P>
-        <Em>How do I share an event with a friend?{'\n'}</Em>
-        Open the event and tap Share, then pick friends. It lands in their My Plans under
-        Shared with me, and they get a notification if they have those turned on.
-      </P>
-      <P>
         <Em>Who can see my RSVPs?{'\n'}</Em>
         Your direct friends always. If “Discoverable to friends of friends” is on in Settings,
         friends of your friends can also see your event activity.
@@ -54,6 +38,17 @@ export default function SupportScreen() {
         through you. They see “via your name” in their friend-of-friend list, so you&apos;re
         always visible as the connection. Turn it off and your friends stay separate. Both
         switches are in Profile → Settings.
+      </P>
+      <P>
+        <Em>Why can&apos;t I mark myself Going on some events?{'\n'}</Em>
+        Events that need a ticket or a signup, like concerts and volunteer shifts, only offer
+        Interested up front. Get your ticket or sign up on the source site, then open the
+        event and mark yourself going from there. That keeps “Going” honest for your friends.
+      </P>
+      <P>
+        <Em>How do I share an event with a friend?{'\n'}</Em>
+        Open the event and tap Share, then pick friends. It lands in their My Plans under
+        Shared with me, and they get a notification if they have those turned on.
       </P>
 
       <H2>Account</H2>
@@ -77,6 +72,11 @@ export default function SupportScreen() {
         <Em>How do I delete my account?{'\n'}</Em>
         Profile → Settings → Delete account. This permanently removes your account, RSVPs,
         friendships, and any events you created.
+      </P>
+
+      <H2>Still stuck?</H2>
+      <P>
+        Email <MailLink email={SUPPORT_EMAIL} /> and we&apos;ll get back to you.
       </P>
     </LegalScreen>
   );
