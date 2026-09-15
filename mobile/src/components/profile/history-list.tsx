@@ -73,12 +73,16 @@ export default function HistoryList({
   hasMore,
   loadingMore,
   onLoadMore,
+  onSearchFocus,
 }: {
   userId: string;
   items: PastPlan[];
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  // Fired when the search box takes focus so the scroll wrapper can bring
+  // the History section up above the keyboard.
+  onSearchFocus?: () => void;
 }) {
   const { openEvent } = useEventSheet();
   const [query, setQuery] = useState('');
@@ -125,6 +129,7 @@ export default function HistoryList({
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
+          onFocus={onSearchFocus}
           className="flex-1 py-2 text-[14px] text-[#F2F2F5]"
         />
         {query.length > 0 ? (
