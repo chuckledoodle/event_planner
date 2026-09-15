@@ -328,8 +328,6 @@ export default function SettingsPanel() {
 
         <BlockedUsersSection />
 
-        <SupportSection />
-
         <View className="mt-10 border-t border-white/10 pt-6">
           <Pressable
             onPress={confirmSignOut}
@@ -345,6 +343,8 @@ export default function SettingsPanel() {
             <Text className="text-center text-sm text-red-400">Delete account</Text>
           </Pressable>
         </View>
+
+        <SupportSection />
       </ScrollView>
       {Platform.OS === 'ios' ? (
         <InputAccessoryView nativeID={BIO_ACCESSORY_ID}>

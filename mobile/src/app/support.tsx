@@ -14,9 +14,10 @@ export default function SupportScreen() {
       <H2>Getting around</H2>
       <P>
         <Em>What&apos;s the difference between the map and Discover?{'\n'}</Em>
-        The map (first tab) shows events your friends are going to or interested in. Discover
-        shows everything else happening in the city. Filter it by date, time of day, and
-        category, or search by name.
+        The map (first tab) shows events your friends are going to or interested in, and
+        friends of friends too when you widen the toggle at the top. Discover shows everything
+        else happening in the city. Filter it by date, time of day, and category, or search by
+        name.
       </P>
       <P>
         <Em>How do I find friends?{'\n'}</Em>
@@ -40,12 +41,19 @@ export default function SupportScreen() {
       <P>
         <Em>How do I share an event with a friend?{'\n'}</Em>
         Open the event and tap Share, then pick friends. It lands in their My Plans under
-        Shared, and they get a notification if they have those turned on.
+        Shared with me, and they get a notification if they have those turned on.
       </P>
       <P>
         <Em>Who can see my RSVPs?{'\n'}</Em>
         Your direct friends always. If “Discoverable to friends of friends” is on in Settings,
         friends of your friends can also see your event activity.
+      </P>
+      <P>
+        <Em>What does “Be a bridge” do?{'\n'}</Em>
+        When it&apos;s on, your friends who don&apos;t know each other can find each other
+        through you. They see “via your name” in their friend-of-friend list, so you&apos;re
+        always visible as the connection. Turn it off and your friends stay separate. Both
+        switches are in Profile → Settings.
       </P>
 
       <H2>Account</H2>
