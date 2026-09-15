@@ -69,14 +69,14 @@ export default function SupportScreen() {
         and RSVPs to events you created.
       </P>
       <P>
+        <Em>I&apos;m outside New York City.{'\n'}</Em>
+        Our Atlas only works in New York City for now. Let us know where you&apos;d like to
+        see it next: <MailLink email={SUPPORT_EMAIL} />.
+      </P>
+      <P>
         <Em>How do I delete my account?{'\n'}</Em>
         Profile → Settings → Delete account. This permanently removes your account, RSVPs,
         friendships, and any events you created.
-      </P>
-      <P>
-        <Em>I&apos;m outside New York City.{'\n'}</Em>
-        Our Atlas is built for NYC neighborhoods. You can still drop a pin anywhere, but
-        places outside the city get a general place name rather than a neighborhood.
       </P>
     </LegalScreen>
   );
