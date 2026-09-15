@@ -4,6 +4,27 @@ Living snapshot of in-flight work. Update when a track moves; delete tracks when
 `fix/1.0.2-polish` merged to main + pushed 2026-09-08 evening (Vercel deployed). Follow-ups go on
 small branches (`fix/1.0.2-followups`). Prod is level with dev.
 
+## 2026-09-14/15 — data quality + volunteer sources (all on main, deployed dev + prod)
+- **Geocoder**: `forwardGeocode` keeps the Mapbox hit in the named borough (Brooklyn duplicates
+  Manhattan's numbered streets — Cooper Hewitt sat in East Flatbush) + NYC bbox; 388 (dev) / 398
+  (prod) out-of-area rows deleted, 106 Cooper Hewitt rows fixed. Seeded sync drops upcoming rows
+  of a series it can't place.
+- **NYC.gov**: park/rec-center names resolve offline (`_shared/nyc-parks.ts`, index from NYC Open
+  Data via `scripts/build-nyc-parks-index.ts`); standing listings (same title+venue 14+ days)
+  skipped; `allDay` rows skipped (PR #15). Synced 510 → 1,016; volunteer 8 → 68.
+- **Sources**: New York Cares live (272 sessions; 6 partner addresses added, 9 venues unpinned);
+  curated cron = one call, function fans out via `fan_out_curated_sync` RPC over `sources.ts`
+  (the cron list had missed 4 sources). Volunteer keywords widened; fitness titles → wellness.
+- **Prod one-time pass done 2026-09-15** (~3,900 upcoming events). **Crons stay paused** (Chuck).
+  **Blocked**: `process-curated-events` — Vercel AI Gateway free tier rate-limits every call;
+  ~500 queue rows pending (mostly NYPL); fix = paid credits, then one drain. Don't tight-loop the
+  processor (5-strike retry budget).
+- **Mobile (JS, unshipped)**: onboarding name-only (phone in Settings); foreground pushes dropped;
+  login ranks Apple → Google, email behind a link; Discover time-of-day (PR #16); contacts prompt
+  copy (PR #18, **app.json string → needs a native build**).
+- Open: Mom's Apple-name prompt unexplained (check her Apple ID authorizations); iOS login layout
+  unseen on device; Geoclient subscription would recover ~83 greenmarket blockface addresses.
+
 ## Agreed order (2026-09-08) — tick as we go
 1. [x] **Track 2 dev test** — passed 2026-09-08: real number verified via Twilio Verify, Apple
        sign-in confirmed. (`212-555-0001` is owned by seeded user test_carol; use `…0002`.)
