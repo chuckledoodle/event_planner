@@ -3,8 +3,10 @@
 //
 // Everything autosaves (2026-09-11): the name commits on Done/blur, the bio
 // on its keyboard Done bar/blur, switches on toggle, the avatar on pick.
-// Feedback is per field: a small "Saved" check next to the label for two
-// seconds, or an error under the field with the typed value kept. There is
+// Feedback is per field: name and bio get a small "Saved" check next to the
+// label for two seconds; switches show nothing on success (2026-09-15, Chuck:
+// people assume a toggle took). Errors show under the field with the typed
+// value kept. There is
 // no Save button and no shared status line for these (2026-09-12).
 
 import { Image } from 'expo-image';
@@ -182,7 +184,8 @@ export default function SettingsPanel() {
       return false;
     }
     await refreshProfile();
-    setMark(field, { kind: 'saved' });
+    // Switches: clear any earlier error and stay quiet. Text fields: Saved.
+    setMark(field, field === 'name' || field === 'bio' ? { kind: 'saved' } : null);
     return true;
   }
 
@@ -534,7 +537,6 @@ function PrivacyToggle({
             className="h-4 w-4 items-center justify-center rounded-full border border-white/20">
             <Text style={{ fontSize: 10, fontWeight: '700', color: '#8E8E98', lineHeight: 12 }}>i</Text>
           </Pressable>
-          <SavedMark mark={mark} />
         </View>
         <Switch value={value} onValueChange={onValueChange} />
       </View>
