@@ -8,7 +8,7 @@ const SUPPORT_EMAIL = 'cngerard1@gmail.com';
 
 export default function PrivacyScreen() {
   return (
-    <LegalScreen title="Privacy Policy" lastUpdated="August 27, 2026">
+    <LegalScreen title="Privacy Policy" lastUpdated="September 15, 2026">
       <P>
         Our Atlas is an event-planning app for New York City. This policy explains what
         personal data we collect, why we collect it, and who we share it with.
@@ -18,6 +18,7 @@ export default function PrivacyScreen() {
       <Bullet label="Account:">email address, display name, optional bio, optional profile photo, optional phone number.</Bullet>
       <Bullet label="Events you create or RSVP to:">title, date, venue, description, coordinates.</Bullet>
       <Bullet label="Friend graph:">who you&apos;ve added, whose invites you accepted.</Bullet>
+      <Bullet label="Notifications:">if you turn them on, a push token that identifies your device to the notification service, so we can deliver friend requests and shared events.</Bullet>
       <Bullet label="Diagnostics:">crash reports (Sentry) and product analytics (PostHog) for app quality.</Bullet>
 
       <H2>What we do not collect</H2>
@@ -50,6 +51,8 @@ export default function PrivacyScreen() {
 
       <H2>Who processes your data</H2>
       <Bullet label="Supabase">— auth, database, storage (US region).</Bullet>
+      <Bullet label="Twilio">— sends the one-time code when you verify a phone number. Twilio receives the number for that text only.</Bullet>
+      <Bullet label="Expo">— delivers push notifications to your device, if you turn them on.</Bullet>
       <Bullet label="Mapbox">— geocoding lookups when you create an event.</Bullet>
       <Bullet label="Vercel AI Gateway (Google Gemini)">— natural-language event descriptions you paste are sent for parsing.</Bullet>
       <Bullet label="Apple / Google">— sign-in providers, if you use them.</Bullet>
@@ -59,8 +62,8 @@ export default function PrivacyScreen() {
       <H2>Your rights</H2>
       <P>
         You can delete your account at any time from the app&apos;s Profile → Settings tab.
-        Deletion removes your account, your RSVPs, your friend graph, and any events you
-        created. This is immediate and permanent.
+        Deletion removes your account, your phone number, your notification tokens, your
+        RSVPs, your friend graph, and any events you created. This is immediate and permanent.
       </P>
       <P>
         For any other request — data export, correction, or questions — email{' '}
