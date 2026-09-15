@@ -9,7 +9,8 @@
 
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Check } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,6 +18,7 @@ import {
   InputAccessoryView,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -30,6 +32,7 @@ import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession, type Profile } from '@/lib/auth';
 import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
 import { supabase } from '@/lib/supabase';
+import { feedbackMailto } from '@/lib/support';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const BIO_ACCESSORY_ID = 'settings-bio-done';
@@ -326,6 +329,8 @@ export default function SettingsPanel() {
 
         <BlockedUsersSection />
 
+        <SupportSection />
+
         <View className="mt-10 border-t border-white/10 pt-6">
           <Pressable
             onPress={confirmSignOut}
@@ -539,6 +544,32 @@ function PrivacyToggle({
       {helpOpen ? (
         <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
       ) : null}
+    </View>
+  );
+}
+
+// Help & support opens the same Support page the App Store links to; Send
+// feedback opens the mail app with the subject prefilled.
+function SupportSection() {
+  const router = useRouter();
+  return (
+    <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+      <Text className="text-xs uppercase tracking-wider text-[#52525C]">Support</Text>
+      <Pressable
+        onPress={() => router.push('/support')}
+        accessibilityRole="button"
+        className="mt-3 flex-row items-center justify-between py-2 active:opacity-70">
+        <Text className="text-sm text-[#F2F2F5]">Help & support</Text>
+        <ChevronRight size={16} color="#52525C" />
+      </Pressable>
+      <View className="h-px bg-white/10" />
+      <Pressable
+        onPress={() => Linking.openURL(feedbackMailto()).catch(() => {})}
+        accessibilityRole="button"
+        className="flex-row items-center justify-between py-2 active:opacity-70">
+        <Text className="text-sm text-[#F2F2F5]">Send feedback</Text>
+        <ChevronRight size={16} color="#52525C" />
+      </Pressable>
     </View>
   );
 }

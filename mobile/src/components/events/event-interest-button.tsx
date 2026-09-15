@@ -13,6 +13,8 @@ import { Bookmark, Check } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import OneTimeHint from '@/components/ui/one-time-hint';
+import { useOneTimeHint } from '@/hooks/use-one-time-hint';
 import { supabase } from '@/lib/supabase';
 
 type Status = 'going' | 'interested' | null;
@@ -48,6 +50,9 @@ export default function EventInterestButton({
   // resolves. Cleared once upstream data has caught up.
   const [override, setOverride] = useState<Status | undefined>(undefined);
   const displayed = override !== undefined ? override : userInterest;
+  // First time a user meets a ticketed/signup event, say why Going is
+  // missing. Full-width variant only; the icon variant has no room.
+  const goingHint = useOneTimeHint('going_hidden', hideGoing && variant === 'default' ? userId : undefined);
 
   useEffect(() => {
     if (override !== undefined && userInterest === override) {
@@ -125,6 +130,7 @@ export default function EventInterestButton({
   }
 
   return (
+    <View className="gap-2">
     <View className="flex-row gap-2">
       <Pressable
         onPress={() => toggle('interested')}
@@ -164,6 +170,13 @@ export default function EventInterestButton({
           </Text>
         </Pressable>
       )}
+    </View>
+    {hideGoing && goingHint.visible ? (
+      <OneTimeHint
+        text="This one needs a ticket or signup, so it starts as Interested. Once you're in, mark yourself going from the event page."
+        onDismiss={goingHint.dismiss}
+      />
+    ) : null}
     </View>
   );
 }
