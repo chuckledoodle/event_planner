@@ -3,7 +3,7 @@
 // plumbing. Actual rendering lives in chart-view.tsx so friend-detail can
 // reuse it inside its bottom sheet.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import ChartContent, { loadChart, type ChartData } from './chart-view';
@@ -43,6 +43,16 @@ export default function ChartPanel() {
     setLoadingMore(false);
   }
 
+  // The chart sits above History, so with the keyboard up the search box and
+  // its results were hidden. On focus, scroll History's heading to the top;
+  // the keyboard inset (below) makes that reachable even with few rows.
+  const scrollRef = useRef<ScrollView>(null);
+  const historyY = useRef(0);
+  function scrollHistoryToTop() {
+    // Small delay so the keyboard inset is applied before we scroll.
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, historyY.current - 8), animated: true }), 50);
+  }
+
   async function onRefresh() {
     setRefreshing(true);
     await load();
@@ -62,10 +72,25 @@ export default function ChartPanel() {
 
   return (
     <ScrollView
+      ref={scrollRef}
       contentContainerClassName="px-6 pt-2 pb-12"
+      // iOS: grow the bottom inset by the keyboard height so the list can
+      // scroll clear of it; drag-to-dismiss so results stay reachable.
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#8E8E98" />}>
       <ChartContent data={data} displayName={displayName} header="full" />
-      <HistoryList userId={userId} items={history} hasMore={historyHasMore} loadingMore={loadingMore} onLoadMore={loadMoreHistory} />
+      <View onLayout={(e) => { historyY.current = e.nativeEvent.layout.y; }}>
+        <HistoryList
+          userId={userId}
+          items={history}
+          hasMore={historyHasMore}
+          loadingMore={loadingMore}
+          onLoadMore={loadMoreHistory}
+          onSearchFocus={scrollHistoryToTop}
+        />
+      </View>
     </ScrollView>
   );
 }
