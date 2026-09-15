@@ -3,11 +3,11 @@
 //
 // Query params:
 //   ?source=nypl      Run only the named source.
-//   (no source)       Fan out: one child invocation per enabled source, in
-//                     parallel, each with its own function budget. The cron
-//                     calls this form, so the source list lives only in
-//                     sources.ts (the old cron carried its own copy and
-//                     silently missed four sources added later).
+//   (no source)       Fan out: queue one pg_net request per enabled source
+//                     (fan_out_curated_sync RPC) and return. The cron calls
+//                     this form, so the source list lives only in sources.ts
+//                     (the old cron carried its own copy and silently missed
+//                     four sources added later).
 //   ?test=true        Cap each adapter to a single page + small page size.
 //
 // This stage only fetches sources and writes candidates to
@@ -16,6 +16,7 @@
 
 import { runFetch, type RunFetchResult } from './runner.ts'
 import { enabledSources } from './sources.ts'
+import { createAdminClient } from '../_shared/supabase.ts'
 import type { EventSource } from '../_shared/types.ts'
 
 Deno.serve(async (req) => {
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
   const sourceParam = url.searchParams.get('source')
 
   const all = enabledSources()
-  if (!sourceParam) return fanOut(req, all, { test, refresh })
+  if (!sourceParam) return fanOut(all, { test, refresh })
   if (!all.includes(sourceParam as EventSource)) {
     return json({ error: `unknown source '${sourceParam}'`, enabled: all }, 400)
   }
@@ -38,23 +39,22 @@ Deno.serve(async (req) => {
   }
 })
 
-// One child request per source, all at once. A slow source (BPL's polite
-// crawl delay once ran ~150s) no longer blocks the others, and the parent only
-// waits for the slowest child. The caller's Authorization header is passed
-// through so the children are invoked with the same credentials.
-async function fanOut(req: Request, sources: EventSource[], opts: { test: boolean; refresh: boolean }): Promise<Response> {
-  const base = Deno.env.get('SUPABASE_URL')
-  if (!base) return json({ error: 'SUPABASE_URL not set' }, 500)
-  const flags = `${opts.test ? '&test=true' : ''}${opts.refresh ? '&refresh=true' : ''}`
-  const headers = { 'content-type': 'application/json', authorization: req.headers.get('authorization') ?? '' }
-  const settled = await Promise.allSettled(sources.map(async (source) => {
-    const res = await fetch(`${base}/functions/v1/sync-curated-events?source=${source}${flags}`, { method: 'POST', headers, body: '{}' })
-    const body = await res.json().catch(() => null)
-    return { source, status: res.status, ...(body && typeof body === 'object' ? body : {}) }
-  }))
-  const results = settled.map((r, i) => r.status === 'fulfilled' ? r.value : { source: sources[i], error: String(r.reason) })
-  const failed = results.filter((r) => 'error' in r || (r as { status?: number }).status !== 200).length
-  return json({ fanned_out: sources.length, failed, results })
+// One pg_net request per source, queued by Postgres and delivered as
+// independent invocations (the proven 20260819 path). Fetching ourselves
+// from here instead shared this function's worker across all 16 children
+// and hit WORKER_RESOURCE_LIMIT. Returns as soon as the requests are queued;
+// results land in event_ingest_queue and the sync logs.
+async function fanOut(sources: EventSource[], opts: { test: boolean; refresh: boolean }): Promise<Response> {
+  if (opts.test || opts.refresh) {
+    // Flags can't ride along on the queued requests; run the capped form
+    // in-process instead (only ever used by hand).
+    const result: RunFetchResult = await runFetch({ sources, test: opts.test, refresh: opts.refresh })
+    return json(result)
+  }
+  const supabase = createAdminClient()
+  const { data, error } = await supabase.rpc('fan_out_curated_sync', { sources })
+  if (error) return json({ error: error.message, sources }, 500)
+  return json({ fanned_out: data, sources })
 }
 
 function json(body: unknown, status = 200): Response {
