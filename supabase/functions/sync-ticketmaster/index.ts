@@ -4,7 +4,7 @@
 
 import { createAdminClient } from '../_shared/supabase.ts'
 import { reverseGeocode } from '../_shared/neighborhoods.ts'
-import { classifyEvent, isKidFamilyEvent, type EventCategory } from '../_shared/event-categories.ts'
+import { classifyEvent, isKidFamilyEvent, isTicketProductListing, type EventCategory } from '../_shared/event-categories.ts'
 import { finishRun, startRun, sweepIfSafe, type RunStats } from '../_shared/sync-run.ts'
 import type { EventInsert, EventSource } from '../_shared/types.ts'
 
@@ -42,6 +42,8 @@ type TmEvent = {
       noSpecificTime?: boolean   // timed-entry attraction (stadium/museum tours)
     }
     status?: { code: string }
+    // One start time but a multi-day span: a pass or membership, not a night out.
+    spanMultipleDays?: boolean
   }
   images?: TmImage[]
   classifications?: TmClassification[]
@@ -184,6 +186,12 @@ async function fetchTicketmasterEvents(apiKey: string, seenAt: string, maxPages 
         continue
       }
       if (isKidFamilyEvent(item.name)) {   // kids/family out of scope
+        stats.filtered++
+        continue
+      }
+      // Ticket products (season memberships, plans, parking, suites) show up
+      // as events with a season-long span. Either signal drops them.
+      if (item.dates.spanMultipleDays || isTicketProductListing(item.name)) {
         stats.filtered++
         continue
       }

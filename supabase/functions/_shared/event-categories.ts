@@ -102,6 +102,19 @@ const OBSERVANCE_ONLY = new Set([
   "italian heritage day/indigenous people's day",
 ])
 
+// Ticket products that Ticketmaster lists as if they were events: season
+// ticket memberships, ticket plans, parking, suites, presale deposits.
+// Nobody "goes to" these. Title-only, high precision; paired in the
+// ticketmaster sync with dates.spanMultipleDays, which the same listings
+// set (one start time, a season-long span). 2026-09-15: "2026-27 Rangers
+// Season Ticket Memberships" reached prod.
+const TICKET_PRODUCT_RE =
+  /season ticket|season pass|membership|ticket plan|mini plan|flex plan|partial plan|\bparking\b|(luxury|private|hospitality|vip) suites?|suite (experience|package|rental)|hospitality package|vip package|\bdeposit\b|pre-?sale|voucher|gift card/i
+
+export function isTicketProductListing(title: string): boolean {
+  return TICKET_PRODUCT_RE.test(title)
+}
+
 export function isCivicNoticeEvent(title: string): boolean {
   if (CIVIC_NOTICE_RE.test(title)) return true
   const bare = title.replace(/\\/g, '').trim().toLowerCase()
