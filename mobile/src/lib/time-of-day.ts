@@ -3,8 +3,9 @@
 // Ingest drops events with no known start time (PR #15), so every row's
 // clock time is real and there is no "unknown" bucket.
 //
-// Three buckets (2026-09-15, Chuck): "Late" folded into Evening, and
-// Afternoon runs through a 5:30pm start inclusive.
+// Three buckets (2026-09-15, Chuck): Morning 4am–noon, Afternoon noon
+// through a 5:30pm start inclusive, Evening 6pm–4am (wraps past midnight).
+// Starts between 5:31pm and 5:59pm match no chip, only "Any".
 
 const NYC_TZ = 'America/New_York';
 
@@ -16,12 +17,13 @@ export const TIME_OF_DAY_OPTIONS: { value: TimeOfDayKey; label: string }[] = [
   { value: 'evening', label: 'Evening' },
 ];
 
-// [start, end) in minutes after midnight, NY local time.
+// [start, end) ranges in minutes after midnight, NY local time. A bucket
+// may span midnight, so it is a list of ranges.
 const MIN = (h: number, m = 0) => h * 60 + m;
-const BOUNDS: Record<TimeOfDayKey, [number, number]> = {
-  morning: [MIN(0), MIN(12)],
-  afternoon: [MIN(12), MIN(17, 31)],   // a 5:30pm start is still Afternoon
-  evening: [MIN(17, 31), MIN(24)],
+const BOUNDS: Record<TimeOfDayKey, [number, number][]> = {
+  morning: [[MIN(4), MIN(12)]],
+  afternoon: [[MIN(12), MIN(17, 31)]],           // a 5:30pm start is still Afternoon
+  evening: [[MIN(18), MIN(24)], [MIN(0), MIN(4)]], // 6pm through 3:59am
 };
 
 const clockFmt = new Intl.DateTimeFormat('en-US', {
@@ -36,6 +38,5 @@ export function nycMinutes(iso: string): number {
 
 export function matchesTimeOfDay(iso: string, key: TimeOfDayKey): boolean {
   const m = nycMinutes(iso);
-  const [start, end] = BOUNDS[key];
-  return m >= start && m < end;
+  return BOUNDS[key].some(([start, end]) => m >= start && m < end);
 }
