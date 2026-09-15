@@ -5,6 +5,7 @@
 // Inline chrome (top to bottom):
 //   - Search bar + view toggle
 //   - Time range chips (includes Custom → inline date pickers)
+//   - Time-of-day chips (Morning/Afternoon/Evening/Late; composes with the above)
 //   - Category chips
 // No "More filters" — neighborhood/venue filters are deferred until we
 // need them again.
@@ -29,10 +30,12 @@ import { useEventSheet } from '@/components/events/event-sheet-context';
 import CategoryFilterStrip from '@/components/friends/category-filter-strip';
 import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
 import EventPinMap from '@/components/friends/event-pin-map';
+import TimeOfDayStrip from '@/components/discover/time-of-day-strip';
 import DateTimeField from '@/components/ui/date-time-field';
 import { useSession } from '@/lib/auth';
 import type { EventCategory } from '@/lib/event-categories';
 import { loadExploreFeed, loadFeedCache, type ExploreEvent, type ExploreFeed, type FeedCache, type FeedItem } from '@/lib/explore-feed';
+import type { TimeOfDayKey } from '@/lib/time-of-day';
 
 type ViewMode = 'list' | 'map';
 type TimeChip = 'any' | 'this_week' | 'this_weekend' | 'custom';
@@ -71,6 +74,7 @@ export default function DiscoverScreen() {
   const [timeChip, setTimeChip] = useState<TimeChip>('any');
   const [customFrom, setCustomFrom] = useState<string | undefined>(undefined);
   const [customTo, setCustomTo] = useState<string | undefined>(undefined);
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayKey | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [searchInput, setSearchInput] = useState('');
   const [searchDebounced, setSearchDebounced] = useState('');
@@ -92,7 +96,7 @@ export default function DiscoverScreen() {
   // Reset pagination whenever the effective filter changes.
   useEffect(() => {
     setVisibleCount(INITIAL_VISIBLE);
-  }, [timeChip, customFrom, customTo, categories, searchDebounced]);
+  }, [timeChip, customFrom, customTo, timeOfDay, categories, searchDebounced]);
 
   // An RSVP on a card patches the feed in place (below) and still bumps the
   // global refreshKey so the map + My Plans pick it up. Reloading Discover
@@ -144,6 +148,7 @@ export default function DiscoverScreen() {
         timeRange: useCustom ? 'custom' : timeRange === 'custom' ? '' : timeRange,
         dateFrom: useCustom ? customFrom : undefined,
         dateTo: useCustom ? customTo : undefined,
+        timeOfDay: timeOfDay ?? undefined,
         categories,
         search: searchDebounced || undefined,
       },
@@ -151,7 +156,7 @@ export default function DiscoverScreen() {
     );
     setFeed(result);
     markLoaded();
-  }, [userId, categories, timeChip, customFrom, customTo, searchDebounced, cache, markLoaded]);
+  }, [userId, categories, timeChip, customFrom, customTo, timeOfDay, searchDebounced, cache, markLoaded]);
 
   useEffect(() => {
     const keyChanged = refreshKey !== handledKeyRef.current;
@@ -257,6 +262,8 @@ export default function DiscoverScreen() {
         </View>
       ) : null}
 
+      <TimeOfDayStrip value={timeOfDay} onChange={setTimeOfDay} />
+
       <View className="border-b border-white/5">
         <CategoryFilterStrip value={categories} onChange={setCategories} />
       </View>
@@ -272,7 +279,7 @@ export default function DiscoverScreen() {
               ? `No matches for "${searchDebounced}".`
               : timeChip === 'custom' && (!customFrom || !customTo)
                 ? 'Pick a From and To date to filter by range.'
-                : 'No events match these filters. Try loosening categories or the time range.'}
+                : 'No events match these filters. Try loosening categories or the time filters.'}
           </Text>
         </View>
       ) : viewMode === 'list' ? (

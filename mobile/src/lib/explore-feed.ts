@@ -18,6 +18,7 @@
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
 import { getCustomRangeBounds, getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
+import { matchesTimeOfDay, type TimeOfDayKey } from './time-of-day';
 import { FRIENDS_VALUE, MY_EVENTS_VALUE } from './sources';
 
 export type ExploreEvent = {
@@ -46,6 +47,9 @@ export type ExploreFilters = {
   timeRange: TimeRangeKey | 'custom' | '';
   dateFrom?: string;
   dateTo?: string;
+  // NY-local hour bucket, applied client-side per occurrence (before series
+  // grouping) so a weekly series only survives on dates that match.
+  timeOfDay?: TimeOfDayKey;
   categories?: Set<EventCategory>;
   // Free-text search across title + venue. When non-empty, expands the time
   // horizon to next 6 months regardless of the timeRange setting — searching
@@ -121,7 +125,7 @@ const CHUNK = 100;
 const SEARCH_HORIZON_MS = 6 * 30 * 24 * 60 * 60 * 1000; // ~6 months
 
 export async function loadExploreFeed(userId: string, filters: ExploreFilters, cache?: FeedCache): Promise<ExploreFeed> {
-  const { neighborhoods, venues, sources, timeRange, dateFrom, dateTo, categories, search } = filters;
+  const { neighborhoods, venues, sources, timeRange, dateFrom, dateTo, timeOfDay, categories, search } = filters;
   const isMyEvents = sources.includes(MY_EVENTS_VALUE);
   const isFriendsCreated = sources.includes(FRIENDS_VALUE);
   const searchTrimmed = search?.trim() ?? '';
@@ -221,9 +225,10 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
   // Browse hides what you've acted on; a typed search finds everything.
   // Otherwise "Chelsea Flea" typed after an RSVP would come back empty and
   // read as the app having lost it (2026-09-13).
-  const recommended = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods, {
+  const ranked = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods, {
     excludeRsvpd: !isSearching,
   });
+  const recommended = timeOfDay ? ranked.filter((e) => matchesTimeOfDay(e.date, timeOfDay)) : ranked;
   let items = groupIntoFeedItems(recommended);
 
   // A series follows the same rule as a single event: once any of its dates
