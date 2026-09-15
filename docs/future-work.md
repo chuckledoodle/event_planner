@@ -25,6 +25,18 @@ The device-aware web install banner (dismissible) is **live**. Remaining nudges 
 - **Notify when a friend RSVPs to an event I'm going to** — the `rsvp` push only goes to `events.created_by` (user-created events; curated events notify nobody). Idea: also notify attendees when a friend marks going/interested on an event they're going to. Decide volume rules first (friends only? going only? one push per event?). Raised 2026-09-11 from the parents' TestFlight test.
 
 
+## Events pipeline (after the 2026-09-14/15 pass)
+
+- **Pay for AI Gateway credits** — `process-curated-events` is rate-limited on the free tier; ~500 prod queue rows (mostly NYPL) wait. After top-up: one drain, then shrink `models.ts` to one cheap model.
+- **Re-enable crons** — all sync jobs paused since 09-01. NYC.gov + NYC Parks + New York Cares weekly would stay far inside Mapbox's free tier; the New York Cares feed only lists ~2 weeks ahead, so it empties without a run.
+- **More `preClassified` sources** — anything with a fixed category (volunteer feeds, film venues) skips the LLM and the queue entirely.
+- **NYC Geoclient subscription** (free, same NYC API portal) — blockface + intersection geocoding; recovers ~83 greenmarket/street-fair rows Mapbox can't place.
+- **NYC.gov leftovers** — ~140 events/window at libraries, health centers, schools (not parks). Options: second offline index (NYPL/BPL/QPL branches, DOHMH sites) or Search Box POI lookup gated on name match like New York Cares does.
+- **New York Cares `partners.json`** — add addresses for recurring unpinned venues (9 one-offs left); run response lists them.
+- **More volunteer adapters** — NYC Service opportunities on NYC Open Data (structured), park conservancies (Prospect Park Alliance, Central Park Conservancy, Riverside Park, Brooklyn Bridge Park), GrowNYC shifts. New York Cares (largest) is done.
+- **Notifications** — dismiss a delivered friend-request push once accepted; per-type foreground rules instead of the current blanket drop; server-side suppression needs `users.last_seen_at` written (nothing writes it today).
+- **Login** — Apple → Google → email order shipped; if Apple-first raises duplicate-account reports, do the `linkIdentity` item above first.
+
 ## Custom domain: `ouratlas.world` (bought 2026-08-27, Porkbun)
 
 Not set up yet — deliberately deferred until the current App Store submission clears.
