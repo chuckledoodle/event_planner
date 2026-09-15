@@ -23,6 +23,7 @@ type NycItem = {
   desc?: string
   shortDesc?: string
   startDate: string
+  allDay?: boolean   // notices/promotions (pools open, Broadway Week); startDate is 00:01 local
   location?: string
   address?: string
   boroughs: string[]
@@ -145,7 +146,7 @@ async function fetchNycEvents(apiKey: string, seenAt: string, maxPages = Infinit
         stats.filtered++
         continue
       }
-      if (isKidFamilyEvent(item.name) || isCivicNoticeEvent(item.name)) {
+      if (item.allDay || isKidFamilyEvent(item.name) || isCivicNoticeEvent(item.name)) {
         stats.filtered++
         continue
       }

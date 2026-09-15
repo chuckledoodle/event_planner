@@ -43,6 +43,7 @@ items[].name         → title
 items[].desc         → description (contains HTML — strip tags)
 items[].shortDesc    → fallback description
 items[].startDate    → date (ISO 8601 with TZ offset)
+items[].allDay       → skip if true (notices/promotions; startDate is 00:01 local)
 items[].location     → venue_name (may be absent; fallback: address)
 items[].address      → venue_name fallback
 items[].boroughs     → string[] of codes; map first to Borough; event may span multiple

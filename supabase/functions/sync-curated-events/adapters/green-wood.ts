@@ -108,6 +108,7 @@ export async function fetchGreenWoodEvents(opts: FetchOptions): Promise<Candidat
     for (const ev of events) {
       if (ev.is_virtual) continue
       if (ev.hide_from_listings) continue
+      if (ev.all_day) continue   // exhibitions / grounds hours, no start time
       const externalId = `green_wood:${ev.id}`
       if (opts.seenExternalIds.has(externalId)) continue
 
