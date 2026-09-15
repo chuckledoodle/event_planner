@@ -655,7 +655,7 @@
       "status": "active",
       "venue": {
         "name": "Intrepid Museum",
-        "address": "Pier 86, W 46th St & 12th Ave, Manhattan",
+        "address": "Pier 86, 700 12th Ave, Manhattan",
         "borough": "Manhattan"
       },
       "cadence": {
@@ -816,7 +816,7 @@
       "status": "active",
       "venue": {
         "name": "Bryant Park lawn",
-        "address": "42nd St & 6th Ave, Manhattan",
+        "address": "Bryant Park, Manhattan",
         "borough": "Manhattan"
       },
       "cadence": {

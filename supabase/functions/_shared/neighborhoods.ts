@@ -123,6 +123,11 @@ function extractPlaceLabels(feature: unknown): { neighborhood: string | null; bo
   return { neighborhood: canonicalizeNeighborhood(rawNeighborhood), borough }
 }
 
+type MapboxFeature = {
+  geometry?: { coordinates?: [number, number] }
+  properties?: { context?: Record<string, { name?: string }> }
+}
+
 export type ForwardResult = {
   lat: number
   lng: number
@@ -195,32 +200,55 @@ export async function forwardVenueCandidates(venueName: string, limit = 3): Prom
   }
 }
 
-// When `borough` is provided (e.g. from the NYC events API), we include it
-// in the query text so Mapbox biases toward that borough. Post-response we
-// also enforce that the returned point is inside the wide NYC/NJ bbox —
-// catches Mapbox's occasional "same-named venue in Chicago" answers.
+// When `borough` is provided (NYC events API, seed.json) it goes into the
+// query text as a bias AND decides which of Mapbox's top hits we keep (see
+// below). Results are hard-limited to the wide NYC/NJ bbox.
 export async function forwardGeocode(address: string, borough?: string): Promise<ForwardResult | null> {
   const token = Deno.env.get('MAPBOX_ACCESS_TOKEN')
   if (!token) return null
 
-  const locationHint = borough ? `${borough}, NY` : 'New York City'
+  // Only a real borough is a usable hint; seed.json also carries 'citywide'.
+  // Callers with just an address string (user-created events, pasted text)
+  // usually still name the borough in it, so read it from there. Postal
+  // "New York, NY" or a 100xx-102xx ZIP means Manhattan; the other boroughs
+  // are always written out.
+  const wantedBorough =
+    (borough && NYC_BOROUGHS.has(borough) ? borough : null) ??
+    [...NYC_BOROUGHS].find((b) => new RegExp(`\\b${b}\\b`, 'i').test(address)) ??
+    (/\bNew York,?\s+NY\b/i.test(address) || /\b10[0-2]\d\d\b/.test(address) ? 'Manhattan' : null)
+  const locationHint = wantedBorough ? `${wantedBorough}, NY` : 'New York City'
   const params = new URLSearchParams({
     q: `${address}, ${locationHint}`,
     access_token: token,
     country: 'us',
     proximity: '-74.0060,40.7128',
-    limit: '1',
+    // Hard filter to the NYC box: "42nd St & 6th Ave" once resolved to
+    // North Dakota. Same box isInNYC checks, so nothing outside can return.
+    bbox: `${NYC_BOUNDS.minLng},${NYC_BOUNDS.minLat},${NYC_BOUNDS.maxLng},${NYC_BOUNDS.maxLat}`,
+    limit: '5',
   })
 
   try {
     const res = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`)
     if (!res.ok) return null
     const data = await res.json()
-    const first = data?.features?.[0]
-    if (!first?.geometry?.coordinates) return null
-    const [lng, lat] = first.geometry.coordinates as [number, number]
-    if (!isInNYC(lat, lng)) return null
-    const labels = extractPlaceLabels(first)
+    const features = ((data?.features ?? []) as MapboxFeature[]).filter((f) => {
+      const c = f.geometry?.coordinates
+      return !!c && isInNYC(c[1], c[0])
+    })
+    // Brooklyn duplicates Manhattan's numbered E/W streets, and Mapbox ranks
+    // Brooklyn's "2 East 91st Street" above Manhattan's even for a
+    // "…, Manhattan, NY" query (Cooper Hewitt rendered in East Flatbush,
+    // 2026-09-14). When the caller names a borough, take the first hit whose
+    // locality is that borough; otherwise Mapbox's top NYC hit.
+    const first = features[0]
+    const inBorough = wantedBorough
+      ? features.find((f) => f.properties?.context?.locality?.name === wantedBorough)
+      : undefined
+    const pick = inBorough ?? first
+    if (!pick?.geometry?.coordinates) return null
+    const [lng, lat] = pick.geometry.coordinates
+    const labels = extractPlaceLabels(pick)
     return { lat, lng, ...labels }
   } catch {
     return null
