@@ -360,7 +360,7 @@ function CalendarPane({
       <View className="mt-16 items-center gap-2">
         <Text className="text-sm font-medium text-[#F2F2F5]">No plans yet</Text>
         <Text className="text-center text-xs text-[#52525C]">
-          Mark events as Going or Interested from the Atlas map or Explore, and they&apos;ll appear here.
+          Mark events as Going or Interested from the Atlas map or Discover, and they&apos;ll appear here.
         </Text>
         <Pressable
           onPress={() => router.push('/')}

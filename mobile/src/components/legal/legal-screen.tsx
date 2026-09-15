@@ -2,7 +2,9 @@
 // Universal RN primitives so it renders on Expo Web (where the App Store
 // reviewer visits the URL) and native alike. Kept plain — no auth chrome.
 
-import { Linking, ScrollView, Text, View, type TextStyle } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ChevronLeft } from 'lucide-react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View, type TextStyle } from 'react-native';
 
 import WebNavBar from '@/components/web-nav-bar';
 
@@ -18,7 +20,11 @@ export function LegalScreen({
   children: React.ReactNode;
 }) {
   // WebNavBar renders the app's top nav on web (so users can navigate away
-  // from a legal page) and is a no-op on native.
+  // from a legal page) and is a no-op on native. On native the page has no
+  // header, so when it was pushed from inside the app (Settings → Help)
+  // show a Back link; a cold deep link has nothing to go back to.
+  const router = useRouter();
+  const showBack = Platform.OS !== 'web' && router.canGoBack();
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <WebNavBar />
@@ -26,6 +32,17 @@ export function LegalScreen({
         style={{ flex: 1, backgroundColor: '#0A1522' }}
         contentContainerStyle={{ paddingVertical: 48, paddingHorizontal: 24 }}>
         <View className="w-full max-w-2xl self-center">
+          {showBack ? (
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              className="mb-4 flex-row items-center gap-1 self-start active:opacity-70">
+              <ChevronLeft size={18} color={BRAND} />
+              <Text style={{ color: BRAND }} className="text-sm font-medium">Back</Text>
+            </Pressable>
+          ) : null}
           <Text className="text-3xl font-bold text-[#F2F2F5]">{title}</Text>
           {lastUpdated ? (
             <Text className="mt-2 text-xs text-[#52525C]">Last updated {lastUpdated}</Text>

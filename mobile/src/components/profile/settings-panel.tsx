@@ -9,7 +9,8 @@
 
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Check } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -341,6 +342,8 @@ export default function SettingsPanel() {
             <Text className="text-center text-sm text-red-400">Delete account</Text>
           </Pressable>
         </View>
+
+        <SupportSection />
       </ScrollView>
       {Platform.OS === 'ios' ? (
         <InputAccessoryView nativeID={BIO_ACCESSORY_ID}>
@@ -539,6 +542,24 @@ function PrivacyToggle({
       {helpOpen ? (
         <Text className="mt-2 text-xs leading-relaxed text-[#8E8E98]">{helpText}</Text>
       ) : null}
+    </View>
+  );
+}
+
+// Help & support opens the same Support page the App Store links to; the
+// page ends with the contact address for questions and feedback.
+function SupportSection() {
+  const router = useRouter();
+  return (
+    <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
+      <Text className="text-xs uppercase tracking-wider text-[#52525C]">Support</Text>
+      <Pressable
+        onPress={() => router.push('/support')}
+        accessibilityRole="button"
+        className="mt-3 flex-row items-center justify-between py-2 active:opacity-70">
+        <Text className="text-sm text-[#F2F2F5]">Help & support</Text>
+        <ChevronRight size={16} color="#52525C" />
+      </Pressable>
     </View>
   );
 }

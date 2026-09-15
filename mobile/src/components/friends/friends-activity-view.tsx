@@ -17,6 +17,8 @@ import PinModeToggle, { PinMode } from './pin-mode-toggle';
 import TimeSlider from './time-slider';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
+import OneTimeHint from '@/components/ui/one-time-hint';
+import { useOneTimeHint } from '@/hooks/use-one-time-hint';
 import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
 import type { EventCategory } from '@/lib/event-categories';
 import { loadFriendActivityFeed, type FeedResult } from '@/lib/friend-graph';
@@ -78,6 +80,9 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
     setHintDismissed(true);
     AsyncStorage.setItem(`no_friends_hint_dismissed:${myUserId}`, 'true').catch(() => {});
   }
+  // Long-press is the one gesture nobody discovers on their own. One-time
+  // hint above the FAB, held back while the no-friends card is up.
+  const longPressHint = useOneTimeHint('map_long_press', myUserId);
   // Fresh-on-return: friends' RSVPs aren't pushed live; the map catches up when
   // the tab or the app comes back after STALE_AFTER_MS. `load` is declared
   // below, so the hook reaches it through a ref.
@@ -261,6 +266,14 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
         className="rounded-xl border border-white/10 bg-[#0F1523]/90 px-3 py-2">
         <TimeSlider value={selectedWeek} onChange={setSelectedWeek} totalWeeks={TOTAL_WEEKS} />
       </View>
+
+      {onCreateEvent && longPressHint.visible && !(feed.friendCount === 0 && hintDismissed === false) ? (
+        <OneTimeHint
+          text="Long-press anywhere on the map to create an event right there."
+          onDismiss={longPressHint.dismiss}
+          style={{ position: 'absolute', right: 16, bottom: bottomChromeOffset + 60 + 56 + 10, maxWidth: 280 }}
+        />
+      ) : null}
 
       {onCreateEvent ? (
         <Pressable
