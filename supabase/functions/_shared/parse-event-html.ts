@@ -92,12 +92,26 @@ function extractMeta(html: string, ...keys: string[]): string | null {
   return null;
 }
 
+// The create form treats the result as New York wall-clock. A startDate that
+// carries an offset ("...T19:00-07:00", "...Z") is converted; one without is
+// assumed already NY-local and truncated as-is.
 function toDatetimeLocal(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
-  const m = raw.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-  if (m) return `${m[1]}T${m[2]}`;
+  const m = raw.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/);
+  if (m) return m[3] ? toNyWallClock(new Date(raw)) ?? `${m[1]}T${m[2]}` : `${m[1]}T${m[2]}`;
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T00:00`;
   return undefined;
+}
+
+function toNyWallClock(d: Date): string | undefined {
+  if (Number.isNaN(d.getTime())) return undefined;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
 }
 
 function stripTags(html: string): string {

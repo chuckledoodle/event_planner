@@ -18,21 +18,26 @@ const COVER_HEIGHT = 56;
 
 // Compact "when" label: "Today · 7:00 PM", "Tuesday · 6:30 PM" for events
 // this week, "Aug 22 · 8:00 PM" for anything a week+ out. Time always shown
-// so users see it on the card without opening the sheet.
+// so users see it on the card without opening the sheet. Day and time are
+// New York local (events are NYC), not the device timezone.
+const NYC_TZ = 'America/New_York';
+const nycDayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: NYC_TZ }); // YYYY-MM-DD
+
+function nycDayOffset(iso: string): number {
+  const [ey, em, ed] = nycDayFmt.format(new Date(iso)).split('-').map(Number);
+  const [ty, tm, td] = nycDayFmt.format(new Date()).split('-').map(Number);
+  return Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(ty, tm - 1, td)) / 86_400_000);
+}
+
 function formatEventDateTime(iso: string): string {
   const d = new Date(iso);
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const dayMs = 24 * 60 * 60 * 1000;
-  const tomorrowStart = new Date(todayStart.getTime() + dayMs);
-  const sevenDaysOut = new Date(todayStart.getTime() + 7 * dayMs);
-
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: NYC_TZ });
+  const offset = nycDayOffset(iso);
   let day: string;
-  if (d >= todayStart && d < tomorrowStart) day = 'Today';
-  else if (d >= tomorrowStart && d < new Date(tomorrowStart.getTime() + dayMs)) day = 'Tomorrow';
-  else if (d < sevenDaysOut) day = d.toLocaleDateString('en-US', { weekday: 'long' });
-  else day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (offset === 0) day = 'Today';
+  else if (offset === 1) day = 'Tomorrow';
+  else if (offset < 7) day = d.toLocaleDateString('en-US', { weekday: 'long', timeZone: NYC_TZ });
+  else day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: NYC_TZ });
 
   return `${day} · ${time}`;
 }
