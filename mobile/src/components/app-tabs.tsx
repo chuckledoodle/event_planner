@@ -4,10 +4,10 @@ import { Colors } from '@/constants/theme';
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
 import { useUnreadShareCount } from '@/lib/shared-events';
 
-// Tab order (left to right): Atlas → Discover → My Plans → Profile.
+// Tab order (left to right): Friends → Discover → My Plans → Profile.
 // Each tab's icon uses an SF Symbol on iOS (native + scales cleanly with the
 // system tab bar) with the old home.png as a fallback src for other targets.
-// - Atlas: `person.3.fill` — communal, "your people on the map"
+// - Friends: `person.3.fill` — communal, "your people on the map"
 // - Discover: `sparkles` — featured / curated events
 // - My Plans: `calendar` — literal
 // - Profile: `person.crop.circle.fill` — standard identity icon
@@ -32,7 +32,7 @@ export default function AppTabs() {
       indicatorColor={colors.backgroundElement}
       labelStyle={{ selected: { color: colors.text } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Atlas</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Friends</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf="person.3.fill"
           src={require('@/assets/images/tabIcons/home.png')}

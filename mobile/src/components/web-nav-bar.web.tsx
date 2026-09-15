@@ -26,7 +26,7 @@ const BADGE = '#3B7DD8';
 type NavDef = { href: Href; label: string; icon: LucideIcon };
 
 const NAV: NavDef[] = [
-  { href: '/', label: 'Atlas', icon: Users },
+  { href: '/', label: 'Friends', icon: Users },
   { href: '/discover', label: 'Discover', icon: Sparkles },
   { href: '/my-plans', label: 'My Plans', icon: Calendar },
   { href: '/profile', label: 'Profile', icon: User },
