@@ -52,5 +52,6 @@ _embedded.venues[0].postalCode  → used to derive borough
 - Date range: today → +60 days
 - Max 5 pages (1000 events) per run
 - Skip `canceled` status and TBD/TBA dates
+- Skip ticket products: `dates.spanMultipleDays: true` OR title matches season ticket / membership / ticket plan / parking / suite / presale / deposit (`isTicketProductListing`). These are memberships and passes listed as events (Rangers season tickets, 2026-09).
 - Upsert on `source,external_id` (`source = 'ticketmaster'`)
 - `borough` is null when zip is missing or unrecognized
