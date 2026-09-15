@@ -39,7 +39,7 @@ id                              → external_id
 name                            → title
 url                             → external_url
 dates.start.dateTime            → date (prefer; ISO 8601 with TZ)
-dates.start.localDate           → date fallback (YYYY-MM-DD → append T00:00:00Z)
+dates.start.dateTime absent     → skip (timeTBA = time not posted yet; noSpecificTime = timed-entry attraction)
 dates.start.dateTBD / dateTBA   → skip if true
 dates.status.code               → skip if 'canceled'
 images[].url / ratio / width    → cover_image_url (prefer 16_9, largest width)

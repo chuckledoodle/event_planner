@@ -38,6 +38,8 @@ type TmEvent = {
       dateTime?: string
       dateTBD?: boolean
       dateTBA?: boolean
+      timeTBA?: boolean          // real event, time not yet announced
+      noSpecificTime?: boolean   // timed-entry attraction (stadium/museum tours)
     }
     status?: { code: string }
   }
@@ -174,6 +176,13 @@ async function fetchTicketmasterEvents(apiKey: string, seenAt: string, maxPages 
         stats.filtered++
         continue
       }
+      // No start time (timeTBA / noSpecificTime): skip rather than store a
+      // midnight placeholder. timeTBA rows come back once TM posts a time.
+      const date = item.dates.start.dateTime
+      if (!date) {
+        stats.filtered++
+        continue
+      }
       if (isKidFamilyEvent(item.name)) {   // kids/family out of scope
         stats.filtered++
         continue
@@ -188,7 +197,6 @@ async function fetchTicketmasterEvents(apiKey: string, seenAt: string, maxPages 
       }
 
       const venue = item._embedded?.venues?.[0]
-      const date = item.dates.start.dateTime ?? `${item.dates.start.localDate}T00:00:00Z`
       lastDate = date
 
       const rawLat = venue?.location?.latitude

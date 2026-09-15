@@ -52,12 +52,12 @@ function cleanText(html: string): string {
 function resolveDate(dateText: string, now: Date): Date | null {
   const md = dateText.match(/(\d{1,2})\.(\d{1,2})/)
   const tm = dateText.match(/(\d{1,2}):(\d{2})\s*([ap])m/i)
-  if (!md) return null
+  if (!md || !tm) return null   // no start time listed: skip, don't guess
   const month = parseInt(md[1], 10)
   const day = parseInt(md[2], 10)
-  let hour = tm ? parseInt(tm[1], 10) % 12 : 20
-  if (tm && tm[3].toLowerCase() === 'p') hour += 12
-  const minute = tm ? parseInt(tm[2], 10) : 0
+  let hour = parseInt(tm[1], 10) % 12
+  if (tm[3].toLowerCase() === 'p') hour += 12
+  const minute = parseInt(tm[2], 10)
   const nowYear = now.getUTCFullYear()
   for (const year of [nowYear, nowYear + 1]) {
     const hint = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
