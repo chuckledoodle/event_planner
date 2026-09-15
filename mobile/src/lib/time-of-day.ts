@@ -4,8 +4,7 @@
 // clock time is real and there is no "unknown" bucket.
 //
 // Three buckets (2026-09-15, Chuck): Morning 4am–noon, Afternoon noon
-// through a 5:30pm start inclusive, Evening 6pm–4am (wraps past midnight).
-// Starts between 5:31pm and 5:59pm match no chip, only "Any".
+// through a 5:59pm start, Evening 6pm–4am (wraps past midnight).
 
 const NYC_TZ = 'America/New_York';
 
@@ -22,7 +21,7 @@ export const TIME_OF_DAY_OPTIONS: { value: TimeOfDayKey; label: string }[] = [
 const MIN = (h: number, m = 0) => h * 60 + m;
 const BOUNDS: Record<TimeOfDayKey, [number, number][]> = {
   morning: [[MIN(4), MIN(12)]],
-  afternoon: [[MIN(12), MIN(17, 31)]],           // a 5:30pm start is still Afternoon
+  afternoon: [[MIN(12), MIN(18)]],
   evening: [[MIN(18), MIN(24)], [MIN(0), MIN(4)]], // 6pm through 3:59am
 };
 
