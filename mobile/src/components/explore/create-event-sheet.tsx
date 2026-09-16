@@ -8,7 +8,7 @@
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { ChevronDown, Link, MapPin, Pencil, Sparkles, X } from 'lucide-react-native';
-import { useEffect, useMemo, useState, type Ref } from 'react';
+import { useMemo, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useEventSheet } from '@/components/events/event-sheet-context';
@@ -86,13 +86,16 @@ export default function CreateEventSheet({ userId, hint, ref }: Props) {
   );
 
   // Re-seed when a NEW hint comes in (e.g. user drops another pin without
-  // dismissing between opens).
-  useEffect(() => {
+  // dismissing between opens). During render, keyed on hint identity, so
+  // the form never paints the old pin first.
+  const [seenHint, setSeenHint] = useState(hint);
+  if (hint !== seenHint) {
+    setSeenHint(hint);
     if (hint) {
       setNeighborhood(hint.neighborhood ?? '');
       setPinnedCoords({ latitude: hint.latitude, longitude: hint.longitude });
     }
-  }, [hint]);
+  }
 
   function reset() {
     setMode('text');

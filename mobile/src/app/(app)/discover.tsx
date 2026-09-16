@@ -93,10 +93,21 @@ export default function DiscoverScreen() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  // Reset pagination whenever the effective filter changes.
-  useEffect(() => {
+  // Reset pagination whenever the effective filter changes. During render,
+  // so the new query never paints at the old page depth first.
+  const filters = { timeChip, customFrom, customTo, timeOfDay, categories, searchDebounced };
+  const [seenFilters, setSeenFilters] = useState(filters);
+  if (
+    seenFilters.timeChip !== timeChip ||
+    seenFilters.customFrom !== customFrom ||
+    seenFilters.customTo !== customTo ||
+    seenFilters.timeOfDay !== timeOfDay ||
+    seenFilters.categories !== categories ||
+    seenFilters.searchDebounced !== searchDebounced
+  ) {
+    setSeenFilters(filters);
     setVisibleCount(INITIAL_VISIBLE);
-  }, [timeChip, customFrom, customTo, timeOfDay, categories, searchDebounced]);
+  }
 
   // An RSVP on a card patches the feed in place (below) and still bumps the
   // global refreshKey so the map + My Plans pick it up. Reloading Discover

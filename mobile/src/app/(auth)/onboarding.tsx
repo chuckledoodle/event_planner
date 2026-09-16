@@ -11,8 +11,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
+import type { Session } from '@supabase/supabase-js';
 
-import { isProfileComplete, useSession } from '@/lib/auth';
+import { isProfileComplete, useSession, type Profile } from '@/lib/auth';
 import {
   claimDeferredLinkFromClipboard,
   clearDeferredLink,
@@ -21,6 +22,14 @@ import {
   type DeferredLink,
 } from '@/lib/deferred-link';
 import { supabase } from '@/lib/supabase';
+
+// The profile name worth prefilling, or null when there is nothing to apply
+// (no profile / session yet, or the name is still the email-prefix seed).
+function prefillName(profile: Profile | null, session: Session | null): string | null {
+  if (!profile || !session) return null;
+  const prefix = session.user.email?.split('@')[0] ?? '';
+  return profile.name && profile.name !== prefix ? profile.name : null;
+}
 
 // One-time name entry for new signups. handle_new_user seeds name to the email
 // prefix; this screen lets the user replace it with something real. Once saved,
@@ -31,21 +40,23 @@ import { supabase } from '@/lib/supabase';
 // number-bound invite stays stashed until the number is added there.
 export default function OnboardingScreen() {
   const { session, profile, refreshProfile } = useSession();
-  const [name, setName] = useState('');
+  // Prefill the seed value only if it isn't the default email-prefix name —
+  // otherwise leave blank so the user isn't confused into just accepting it.
+  // Seeded at mount and re-applied whenever profile or session change,
+  // during render (no effect: the field never paints empty first).
+  const [name, setName] = useState(() => prefillName(profile, session) ?? '');
+  const [seenSeed, setSeenSeed] = useState({ profile, session });
+  if (seenSeed.profile !== profile || seenSeed.session !== session) {
+    setSeenSeed({ profile, session });
+    const seed = prefillName(profile, session);
+    if (seed !== null) setName(seed);
+  }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invite, setInvite] = useState<
     { kind: 'none' } | { kind: 'offer' } | { kind: 'found'; link: DeferredLink }
   >({ kind: 'none' });
   const router = useRouter();
-
-  // Prefill the seed value only if it isn't the default email-prefix name —
-  // otherwise leave blank so the user isn't confused into just accepting it.
-  useEffect(() => {
-    if (!profile || !session) return;
-    const prefix = session.user.email?.split('@')[0] ?? '';
-    if (profile.name && profile.name !== prefix) setName(profile.name);
-  }, [profile, session]);
 
   // Saving the name is what triggers AuthGate to route into (app). A deferred
   // profile link (from a /p/<code> visit before install) is honored here; a

@@ -136,23 +136,32 @@ export default function FriendsActivityView({ myUserId, onCreateEvent, onMapLong
   // week, centered on the pin. Only acts if the event falls within the
   // slider's visible range; otherwise the create still succeeds and the
   // event detail sheet still opens, we just don't move the map.
-  useEffect(() => {
-    if (!focusCreated) return;
-    const { start: firstWeekStart } = getWeekBounds(0);
-    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
-    const weekIndex = Math.floor(
-      (new Date(focusCreated.date).getTime() - firstWeekStart.getTime()) / msPerWeek,
-    );
-    if (weekIndex >= 0 && weekIndex < TOTAL_WEEKS) {
-      setSelectedWeek(weekIndex);
-      setFocusRegion({
-        latitude: focusCreated.latitude,
-        longitude: focusCreated.longitude,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      });
+  // The map move is applied during render, keyed on the signal's identity
+  // (seen starts null so a signal already set at mount is honoured too).
+  // Consuming the signal is a write to the provider's state, which must
+  // stay in an effect.
+  const [seenFocus, setSeenFocus] = useState<typeof focusCreated>(null);
+  if (focusCreated !== seenFocus) {
+    setSeenFocus(focusCreated);
+    if (focusCreated) {
+      const { start: firstWeekStart } = getWeekBounds(0);
+      const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+      const weekIndex = Math.floor(
+        (new Date(focusCreated.date).getTime() - firstWeekStart.getTime()) / msPerWeek,
+      );
+      if (weekIndex >= 0 && weekIndex < TOTAL_WEEKS) {
+        setSelectedWeek(weekIndex);
+        setFocusRegion({
+          latitude: focusCreated.latitude,
+          longitude: focusCreated.longitude,
+          latitudeDelta: 0.02,
+          longitudeDelta: 0.02,
+        });
+      }
     }
-    setFocusCreated(null);
+  }
+  useEffect(() => {
+    if (focusCreated) setFocusCreated(null);
   }, [focusCreated, setFocusCreated]);
 
   const { start, end } = useMemo(() => getWeekBounds(selectedWeek), [selectedWeek]);
