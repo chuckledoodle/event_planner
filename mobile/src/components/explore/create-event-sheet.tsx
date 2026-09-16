@@ -40,7 +40,8 @@ type Props = {
   ref?: Ref<BottomSheetModal>;
 };
 
-const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-[#F2F2F5]';
+// text-[14px] not text-sm: a lineHeight on an iOS TextInput clips descenders (g, p).
+const inputBase = 'rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-[14px] text-[#F2F2F5]';
 
 // No 'public': a user-created event is for your network. The DB enforces
 // the same (events_user_created_not_public, 2026-09-11).

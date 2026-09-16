@@ -143,7 +143,8 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
             placeholderTextColor="#52525C"
             autoCapitalize="none"
             autoCorrect={false}
-            className="flex-1 py-3 text-sm text-[#F2F2F5]"
+            // text-[14px] not text-sm: a lineHeight on an iOS TextInput clips descenders (g, p).
+            className="flex-1 py-3 text-[14px] text-[#F2F2F5]"
           />
           {query.length > 0 ? (
             <Pressable onPress={() => setQuery('')} hitSlop={8}>

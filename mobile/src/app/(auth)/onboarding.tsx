@@ -133,7 +133,8 @@ export default function OnboardingScreen() {
               autoCapitalize="words"
               autoFocus
               maxLength={100}
-              className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-[#F2F2F5]"
+              // text-[16px] not text-base: a lineHeight on an iOS TextInput clips descenders (g, p).
+              className="mt-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] text-[#F2F2F5]"
             />
 
             {error ? <Text className="mt-3 text-sm text-red-400">{error}</Text> : null}

@@ -48,7 +48,8 @@ export default function PhoneOtpInput({
           autoFocus
           maxLength={CODE_LENGTH}
           onSubmitEditing={() => ready && onSubmit(code)}
-          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base tracking-[6px] text-[#F2F2F5]"
+          // text-[16px] not text-base: a lineHeight on an iOS TextInput clips glyph tails.
+          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[16px] tracking-[6px] text-[#F2F2F5]"
         />
         <Pressable
           onPress={() => onSubmit(code)}
