@@ -8,6 +8,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
@@ -80,22 +81,59 @@ export async function registerPushToken(userId: string): Promise<string | null> 
   }
 }
 
+/** A tap on one of our notifications: the request id (to handle it once)
+ *  and the payload's `data` (caller routes on `data.type`). */
+export type NotificationTap = { id: string; data: Record<string, unknown> };
+
+// Plain taps only: a custom action button would carry its own identifier.
+function toTap(response: Notifications.NotificationResponse): NotificationTap | null {
+  if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
+  return {
+    id: response.notification.request.identifier,
+    data: (response.notification.request.content.data ?? {}) as Record<string, unknown>,
+  };
+}
+
 /**
- * Add a listener for taps on notifications (from any state: killed,
- * background, foreground). Returns an unsubscribe function.
+ * The most recent tap on a notification, from any app state.
  *
- * The `onDeepLink` callback receives the notification payload's data;
- * caller routes based on `data.type` (e.g. 'share', 'friend_request',
- * 'rsvp').
+ * A tap that launched a killed app is delivered natively before any JS
+ * listener exists, so the response listener alone misses it (TestFlight,
+ * 2026-09-16: the app opened on Friends instead of the shared event). The
+ * initial value reads that stored launch response; the listener covers
+ * background and foreground taps after that. Same tap keeps the same id,
+ * so the caller can handle each once and `clearNotificationTap()` after.
+ * Web: expo-notifications has no emitter there; always null.
  */
-export function addNotificationTapListener(
-  onDeepLink: (data: Record<string, unknown>) => void,
-): () => void {
-  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-    const data = response.notification.request.content.data ?? {};
-    onDeepLink(data as Record<string, unknown>);
+export function useNotificationTap(): NotificationTap | null {
+  const [tap, setTap] = useState<NotificationTap | null>(() => {
+    if (Platform.OS === 'web') return null;
+    try {
+      const last = Notifications.getLastNotificationResponse();
+      return last ? toTap(last) : null;
+    } catch {
+      return null;
+    }
   });
-  return () => sub.remove();
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const next = toTap(response);
+      if (next) setTap(next);
+    });
+    return () => sub.remove();
+  }, []);
+  return tap;
+}
+
+/** Forget the stored launch tap so a later remount doesn't replay it. */
+export function clearNotificationTap(): void {
+  if (Platform.OS === 'web') return;
+  try {
+    Notifications.clearLastNotificationResponse();
+  } catch {
+    // no emitter on this platform
+  }
 }
 
 /** Sync the iOS app-icon badge count to a given number. */
