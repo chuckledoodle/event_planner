@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Slot, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Text, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Sentry from '@sentry/react-native';
@@ -13,9 +13,10 @@ import { useEventSheet } from '@/components/events/event-sheet-context';
 import { SheetsProvider } from '@/components/sheets-provider';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 import {
-  addNotificationTapListener,
+  clearNotificationTap,
   registerPushToken,
   setBadgeCount,
+  useNotificationTap,
 } from '@/lib/push-notifications';
 import { useUnreadShareCount } from '@/lib/shared-events';
 
@@ -163,26 +164,36 @@ function PushBridge() {
   const { openEvent } = useEventSheet();
   const unread = useUnreadShareCount();
   const router = useRouter();
+  const segments = useSegments();
+  const tap = useNotificationTap();
+  const handledTapId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!session || !profile) return;
     registerPushToken(session.user.id);
   }, [session, profile]);
 
+  // Route a notification tap once the app shell is up. On a cold start the
+  // tap is known before sign-in resolves and before the tabs mount, so this
+  // waits for a signed-in user inside the (app) group rather than pushing
+  // into a tree that isn't there yet. Each tap is handled once by id.
   useEffect(() => {
-    return addNotificationTapListener((data) => {
-      const type = data.type as string | undefined;
-      if (type === 'share' && typeof data.eventId === 'string') {
-        // Land on the Shared-with-me list, then open the event sheet over it.
-        router.push({ pathname: '/(app)/my-plans', params: { tab: 'shared' } });
-        openEvent(data.eventId);
-      } else if (type === 'rsvp' && typeof data.eventId === 'string') {
-        openEvent(data.eventId);
-      } else if (type === 'friend_request' || type === 'invite_joined') {
-        router.push('/(app)/profile');
-      }
-    });
-  }, [openEvent, router]);
+    if (!tap || !session || !profile || segments[0] !== '(app)') return;
+    if (handledTapId.current === tap.id) return;
+    handledTapId.current = tap.id;
+    const { data } = tap;
+    const type = data.type as string | undefined;
+    if (type === 'share' && typeof data.eventId === 'string') {
+      // Land on the Shared-with-me list, then open the event sheet over it.
+      router.push({ pathname: '/(app)/my-plans', params: { tab: 'shared' } });
+      openEvent(data.eventId);
+    } else if (type === 'rsvp' && typeof data.eventId === 'string') {
+      openEvent(data.eventId);
+    } else if (type === 'friend_request' || type === 'invite_joined') {
+      router.push('/(app)/profile');
+    }
+    clearNotificationTap();
+  }, [tap, session, profile, segments, openEvent, router]);
 
   useEffect(() => {
     setBadgeCount(unread);
