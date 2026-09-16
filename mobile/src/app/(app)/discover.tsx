@@ -74,7 +74,7 @@ export default function DiscoverScreen() {
   const [timeChip, setTimeChip] = useState<TimeChip>('any');
   const [customFrom, setCustomFrom] = useState<string | undefined>(undefined);
   const [customTo, setCustomTo] = useState<string | undefined>(undefined);
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayKey | null>(null);
+  const [timeOfDay, setTimeOfDay] = useState<Set<TimeOfDayKey>>(() => new Set());
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [searchInput, setSearchInput] = useState('');
   const [searchDebounced, setSearchDebounced] = useState('');
@@ -148,7 +148,7 @@ export default function DiscoverScreen() {
         timeRange: useCustom ? 'custom' : timeRange === 'custom' ? '' : timeRange,
         dateFrom: useCustom ? customFrom : undefined,
         dateTo: useCustom ? customTo : undefined,
-        timeOfDay: timeOfDay ?? undefined,
+        timeOfDay,
         categories,
         search: searchDebounced || undefined,
       },

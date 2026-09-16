@@ -18,7 +18,7 @@
 import { supabase } from './supabase';
 import { classifyEvent, type EventCategory } from './event-categories';
 import { getCustomRangeBounds, getTimeRangeBounds, type TimeRangeKey } from './time-ranges';
-import { matchesTimeOfDay, type TimeOfDayKey } from './time-of-day';
+import { matchesAnyTimeOfDay, type TimeOfDayKey } from './time-of-day';
 import { FRIENDS_VALUE, MY_EVENTS_VALUE } from './sources';
 
 export type ExploreEvent = {
@@ -47,9 +47,10 @@ export type ExploreFilters = {
   timeRange: TimeRangeKey | 'custom' | '';
   dateFrom?: string;
   dateTo?: string;
-  // NY-local hour bucket, applied client-side per occurrence (before series
-  // grouping) so a weekly series only survives on dates that match.
-  timeOfDay?: TimeOfDayKey;
+  // NY-local hour buckets (any of), applied client-side per occurrence
+  // (before series grouping) so a weekly series only survives on dates that
+  // match. Empty or absent = no filter.
+  timeOfDay?: ReadonlySet<TimeOfDayKey>;
   categories?: Set<EventCategory>;
   // Free-text search across title + venue. When non-empty, expands the time
   // horizon to next 6 months regardless of the timeRange setting — searching
@@ -228,7 +229,7 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
   const ranked = await computeRecommended(events, interestByEventId, eventIds, cache?.myCategories, cache?.myNeighborhoods, {
     excludeRsvpd: !isSearching,
   });
-  const recommended = timeOfDay ? ranked.filter((e) => matchesTimeOfDay(e.date, timeOfDay)) : ranked;
+  const recommended = timeOfDay?.size ? ranked.filter((e) => matchesAnyTimeOfDay(e.date, timeOfDay)) : ranked;
   let items = groupIntoFeedItems(recommended);
 
   // A series follows the same rule as a single event: once any of its dates

@@ -35,7 +35,18 @@ export function nycMinutes(iso: string): number {
   return get('hour') * 60 + get('minute');
 }
 
+function inBucket(minutes: number, key: TimeOfDayKey): boolean {
+  return BOUNDS[key].some(([start, end]) => minutes >= start && minutes < end);
+}
+
 export function matchesTimeOfDay(iso: string, key: TimeOfDayKey): boolean {
+  return inBucket(nycMinutes(iso), key);
+}
+
+// Multi-select: an empty set means "Any" (no filter), like the category set.
+export function matchesAnyTimeOfDay(iso: string, keys: ReadonlySet<TimeOfDayKey>): boolean {
+  if (keys.size === 0) return true;
   const m = nycMinutes(iso);
-  return BOUNDS[key].some(([start, end]) => m >= start && m < end);
+  for (const key of keys) if (inBucket(m, key)) return true;
+  return false;
 }
