@@ -54,6 +54,10 @@ type AttendeeRow = {
   user: { id: string; name: string; profile_photo_url: string | null } | null;
 };
 
+// event_interests row with its event id: the batched series fetch pulls every
+// date's attendees in one query and splits them by event afterwards.
+type SeriesAttendeeRow = AttendeeRow & { event_id: string };
+
 type Attendee = {
   id: string;
   name: string;
@@ -98,6 +102,34 @@ async function getClosenessMap(viewerId: string, userIds: string[]): Promise<Map
     map.set(row.user_id, (map.get(row.user_id) ?? 0) + 1);
   }
   return map;
+}
+
+// Rows → Going / Interested lists. "Me" first in its section, then closeness
+// desc, then name asc. Closeness is optional: callers that only have the rows
+// pass an empty map and re-sort once closeness lands.
+function rowsToAttendees(
+  rows: AttendeeRow[],
+  myId: string,
+  closenessMap: Map<string, number>
+): { going: Attendee[]; interested: Attendee[] } {
+  const sortByCloseness = (a: Attendee, b: Attendee) => {
+    if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+    return b.closeness - a.closeness || a.name.localeCompare(b.name);
+  };
+  const attendees: Attendee[] = rows
+    .filter((r) => r.user !== null)
+    .map((r) => ({
+      id: r.user!.id,
+      name: r.user!.name,
+      photoUrl: r.user!.profile_photo_url,
+      status: r.status as 'going' | 'interested',
+      closeness: closenessMap.get(r.user_id) ?? 0,
+      isMe: r.user_id === myId,
+    }));
+  return {
+    going: attendees.filter((a) => a.status === 'going').sort(sortByCloseness),
+    interested: attendees.filter((a) => a.status === 'interested').sort(sortByCloseness),
+  };
 }
 
 // Hint's `friends` are a subset of eventual attendees (only ones the map's
@@ -249,6 +281,13 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   // My RSVP per date in the strip (series only): outlines the chips I've
   // acted on in the status colour. Loaded whenever the strip changes.
   const [myStatusByDate, setMyStatusByDate] = useState<Record<string, 'going' | 'interested'>>({});
+  // Attendee rows per date in the strip, fetched in the same query. A
+  // date-chip hop seeds the Going / Interested lists from here so the
+  // switch paints at once instead of pausing on a round trip (TestFlight,
+  // 2026-09-16). load() refreshes the current date's entry after every
+  // RSVP write, so a hop back never shows a pre-RSVP list. State, not a
+  // ref: the hop block below reads it during render.
+  const [attendeesByEvent, setAttendeesByEvent] = useState(() => new Map<string, AttendeeRow[]>());
   useEffect(() => {
     if (!userId) return;
     const ids = [eventId, ...siblings.map((s) => s.id)];
@@ -256,14 +295,19 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     let cancelled = false;
     supabase
       .from('event_interests')
-      .select('event_id, status')
-      .eq('user_id', userId)
+      .select('event_id, status, user_id, user:users(id,name,profile_photo_url)')
       .in('event_id', ids)
       .then(({ data }) => {
         if (cancelled) return;
-        const next: Record<string, 'going' | 'interested'> = {};
-        for (const r of (data ?? []) as { event_id: string; status: 'going' | 'interested' }[]) next[r.event_id] = r.status;
-        setMyStatusByDate(next);
+        const rows = (data ?? []) as unknown as SeriesAttendeeRow[];
+        const mine: Record<string, 'going' | 'interested'> = {};
+        const byEvent = new Map<string, AttendeeRow[]>(ids.map((id) => [id, []]));
+        for (const r of rows) {
+          byEvent.get(r.event_id)?.push(r);
+          if (r.user_id === userId) mine[r.event_id] = r.status as 'going' | 'interested';
+        }
+        setAttendeesByEvent((prev) => new Map([...prev, ...byEvent]));
+        setMyStatusByDate(mine);
       });
     return () => { cancelled = true; };
   }, [userId, eventId, siblings]);
@@ -286,12 +330,21 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     setMyInterest(hint?.myInterest ?? null);
     setNudgeElevated(false);
     if (hint?.siblings) setSiblings(hint.siblings);
-    // Attendees belong to a date: clear them so the previous date's list is
-    // never shown under the new header (a screenshot caught "You, Interested"
-    // under Sunday after hopping from Saturday). Brief blank beats wrong.
-    setGoing([]);
-    setInterested([]);
-    setAttendeesLoaded(false);
+    // Attendees belong to a date: never show the previous date's list under
+    // the new header (a screenshot caught "You, Interested" under Sunday
+    // after hopping from Saturday). The series prefetch usually has the new
+    // date's rows already, so seed from it; otherwise a brief blank beats wrong.
+    const prefetched = attendeesByEvent.get(eventId);
+    if (prefetched && userId) {
+      const seeded = rowsToAttendees(prefetched, userId, new Map());
+      setGoing(seeded.going);
+      setInterested(seeded.interested);
+      setAttendeesLoaded(true);
+    } else {
+      setGoing([]);
+      setInterested([]);
+      setAttendeesLoaded(false);
+    }
   }
 
   const load = useCallback(async () => {
@@ -344,23 +397,12 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
     }
 
     const rows = ((attendeesRaw ?? []) as unknown as AttendeeRow[]).filter((r) => r.user !== null);
+    setAttendeesByEvent((prev) => new Map(prev).set(eventId, rows));
 
-    // "Me" first in its section, then closeness desc, then name asc.
-    const sortByCloseness = (a: Attendee, b: Attendee) => {
-      if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
-      return b.closeness - a.closeness || a.name.localeCompare(b.name);
-    };
     const publish = (closenessMap: Map<string, number>) => {
-      const attendees: Attendee[] = rows.map((r) => ({
-        id: r.user!.id,
-        name: r.user!.name,
-        photoUrl: r.user!.profile_photo_url,
-        status: r.status as 'going' | 'interested',
-        closeness: closenessMap.get(r.user_id) ?? 0,
-        isMe: r.user_id === userId,
-      }));
-      setGoing(attendees.filter((a) => a.status === 'going').sort(sortByCloseness));
-      setInterested(attendees.filter((a) => a.status === 'interested').sort(sortByCloseness));
+      const lists = rowsToAttendees(rows, userId, closenessMap);
+      setGoing(lists.going);
+      setInterested(lists.interested);
     };
 
     // Attendees paint now (name order); closeness is two more round trips,
@@ -527,6 +569,9 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                                 externalUrl: core.external_url,
                                 source: core.source,
                                 admissionType: core.admission_type,
+                                // Already known from the strip query: the RSVP
+                                // button lands in the right state at once.
+                                myInterest: myStatusByDate[s.id] ?? null,
                                 siblings: [{ id: core.id, date: core.date }, ...siblings.filter((x) => x.id !== s.id)],
                               })
                         }
