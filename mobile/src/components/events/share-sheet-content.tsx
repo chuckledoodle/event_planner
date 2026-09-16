@@ -41,6 +41,11 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   const userId = session?.user.id;
 
   const [friends, setFriends] = useState<Friend[] | null>(null);
+  // Friends this event is already shared with (my event_shares rows for it).
+  // Those rows are the record: the recipient dismissing the share deletes
+  // the row, which is what re-opens sharing with them. Per event instance,
+  // so other dates of a series stay shareable.
+  const [alreadyShared, setAlreadyShared] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SendState>('idle');
@@ -48,11 +53,19 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
 
   const load = useCallback(async () => {
     if (!userId) return;
-    const { data } = await supabase
-      .from('friendships')
-      .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
-      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
-      .eq('status', 'accepted');
+    const [{ data }, { data: shares }] = await Promise.all([
+      supabase
+        .from('friendships')
+        .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
+        .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
+        .eq('status', 'accepted'),
+      supabase
+        .from('event_shares')
+        .select('recipient_id')
+        .eq('sender_id', userId)
+        .eq('event_id', target.eventId),
+    ]);
+    setAlreadyShared(new Set(((shares ?? []) as { recipient_id: string }[]).map((r) => r.recipient_id)));
     const byId = new Map<string, Friend>();
     for (const f of (data as unknown as FriendshipRow[]) ?? []) {
       const other = f.requester_id === userId ? f.addressee : f.requester;
@@ -60,7 +73,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
     }
     const list = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
     setFriends(list);
-  }, [userId]);
+  }, [userId, target.eventId]);
 
   useEffect(() => {
     load();
@@ -74,6 +87,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   }, [friends, query]);
 
   function toggle(id: string) {
+    if (alreadyShared.has(id)) return;
     setSelected((s) => {
       const next = new Set(s);
       if (next.has(id)) next.delete(id);
@@ -99,6 +113,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
       setState('idle');
       return;
     }
+    setAlreadyShared((prev) => new Set([...prev, ...selected]));
     setState('sent');
     setTimeout(onClose, 1200);
   }
@@ -172,6 +187,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
                   key={f.id}
                   friend={f}
                   selected={selected.has(f.id)}
+                  shared={alreadyShared.has(f.id)}
                   onToggle={() => toggle(f.id)}
                 />
               ))}
@@ -231,18 +247,22 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
 function FriendRow({
   friend,
   selected,
+  shared,
   onToggle,
 }: {
   friend: Friend;
   selected: boolean;
+  /** Already shared with this friend: row is inert and says so. */
+  shared: boolean;
   onToggle: () => void;
 }) {
   return (
     <Pressable
       onPress={onToggle}
+      disabled={shared}
       className={`flex-row items-center gap-3 rounded-xl border px-3 py-2.5 active:opacity-80 ${
         selected ? 'border-[#3B7DD8]/40 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16]'
-      }`}>
+      } ${shared ? 'opacity-60' : ''}`}>
       <View className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#080D16]">
         {friend.profile_photo_url ? (
           <Image source={{ uri: friend.profile_photo_url }} style={{ width: 40, height: 40 }} contentFit="cover" />
@@ -255,12 +275,19 @@ function FriendRow({
       <Text className="flex-1 text-sm font-medium text-[#F2F2F5]" numberOfLines={1}>
         {friend.name}
       </Text>
-      <View
-        className={`h-6 w-6 items-center justify-center rounded-full border ${
-          selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/20 bg-transparent'
-        }`}>
-        {selected ? <Check size={14} color="#fff" strokeWidth={3} /> : null}
-      </View>
+      {shared ? (
+        <View className="flex-row items-center gap-1 rounded-full bg-white/8 px-2 py-0.5">
+          <Check size={11} color="#8E8E98" strokeWidth={3} />
+          <Text className="text-[11px] font-semibold text-[#8E8E98]">Shared</Text>
+        </View>
+      ) : (
+        <View
+          className={`h-6 w-6 items-center justify-center rounded-full border ${
+            selected ? 'border-[#3B7DD8] bg-[#3B7DD8]' : 'border-white/20 bg-transparent'
+          }`}>
+          {selected ? <Check size={14} color="#fff" strokeWidth={3} /> : null}
+        </View>
+      )}
     </Pressable>
   );
 }
