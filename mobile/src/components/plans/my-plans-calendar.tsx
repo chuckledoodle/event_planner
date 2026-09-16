@@ -11,6 +11,9 @@ import { useEventSheet } from '@/components/events/event-sheet-context';
 import { formatTime, toLocalKey } from '@/lib/calendar-utils';
 import { isTicketed } from '@/lib/sources';
 
+// Cancelled / awaiting-ticket mark on a calendar chip (see the chip JSX).
+const statusDot = { width: 6, height: 6, borderRadius: 3, marginRight: 3, marginTop: 2.5 } as const;
+
 // Interested in a ticketed event that hasn't happened yet: the chip gets a
 // small amber attention mark ("something to do here, soon"), and the event
 // sheet carries the "Got tickets? I'm going" prompt. Replaces the separate
@@ -174,24 +177,26 @@ export default function MyPlansCalendar({ events, focus }: Props) {
                     className={`rounded-md px-1 py-0.5 ${
                       event.status === 'going' ? 'bg-emerald-600/80' : 'bg-[#3B7DD8]/15'
                     }`}>
-                    <Text
-                      numberOfLines={2}
-                      className={`text-[9px] font-medium leading-tight ${
-                        event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
-                      }`}>
-                      {/* Dots, not words, at this size: red = cancelled (the sheet
-                          says so in full), amber = ticket still to buy. */}
+                    {/* Dots, not words, at this size: red = cancelled (the sheet
+                        says so in full), amber = ticket still to buy. The dot is a
+                        sibling of the title, not nested in the Text: an inline
+                        View inside a 9px line box got its top clipped on iOS
+                        (TestFlight, 2026-09-16). marginTop centres it on the
+                        first line (leading-tight = 11.25px at 9px). */}
+                    <View className="flex-row items-start">
                       {event.cancelledAt ? (
-                        <View
-                          style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#EF4444', marginRight: 3, transform: [{ translateY: -1 }] }}
-                        />
+                        <View style={{ ...statusDot, backgroundColor: '#EF4444' }} />
                       ) : awaitingTicket(event, now) ? (
-                        <View
-                          style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginRight: 3, transform: [{ translateY: -1 }] }}
-                        />
+                        <View style={{ ...statusDot, backgroundColor: '#F59E0B' }} />
                       ) : null}
-                      {event.title}
-                    </Text>
+                      <Text
+                        numberOfLines={2}
+                        className={`flex-1 text-[9px] font-medium leading-tight ${
+                          event.status === 'going' ? 'text-white' : 'text-[#3B7DD8]'
+                        }`}>
+                        {event.title}
+                      </Text>
+                    </View>
                     <Text
                       className={`text-[8px] ${
                         event.status === 'going' ? 'text-white/70' : 'text-[#3B7DD8]/70'
