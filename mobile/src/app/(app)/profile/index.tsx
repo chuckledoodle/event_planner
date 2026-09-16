@@ -3,7 +3,7 @@
 // three separate files so each stays focused.
 
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -29,10 +29,13 @@ export default function ProfileScreen() {
   // a specific panel; the segmented control still owns the state after that.
   const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(isTab(initialTab) ? initialTab : 'friends');
-
-  useEffect(() => {
+  // Re-apply when the param changes (a second deep link), during render
+  // rather than in an effect so the old panel never paints first.
+  const [seenParam, setSeenParam] = useState(initialTab);
+  if (initialTab !== seenParam) {
+    setSeenParam(initialTab);
     if (isTab(initialTab)) setTab(initialTab);
-  }, [initialTab]);
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-[#080D16]">

@@ -10,7 +10,7 @@
 //   - 'icons':   two stacked circular icon-only buttons — for tight card slots
 
 import { Bookmark, Check } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import OneTimeHint from '@/components/ui/one-time-hint';
@@ -54,11 +54,12 @@ export default function EventInterestButton({
   // missing. Full-width variant only; the icon variant has no room.
   const goingHint = useOneTimeHint('going_hidden', hideGoing && variant === 'default' ? userId : undefined);
 
-  useEffect(() => {
-    if (override !== undefined && userInterest === override) {
-      setOverride(undefined);
-    }
-  }, [userInterest, override]);
+  // Cleared during render, not in an effect: the condition is false again
+  // right after the set, so this settles in one re-render with no
+  // intermediate paint. Same displayed value either way.
+  if (override !== undefined && userInterest === override) {
+    setOverride(undefined);
+  }
 
   function toggle(status: 'going' | 'interested') {
     if (disabled) return;

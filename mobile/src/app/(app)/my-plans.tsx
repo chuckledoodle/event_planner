@@ -26,6 +26,10 @@ import { STATUS_COLORS } from '@/lib/status-colors';
 
 type Tab = 'calendar' | 'shared';
 
+function paramTab(v: string | undefined): Tab | null {
+  return v === 'shared' || v === 'calendar' ? v : null;
+}
+
 type PlanRow = {
   status: string;
   event: {
@@ -73,12 +77,18 @@ export default function MyPlansScreen() {
   const { openEvent, refreshKey, bumpRefresh } = useEventSheet();
   const userId = session?.user.id;
 
-  const [tab, setTab] = useState<Tab>('calendar');
-  // A share-notification tap deep-links here with ?tab=shared.
+  // A share-notification tap deep-links here with ?tab=shared. The param
+  // seeds the tab and re-applies when it changes; the segmented control
+  // owns the state in between. Applied during render (React's "adjust
+  // state on prop change"), not in an effect, so there's no calendar flash.
   const params = useLocalSearchParams<{ tab?: string }>();
-  useEffect(() => {
-    if (params.tab === 'shared' || params.tab === 'calendar') setTab(params.tab);
-  }, [params.tab]);
+  const [tab, setTab] = useState<Tab>(() => paramTab(params.tab) ?? 'calendar');
+  const [seenTabParam, setSeenTabParam] = useState(params.tab);
+  if (params.tab !== seenTabParam) {
+    setSeenTabParam(params.tab);
+    const next = paramTab(params.tab);
+    if (next) setTab(next);
+  }
   const [events, setEvents] = useState<MyPlanEvent[] | null>(null);
   const [shared, setShared] = useState<SharedItem[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
