@@ -33,6 +33,26 @@ describe('RSVP', () => {
     const { error } = await gia.from('event_interests').insert({ user_id: cast.finn.id, event_id: curated, status: 'going' })
     expect(error?.code).toBe('42501')
   })
+
+  // 2026-09-19: RSVPs are for upcoming events only. A past Going stays
+  // readable (History) and removable, but can't be created or changed.
+  it('cannot mark a past event, can still remove an old RSVP on one', async () => {
+    const { data, error } = await createEventAs('gia', { title: 'Gia last week', daysAhead: -7 })
+    expect(error).toBeNull()
+    created.push(data!.id)
+    const gia = await as('gia')
+    const ins = await gia.from('event_interests').upsert(
+      { user_id: cast.gia.id, event_id: data!.id, status: 'going' }, { onConflict: 'user_id,event_id' })
+    expect(ins.error?.code).toBe('42501')
+    await admin.from('event_interests').upsert(
+      { user_id: cast.gia.id, event_id: data!.id, status: 'interested' }, { onConflict: 'user_id,event_id' })
+    const upd = await gia.from('event_interests').update({ status: 'going' })
+      .eq('user_id', cast.gia.id).eq('event_id', data!.id).select('status')
+    expect(upd.data ?? []).toHaveLength(0)
+    const del = await gia.from('event_interests').delete()
+      .eq('user_id', cast.gia.id).eq('event_id', data!.id).select('event_id')
+    expect(del.data).toHaveLength(1)
+  })
 })
 
 describe('user-created events', () => {
