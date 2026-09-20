@@ -11,6 +11,7 @@
 - Supabase (Postgres + Auth + Storage + Edge Functions + pg_cron)
   - Client (`@supabase/supabase-js`): `mobile/src/lib/supabase.ts` (SecureStore on native, localStorage on web; PKCE + `detectSessionInUrl` for web OAuth)
   - Admin (bypasses RLS): service-role key, used only inside Edge Functions
+  - `public.upcoming_events` (view, `date >= now()`, security_invoker) is the one definition of "upcoming": screens that show plans embed/read it; History + closeness read `events`. The RSVP write policy uses the same predicate.
 - Two projects:
   - dev: `ikakeopprtfcvoyyxxkn`
   - prod: `pctwlpxzqyyxwqearegz` (aka `atlas_prod`)
