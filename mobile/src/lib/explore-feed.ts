@@ -132,13 +132,15 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
   const searchTrimmed = search?.trim() ?? '';
   const isSearching = searchTrimmed.length > 0;
 
-  const dateBounds = isSearching
-    ? { start: new Date().toISOString(), end: new Date(Date.now() + SEARCH_HORIZON_MS).toISOString() as string | null }
+  // Reads go through upcoming_events, so "from now" is the view's job; only
+  // an explicit range (week, weekend, custom) adds a start bound.
+  const dateBounds: { start: string | null; end: string | null } = isSearching
+    ? { start: null, end: new Date(Date.now() + SEARCH_HORIZON_MS).toISOString() }
     : timeRange === 'this_week' || timeRange === 'this_weekend' || timeRange === 'next_week'
       ? getTimeRangeBounds(timeRange)
       : timeRange === 'custom' && dateFrom && dateTo && dateFrom <= dateTo
         ? (getCustomRangeBounds(dateFrom, dateTo) as { start: string; end: string | null })
-        : { start: new Date().toISOString(), end: null as string | null };
+        : { start: null, end: null };
 
   // Events any friend/FOF is attending — we exclude these from Discover
   // (they surface on Atlas). Uses the session cache if provided so we
@@ -151,15 +153,15 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
 
   if (isMyEvents) {
     let query = supabase
-      .from('events')
+      .from('upcoming_events')
       .select(SELECT)
       .eq('created_by', userId)
-      .gte('date', dateBounds.start)
       // Lifecycle: swept-away or cancelled feed rows never surface here.
       .is('hidden_at', null)
       .is('cancelled_at', null)
       .order('date', { ascending: true })
       .limit(75);
+    if (dateBounds.start) query = query.gte('date', dateBounds.start);
     if (dateBounds.end) query = query.lte('date', dateBounds.end);
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
     if (venues.length > 0) query = query.in('venue_name', venues);
@@ -170,14 +172,14 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     const creatorIds = await getFriendAndFofIds();
     if (creatorIds.length > 0) {
       let query = supabase
-        .from('events')
+        .from('upcoming_events')
         .select(SELECT)
         .in('created_by', creatorIds)
-        .gte('date', dateBounds.start)
         .is('hidden_at', null)
         .is('cancelled_at', null)
         .order('date', { ascending: true })
         .limit(75);
+      if (dateBounds.start) query = query.gte('date', dateBounds.start);
       if (dateBounds.end) query = query.lte('date', dateBounds.end);
       if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
       if (venues.length > 0) query = query.in('venue_name', venues);
@@ -187,14 +189,14 @@ export async function loadExploreFeed(userId: string, filters: ExploreFilters, c
     }
   } else {
     let query = supabase
-      .from('events')
+      .from('upcoming_events')
       .select(SELECT)
-      .gte('date', dateBounds.start)
       // Lifecycle: swept-away or cancelled feed rows never surface here.
       .is('hidden_at', null)
       .is('cancelled_at', null)
       .order('date', { ascending: true })
       .limit(300);
+    if (dateBounds.start) query = query.gte('date', dateBounds.start);
     if (dateBounds.end) query = query.lte('date', dateBounds.end);
     if (neighborhoods.length > 0) query = query.in('neighborhood', neighborhoods);
     if (venues.length > 0) query = query.in('venue_name', venues);
