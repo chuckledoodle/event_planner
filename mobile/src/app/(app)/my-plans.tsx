@@ -139,19 +139,18 @@ export default function MyPlansScreen() {
   const loadShared = useCallback(async () => {
     if (!userId) return;
     // Shares of past events drop out of the list (the share row itself is
-    // kept). `events!inner` makes the date filter apply to the join.
-    const nowIso = new Date().toISOString();
+    // kept): `upcoming_events!inner` makes the view's date rule apply to
+    // the join.
     const { data } = await supabase
       .from('event_shares')
       .select(
-        'id, created_at, read_at, sender:users!sender_id(id,name,profile_photo_url), event:events!inner(id,title,date,venue_name,borough,external_url,source)',
+        'id, created_at, read_at, sender:users!sender_id(id,name,profile_photo_url), event:upcoming_events!inner(id,title,date,venue_name,borough,external_url,source)',
       )
       .eq('recipient_id', userId)
-      .gte('event.date', nowIso)
       .order('created_at', { ascending: false });
 
     const items: SharedItem[] = ((data ?? []) as unknown as SharedRow[])
-      .filter((r) => r.event !== null && r.sender !== null && r.event.date >= nowIso)
+      .filter((r) => r.event !== null && r.sender !== null)
       .map((r) => ({
         shareId: r.id,
         sharedAt: r.created_at,

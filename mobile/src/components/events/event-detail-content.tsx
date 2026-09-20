@@ -374,16 +374,15 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
 
     // Fetch other instances of this same recurring event (same title + venue).
     // Runs in the background so the primary shows fast; siblings just make the
-    // 'Also on' chip strip appear when they land. Future dates only — past
-    // instances shouldn't leak into the chip strip.
+    // 'Also on' chip strip appear when they land. Upcoming only (the view):
+    // past instances shouldn't leak into the chip strip.
     if (eventRaw) {
       const evt = eventRaw as unknown as EventCore;
       let q = supabase
-        .from('events')
+        .from('upcoming_events')
         .select('id, date')
         .eq('title', evt.title)
         .neq('id', evt.id)
-        .gte('date', new Date().toISOString())
         .order('date', { ascending: true });
       q = evt.venue_name ? q.eq('venue_name', evt.venue_name) : q.is('venue_name', null);
       void q.then(({ data }) => {

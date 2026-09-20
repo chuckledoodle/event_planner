@@ -156,10 +156,9 @@ export default function FriendDetailContent({ friendId, hint, onClose, onOpenFri
       // and opening one from here let a friend RSVP to it (2026-09-19).
       const { data: interestsData } = await supabase
         .from('event_interests')
-        .select('status, event:events(id,title,date,venue_name,borough,external_url)')
+        .select('status, event:upcoming_events(id,title,date,venue_name,borough,external_url)')
         .eq('user_id', friendId)
-        .is('event.hidden_at', null)
-        .gte('event.date', new Date().toISOString());
+        .is('event.hidden_at', null);
 
       type Row = { status: string; event: (Omit<EventRow, 'status'>) | null };
       const events = ((interestsData ?? []) as unknown as Row[])

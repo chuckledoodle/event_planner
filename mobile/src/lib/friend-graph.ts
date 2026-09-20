@@ -97,10 +97,11 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
   // 2) My own RSVPs — surfaces events no friend attends AND badges friend-attended events.
   const { data: myInterestData } = await supabase
     .from('event_interests')
-    .select('status, event:events(id,title,date,venue_name,neighborhood,latitude,longitude,external_url,source,category)')
+    // upcoming_events: the map only ever shows weeks from now, so past
+    // RSVPs stay on the server. Hidden (swept) events drop off the map;
+    // cancelled ones stay so the pin can carry the badge from My Plans.
+    .select('status, event:upcoming_events(id,title,date,venue_name,neighborhood,latitude,longitude,external_url,source,category)')
     .eq('user_id', viewerId)
-    // Hidden (swept) events drop off the map; cancelled ones stay so the
-    // pin can carry the badge from My Plans.
     .is('event.hidden_at', null);
 
   const myInterests = ((myInterestData ?? []) as unknown as MyInterestRow[]).filter((r) => r.event !== null);
@@ -117,7 +118,7 @@ export async function loadFriendActivityFeed(viewerId: string): Promise<FeedResu
   if (allUserIds.length > 0) {
     const { data: activityData } = await supabase
       .from('event_interests')
-      .select('status, user_id, user:users(id,name,profile_photo_url), event:events(id,title,date,venue_name,borough,neighborhood,latitude,longitude,external_url,source,category)')
+      .select('status, user_id, user:users(id,name,profile_photo_url), event:upcoming_events(id,title,date,venue_name,borough,neighborhood,latitude,longitude,external_url,source,category)')
       .in('user_id', allUserIds)
       .is('event.hidden_at', null);
 
