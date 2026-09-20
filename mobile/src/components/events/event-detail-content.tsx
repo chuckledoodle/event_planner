@@ -275,6 +275,9 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
   // hasn't yet returned. Set from AsyncStorage on mount; cleared on unmount so
   // the elevated nudge only shows on the first return visit.
   const [nudgeElevated, setNudgeElevated] = useState(false);
+  // RSVPs are for upcoming events only (the DB refuses them past the start
+  // time, 2026-09-19). Read the clock once per sheet open, not per render.
+  const [openedAt] = useState(() => Date.now());
   // Other instances of this same recurring event (same title + venue),
   // fetched after the primary loads so the user can hop to a different date.
   const [siblings, setSiblings] = useState<{ id: string; date: string }[]>(() => hint?.siblings ?? []);
@@ -488,6 +491,8 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
 
   if (!userId) return null;
 
+  const isPast = core ? new Date(core.date).getTime() < openedAt : false;
+
   const location = core?.neighborhood
     ? `${core.neighborhood}${core.borough ? ` · ${core.borough}` : ''}`
     : core?.borough;
@@ -597,16 +602,22 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
 
             <View className="flex-row items-stretch gap-2">
               <View className="flex-1">
-                <EventInterestButton
-                  eventId={core.id}
-                  userId={userId}
-                  userInterest={myInterest}
-                  hideGoing={isTicketed(core.admission_type)}
-                  onChange={(status) => {
-                    applyMyInterest(status);
-                    reconcileAfterWrite();
-                  }}
-                />
+                {isPast ? (
+                  <View className="justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2.5">
+                    <Text className="text-center text-sm text-[#8E8E98]">This event has passed</Text>
+                  </View>
+                ) : (
+                  <EventInterestButton
+                    eventId={core.id}
+                    userId={userId}
+                    userInterest={myInterest}
+                    hideGoing={isTicketed(core.admission_type)}
+                    onChange={(status) => {
+                      applyMyInterest(status);
+                      reconcileAfterWrite();
+                    }}
+                  />
+                )}
               </View>
               <Pressable
                 onPress={() => openShare({ eventId: core.id, title: core.title })}
@@ -640,7 +651,7 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
             {/* Firm-commit chip — ticketed events only, hidden when already
                 Going. Elevated (with contextual copy) if the user tapped
                 "Get tickets" on this event; plain otherwise. */}
-            {isTicketed(core.admission_type) && myInterest !== 'going' ? (
+            {!isPast && isTicketed(core.admission_type) && myInterest !== 'going' ? (
               <View className="gap-1.5">
                 {nudgeElevated ? (
                   <Text className="text-xs font-medium text-[#8E8E98]">
