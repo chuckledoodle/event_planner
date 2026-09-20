@@ -152,17 +152,20 @@ export default function FriendDetailContent({ friendId, hint, onClose, onOpenFri
     const chartPromise = loadChart(friendId);
 
     if (direct) {
+      // Upcoming only, soonest first: a past Going is history, not a plan,
+      // and opening one from here let a friend RSVP to it (2026-09-19).
       const { data: interestsData } = await supabase
         .from('event_interests')
         .select('status, event:events(id,title,date,venue_name,borough,external_url)')
         .eq('user_id', friendId)
-        .is('event.hidden_at', null);
+        .is('event.hidden_at', null)
+        .gte('event.date', new Date().toISOString());
 
       type Row = { status: string; event: (Omit<EventRow, 'status'>) | null };
       const events = ((interestsData ?? []) as unknown as Row[])
         .filter((r) => r.event !== null)
         .map((r) => ({ ...(r.event as Omit<EventRow, 'status'>), status: r.status as 'going' | 'interested' }))
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => a.date.localeCompare(b.date));
 
       setGoing(events.filter((e) => e.status === 'going'));
       setInterested(events.filter((e) => e.status === 'interested'));
@@ -311,7 +314,7 @@ export default function FriendDetailContent({ friendId, hint, onClose, onOpenFri
                 {tab === 'events' ? (
                   going.length === 0 && interested.length === 0 ? (
                     <Text className="py-8 text-center text-sm text-[#52525C]">
-                      {profile.name} hasn&apos;t marked any events yet.
+                      {profile.name} has no upcoming events.
                     </Text>
                   ) : (
                     <View className="gap-6">
