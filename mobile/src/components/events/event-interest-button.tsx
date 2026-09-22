@@ -174,7 +174,7 @@ export default function EventInterestButton({
     </View>
     {hideGoing && goingHint.visible ? (
       <OneTimeHint
-        text="This one needs a ticket or signup, so it starts as Interested. Once you're in, mark yourself going from the event page."
+        text="This one needs a ticket or signup, so it starts as Interested. Once you're in, mark yourself going by clicking the button below."
         onDismiss={goingHint.dismiss}
       />
     ) : null}
