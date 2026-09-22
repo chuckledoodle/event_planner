@@ -125,6 +125,15 @@ export default function DiscoverScreen() {
         else delete interestByEventId[eventId];
         return { ...prev, interestByEventId };
       });
+      // The session cache feeds the next filter change; keep it in step so
+      // the card just tapped doesn't come back on the next chip.
+      setCache((prev) => {
+        if (!prev) return prev;
+        const myInterests = { ...prev.myInterests };
+        if (status) myInterests[eventId] = status;
+        else delete myInterests[eventId];
+        return { ...prev, myInterests };
+      });
       skipKeyRef.current = refreshKey + 1;
       bumpRefresh();
     },

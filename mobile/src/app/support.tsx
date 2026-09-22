@@ -8,8 +8,8 @@ export default function SupportScreen() {
     <LegalScreen title="Support">
       <H2>Getting around</H2>
       <P>
-        <Em>What&apos;s the difference between the map and Discover?{'\n'}</Em>
-        The map (first tab) shows events your friends are going to or interested in, and
+        <Em>What&apos;s the difference between Friends and Discover?{'\n'}</Em>
+        The Friends tab is a map of events your friends are going to or interested in, and
         friends of friends too when you widen the toggle at the top. Discover shows everything
         else happening in the city. Filter it by date, time of day, and category, or search by
         name.
@@ -18,11 +18,12 @@ export default function SupportScreen() {
         <Em>How do I find friends?{'\n'}</Em>
         Profile → Friends → Find friends from contacts. We match people already on Our Atlas
         and let you invite the rest. You can also send your invite link from the same
-        screen. Both people need Our Atlas accounts.
+        screen.
       </P>
       <P>
         <Em>How do I create an event?{'\n'}</Em>
-        On the map, tap the “+” button, or long-press the exact spot to pin it there. Paste
+        On the Friends tab, tap the “+” button, or long-press the exact spot on the map to pin
+        it there. Paste
         a link to an event page, describe it in plain words, or fill in the form.
       </P>
 
@@ -65,7 +66,7 @@ export default function SupportScreen() {
       </P>
       <P>
         <Em>I&apos;m outside New York City.{'\n'}</Em>
-        Our Atlas only works in New York City for now. Let us know where you&apos;d like to
+        Our Atlas is only live in New York City for now. Let us know where you&apos;d like to
         see it next: <MailLink email={SUPPORT_EMAIL} />.
       </P>
       <P>
