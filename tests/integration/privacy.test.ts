@@ -126,6 +126,16 @@ describe('shares', () => {
     expect(peek.data).toHaveLength(0)
   })
 
+  // 2026-09-22: a friend who already has an RSVP on the event doesn't need
+  // the nudge; the policy refuses it (the sheet hides the checkbox first).
+  it('cannot be sent to a friend who is already Going or Interested', async () => {
+    const ava = await as('ava')
+    const toDan = await ava.from('event_shares').insert({ sender_id: cast.ava.id, recipient_id: cast.dan.id, event_id: danPrivateEvent })
+    expect(toDan.error?.code).toBe('42501')
+    const toCara = await ava.from('event_shares').insert({ sender_id: cast.ava.id, recipient_id: cast.cara.id, event_id: danPrivateEvent }).select('id').single()
+    expect(toCara.error).toBeNull()
+  })
+
   it('a blocked friend cannot share to the blocker', async () => {
     const ava = await as('ava')
     const ben = await as('ben')

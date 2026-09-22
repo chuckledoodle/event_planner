@@ -17,6 +17,7 @@ import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 import type { ShareTarget } from './share-sheet-context';
 import { useSession } from '@/lib/auth';
 import { EXTERNAL_EVENT_SHARE_ENABLED } from '@/lib/features';
+import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
 
 const EVENT_URL_BASE = 'https://event-planner-plum-chi.vercel.app/events';
@@ -46,6 +47,10 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   // the row, which is what re-opens sharing with them. Per event instance,
   // so other dates of a series stay shareable.
   const [alreadyShared, setAlreadyShared] = useState<Set<string>>(new Set());
+  // Friends already Going / Interested on this event: they've seen it, so
+  // the row shows their status instead of a checkbox (the DB refuses the
+  // share too, 2026-09-22).
+  const [rsvpByFriend, setRsvpByFriend] = useState<Record<string, 'going' | 'interested'>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SendState>('idle');
@@ -53,7 +58,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
 
   const load = useCallback(async () => {
     if (!userId) return;
-    const [{ data }, { data: shares }] = await Promise.all([
+    const [{ data }, { data: shares }, { data: rsvps }] = await Promise.all([
       supabase
         .from('friendships')
         .select('requester_id, addressee_id, requester:users!requester_id(id,name,profile_photo_url), addressee:users!addressee_id(id,name,profile_photo_url)')
@@ -64,8 +69,15 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
         .select('recipient_id')
         .eq('sender_id', userId)
         .eq('event_id', target.eventId),
+      supabase
+        .from('event_interests')
+        .select('user_id, status')
+        .eq('event_id', target.eventId),
     ]);
     setAlreadyShared(new Set(((shares ?? []) as { recipient_id: string }[]).map((r) => r.recipient_id)));
+    const byFriend: Record<string, 'going' | 'interested'> = {};
+    for (const r of (rsvps ?? []) as { user_id: string; status: 'going' | 'interested' }[]) byFriend[r.user_id] = r.status;
+    setRsvpByFriend(byFriend);
     const byId = new Map<string, Friend>();
     for (const f of (data as unknown as FriendshipRow[]) ?? []) {
       const other = f.requester_id === userId ? f.addressee : f.requester;
@@ -87,7 +99,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   }, [friends, query]);
 
   function toggle(id: string) {
-    if (alreadyShared.has(id)) return;
+    if (alreadyShared.has(id) || rsvpByFriend[id]) return;
     setSelected((s) => {
       const next = new Set(s);
       if (next.has(id)) next.delete(id);
@@ -189,6 +201,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
                   friend={f}
                   selected={selected.has(f.id)}
                   shared={alreadyShared.has(f.id)}
+                  rsvp={rsvpByFriend[f.id] ?? null}
                   onToggle={() => toggle(f.id)}
                 />
               ))}
@@ -249,21 +262,25 @@ function FriendRow({
   friend,
   selected,
   shared,
+  rsvp,
   onToggle,
 }: {
   friend: Friend;
   selected: boolean;
   /** Already shared with this friend: row is inert and says so. */
   shared: boolean;
+  /** Friend's own RSVP on this event: row is inert and shows it. */
+  rsvp: 'going' | 'interested' | null;
   onToggle: () => void;
 }) {
+  const inert = shared || rsvp !== null;
   return (
     <Pressable
       onPress={onToggle}
-      disabled={shared}
+      disabled={inert}
       className={`flex-row items-center gap-3 rounded-xl border px-3 py-2.5 active:opacity-80 ${
         selected ? 'border-[#3B7DD8]/40 bg-[#3B7DD8]/10' : 'border-white/8 bg-[#080D16]'
-      } ${shared ? 'opacity-60' : ''}`}>
+      } ${inert ? 'opacity-60' : ''}`}>
       <View className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#080D16]">
         {friend.profile_photo_url ? (
           <Image source={{ uri: friend.profile_photo_url }} style={{ width: 40, height: 40 }} contentFit="cover" />
@@ -276,7 +293,12 @@ function FriendRow({
       <Text className="flex-1 text-sm font-medium text-[#F2F2F5]" numberOfLines={1}>
         {friend.name}
       </Text>
-      {shared ? (
+      {rsvp ? (
+        <View className="flex-row items-center gap-1.5 rounded-full bg-white/8 px-2 py-0.5">
+          <View style={{ backgroundColor: STATUS_COLORS[rsvp], width: 6, height: 6, borderRadius: 3 }} />
+          <Text className="text-[11px] font-semibold text-[#8E8E98]">{rsvp === 'going' ? 'Going' : 'Interested'}</Text>
+        </View>
+      ) : shared ? (
         <View className="flex-row items-center gap-1 rounded-full bg-white/8 px-2 py-0.5">
           <Check size={11} color="#8E8E98" strokeWidth={3} />
           <Text className="text-[11px] font-semibold text-[#8E8E98]">Shared</Text>
