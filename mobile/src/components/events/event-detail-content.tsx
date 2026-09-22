@@ -599,13 +599,17 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
               </View>
             )}
 
-            <View className="flex-row items-stretch gap-2">
-              <View className="flex-1">
-                {isPast ? (
-                  <View className="justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2.5">
-                    <Text className="text-center text-sm text-[#8E8E98]">This event has passed</Text>
-                  </View>
-                ) : (
+            {/* Past event: no RSVP, no Share (the recipient's Shared with me
+                only lists upcoming events, so it would land nowhere), no
+                ticket / source links (2026-09-22). Attendees, host and
+                Report stay: they're the record, not a call to action. */}
+            {isPast ? (
+              <View className="justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2.5">
+                <Text className="text-center text-sm text-[#8E8E98]">This event has passed</Text>
+              </View>
+            ) : (
+              <View className="flex-row items-stretch gap-2">
+                <View className="flex-1">
                   <EventInterestButton
                     eventId={core.id}
                     userId={userId}
@@ -616,18 +620,18 @@ export default function EventDetailContent({ eventId, hint, onClose }: Props) {
                       reconcileAfterWrite();
                     }}
                   />
-                )}
+                </View>
+                <Pressable
+                  onPress={() => openShare({ eventId: core.id, title: core.title })}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share"
+                  className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 active:opacity-70">
+                  <Share2 size={16} color="#F2F2F5" />
+                </Pressable>
               </View>
-              <Pressable
-                onPress={() => openShare({ eventId: core.id, title: core.title })}
-                accessibilityRole="button"
-                accessibilityLabel="Share"
-                className="items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 active:opacity-70">
-                <Share2 size={16} color="#F2F2F5" />
-              </Pressable>
-            </View>
+            )}
 
-            {core.external_url ? (
+            {!isPast && core.external_url ? (
               isTicketed(core.admission_type) ? (
                 <Pressable
                   onPress={() => handleGetTicketsPress(core.external_url!)}
