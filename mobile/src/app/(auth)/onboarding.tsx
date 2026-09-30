@@ -85,6 +85,9 @@ export default function OnboardingScreen() {
     if (pending?.kind === 'profile') {
       await clearDeferredLink();
       router.replace(`/p/${pending.code}`);
+    } else if (pending?.kind === 'event') {
+      await clearDeferredLink();
+      router.replace({ pathname: '/events/[id]', params: { id: pending.eventId, ...(pending.token ? { invite: pending.token } : {}) } });
     }
   }
 
@@ -129,7 +132,9 @@ export default function OnboardingScreen() {
               <Text className="text-sm text-[#F2F2F5]">
                 {invite.link.kind === 'invite'
                   ? 'Invite found. Add your number in Settings and you’ll be connected automatically.'
-                  : 'Profile link found. You’ll land there once you’re in.'}
+                  : invite.link.kind === 'event'
+                    ? 'Event link found. You’ll land on it once you’re in.'
+                    : 'Profile link found. You’ll land there once you’re in.'}
               </Text>
             </View>
           ) : null}

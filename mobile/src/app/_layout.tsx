@@ -11,6 +11,7 @@ import '../global.css';
 import StartupSplash from '@/components/startup-splash';
 import { useEventSheet } from '@/components/events/event-sheet-context';
 import { SheetsProvider } from '@/components/sheets-provider';
+import { takePendingEventOpen } from '@/lib/pending-event-open';
 import { AuthProvider, isProfileComplete, useSession } from '@/lib/auth';
 import {
   clearNotificationTap,
@@ -32,7 +33,7 @@ let didPlaySplash = Platform.OS === 'web';
 // while the PKCE code exchange is in flight.
 // 'invite' and 'p' are share-link landing pages: signed-out web visitors must
 // see the inviter / profile before being asked to install or sign in.
-const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app', 'invite', 'p'];
+const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app', 'invite', 'p', 'events'];
 
 // Hardened init: if Sentry or PostHog throw at startup, the app should still
 // launch. Standalone (preview / production) builds are much stricter than the
@@ -194,6 +195,14 @@ function PushBridge() {
     }
     clearNotificationTap();
   }, [tap, session, profile, segments, openEvent, router]);
+
+  // Same gate for landing pages that asked for an event sheet over the map
+  // (lib/pending-event-open).
+  useEffect(() => {
+    if (!session || !profile || segments[0] !== '(app)') return;
+    const id = takePendingEventOpen();
+    if (id) openEvent(id);
+  }, [session, profile, segments, openEvent]);
 
   useEffect(() => {
     setBadgeCount(unread);

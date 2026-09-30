@@ -23,7 +23,7 @@ import { useSession } from '@/lib/auth';
 
 const EVENT_SNAPS = ['45%', '90%'];
 const FRIEND_SNAPS = ['85%'];
-const SHARE_SNAPS = ['55%'];
+const SHARE_SNAPS = ['55%', '90%'];
 
 export function SheetsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
@@ -34,12 +34,21 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   const [hint, setHint] = useState<EventSheetHint | undefined>(undefined);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // Close only a sheet that is actually up. gorhom's dismiss() on a modal
+  // that was never presented leaves it unable to present afterwards
+  // (verified on the simulator 2026-09-30: landing routes that "close every
+  // sheet" on mount then couldn't open the event sheet). Presence is
+  // mirrored in refs so the close callbacks stay stable.
+  const eventUp = useRef(false);
   const openEvent = useCallback((id: string, initial?: EventSheetHint) => {
     setEventId(id);
     setHint(initial);
+    eventUp.current = true;
     eventSheetRef.current?.present();
   }, []);
-  const closeEvent = useCallback(() => eventSheetRef.current?.dismiss(), []);
+  const closeEvent = useCallback(() => {
+    if (eventUp.current) eventSheetRef.current?.dismiss();
+  }, []);
   const bumpRefresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   const [focusCreated, setFocusCreated] = useState<FocusCreatedSignal | null>(null);
@@ -54,12 +63,16 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   const [friendId, setFriendId] = useState<string | null>(null);
   const [friendHint, setFriendHint] = useState<FriendSheetHint | undefined>(undefined);
 
+  const friendUp = useRef(false);
   const openFriend = useCallback((id: string, hint?: FriendSheetHint) => {
     setFriendId(id);
     setFriendHint(hint);
+    friendUp.current = true;
     friendSheetRef.current?.present();
   }, []);
-  const closeFriend = useCallback(() => friendSheetRef.current?.dismiss(), []);
+  const closeFriend = useCallback(() => {
+    if (friendUp.current) friendSheetRef.current?.dismiss();
+  }, []);
 
   const friendValue = useMemo(() => ({ openFriend, closeFriend }), [openFriend, closeFriend]);
 
@@ -67,11 +80,15 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
   const shareSheetRef = useRef<BottomSheetModal>(null);
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
 
+  const shareUp = useRef(false);
   const openShare = useCallback((target: ShareTarget) => {
     setShareTarget(target);
+    shareUp.current = true;
     shareSheetRef.current?.present();
   }, []);
-  const closeShare = useCallback(() => shareSheetRef.current?.dismiss(), []);
+  const closeShare = useCallback(() => {
+    if (shareUp.current) shareSheetRef.current?.dismiss();
+  }, []);
 
   const shareValue = useMemo(() => ({ openShare, closeShare }), [openShare, closeShare]);
 
@@ -108,6 +125,7 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             snapPoints={EVENT_SNAPS}
             enablePanDownToClose
             onDismiss={() => {
+              eventUp.current = false;
               setEventId(null);
               setHint(undefined);
             }}
@@ -132,6 +150,7 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             snapPoints={FRIEND_SNAPS}
             enablePanDownToClose
             onDismiss={() => {
+              friendUp.current = false;
               setFriendId(null);
               setFriendHint(undefined);
             }}
@@ -163,7 +182,10 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             ref={shareSheetRef}
             snapPoints={SHARE_SNAPS}
             enablePanDownToClose
-            onDismiss={() => setShareTarget(null)}
+            onDismiss={() => {
+              shareUp.current = false;
+              setShareTarget(null);
+            }}
             backgroundStyle={{ backgroundColor: '#0F1523' }}
             handleIndicatorStyle={{ backgroundColor: '#52525C' }}
             backdropComponent={(props) => (

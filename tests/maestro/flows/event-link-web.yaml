@@ -1,0 +1,14 @@
+# Web landing page for an event share link, signed out, in the simulator's
+# Safari against a local static export (tests/maestro/serve-web recipe in
+# docs/testing.md). Not in config.yaml's 0*.yaml set: needs -e EVENT_URL.
+#   maestro test -e EVENT_URL="http://localhost:8090/events/<id>?invite=<token>" event-link-web.yaml
+appId: com.apple.mobilesafari
+---
+- openLink: ${EVENT_URL}
+- extendedWaitUntil:
+    visible: "Open in Our Atlas"
+    timeout: 60000
+- assertVisible: ".*invited you"
+- assertVisible: "Chelsea Flea.*"
+- assertVisible: "Jon Test and 1 of Jon Test’s friends is going"
+- takeScreenshot: event-link-web

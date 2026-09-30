@@ -51,3 +51,17 @@ against local Metro + the integration cast. `_connect-and-login.yaml` is proven 
 URL → dev-menu dismissal → login form). Flows `01`–`06` are **drafts**: written, not yet green.
 The app itself falls back to AsyncStorage for the session on simulator dev builds only
 (`lib/supabase.ts`), and a storage failure no longer hangs the auth gate (`lib/auth.tsx`).
+
+## Event share links — 2026-09-30
+
+- `tests/integration/event-links.test.ts`: generic invite token RPC, anon `event_invite_preview`
+  (count-only, private-event visibility), `redeem_invite_link` tap-to-connect. Green on dev.
+- Maestro `tests/maestro/flows/event-link-{app,share,web}.yaml` (green 09-30; not in `config.yaml`'s
+  `0*` set — they need env): `EVENT_URL` = `atlas://events/<id>?invite=<token>` (app) or a served
+  export URL (web, Safari in the simulator). Seed: inviter's generic `invite_links` row + RSVPs, inviter
+  not yet friends with `ava`. Web: `npx expo export --platform web --output-dir <dir>` then
+  `python3 tests/maestro/serve-web.py <dir> <port>` (mimics `vercel.json` rewrites).
+- Finding fixed on the way: gorhom `dismiss()` on a never-presented modal blocks its next `present()`;
+  `sheets-provider` close callbacks are now no-ops unless that sheet is up. Landing routes present
+  the event sheet via `lib/pending-event-open` + PushBridge, not directly.
+- `_connect-and-login.yaml` now dismisses iOS's "Save Password?" sheet.

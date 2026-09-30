@@ -51,6 +51,13 @@ appId: com.chuckgerard.atlas
       - inputText: ${PASSWORD}
       - pressKey: Enter
       - tapOn: "Sign in"
+# iOS offers to save the password after a successful sign-in; the sheet
+# covers the tab bar until dismissed.
+- runFlow:
+    when:
+      visible: "Save Password?"
+    commands:
+      - tapOn: "Not Now"
 - extendedWaitUntil:
     visible: "Discover"
     timeout: 30000

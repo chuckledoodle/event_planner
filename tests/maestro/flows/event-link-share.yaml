@@ -1,0 +1,31 @@
+# Share sheet: Copy link + system share are offered under the friend picker.
+#   maestro test -e EMAIL=... -e PASSWORD=... event-link-share.yaml
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- tapOn: "Discover"
+- tapOn: "Search events"
+- inputText: "Chelsea Flea"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Chelsea Flea"
+    timeout: 20000
+- hideKeyboard
+- tapOn: ".*upcoming.*"
+- extendedWaitUntil:
+    visible: "Interested"
+    timeout: 20000
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: "Search friends"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "More sharing options"
+    direction: DOWN
+- assertVisible: "Invite someone not on Our Atlas"
+- takeScreenshot: event-link-share-sheet
+- tapOn: "Copy link"
+- extendedWaitUntil:
+    visible: "Link copied"
+    timeout: 10000
+- takeScreenshot: event-link-share-copied
