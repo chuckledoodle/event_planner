@@ -25,19 +25,23 @@ set search_path = ''
 stable
 as $$
 declare
-  inviter public.users%rowtype;
-  invite record;
+  -- Scalars, not a `record`/rowtype: an unassigned record can't be
+  -- referenced (55000) and the no-token path never assigns one.
+  inviter_id uuid;
+  inviter_name text;
+  inviter_photo text;
+  invite_expires timestamptz;
+  invite_redeemed uuid;
   ev public.events%rowtype;
   inviter_rsvp text;
   friends_going integer;
 begin
   if invite_token is not null then
-    select il.user_id, il.expires_at, il.redeemed_by into invite
+    select u.id, u.name, u.profile_photo_url, il.expires_at, il.redeemed_by
+      into inviter_id, inviter_name, inviter_photo, invite_expires, invite_redeemed
       from public.invite_links il
+      join public.users u on u.id = il.user_id
       where il.token = invite_token;
-    if invite.user_id is not null then
-      select * into inviter from public.users u where u.id = invite.user_id;
-    end if;
   end if;
 
   select * into ev from public.events e
@@ -46,28 +50,28 @@ begin
       and (
         e.source <> 'user_created'
         or e.visibility = 'public'
-        or (inviter.id is not null and e.created_by = inviter.id)
+        or (inviter_id is not null and e.created_by = inviter_id)
       );
   if ev.id is null then
     return null;
   end if;
 
-  if inviter.id is not null then
+  if inviter_id is not null then
     select ei.status::text into inviter_rsvp
       from public.event_interests ei
-      where ei.event_id = ev.id and ei.user_id = inviter.id;
+      where ei.event_id = ev.id and ei.user_id = inviter_id;
 
     if inviter_rsvp is not null then
       select count(*) into friends_going
         from public.event_interests ei
         where ei.event_id = ev.id
           and ei.status = 'going'
-          and ei.user_id <> inviter.id
+          and ei.user_id <> inviter_id
           and ei.user_id in (
-            select case when f.requester_id = inviter.id then f.addressee_id else f.requester_id end
+            select case when f.requester_id = inviter_id then f.addressee_id else f.requester_id end
               from public.friendships f
               where f.status = 'accepted'
-                and (f.requester_id = inviter.id or f.addressee_id = inviter.id)
+                and (f.requester_id = inviter_id or f.addressee_id = inviter_id)
           );
     end if;
   end if;
@@ -86,13 +90,13 @@ begin
     'source', ev.source,
     'admission_type', ev.admission_type,
     'cancelled', ev.cancelled_at is not null,
-    'inviter', case when inviter.id is null then null else json_build_object(
-      'name', inviter.name,
-      'profile_photo_url', inviter.profile_photo_url,
+    'inviter', case when inviter_id is null then null else json_build_object(
+      'name', inviter_name,
+      'profile_photo_url', inviter_photo,
       'rsvp', inviter_rsvp,
       'friends_going_count', friends_going,
-      'expired', invite.expires_at is not null and invite.expires_at < now(),
-      'redeemed', invite.redeemed_by is not null
+      'expired', invite_expires is not null and invite_expires < now(),
+      'redeemed', invite_redeemed is not null
     ) end
   );
 end;
