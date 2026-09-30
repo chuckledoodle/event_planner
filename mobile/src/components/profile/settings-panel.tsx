@@ -284,7 +284,7 @@ export default function SettingsPanel() {
           <FieldError mark={marks.bio} />
 
           <View className="mt-6 gap-4 border-t border-white/10 pt-5">
-            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Atlas</Text>
+            <Text className="text-xs uppercase tracking-wider text-[#52525C]">Our Atlas</Text>
             <PrivacyToggle
               label="Be a bridge"
               value={isBridge}
