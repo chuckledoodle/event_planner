@@ -3,24 +3,26 @@
 //      On submit, batch-inserts rows into event_shares. Recipients don't get
 //      notified yet (follow-up when push infrastructure lands); this stores
 //      the intent so we have data to notify on later.
-//   2) 'More sharing options' → iOS native Share sheet with the universal
-//      link URL (opens iMessage, WhatsApp, mail, etc.). Recipient tapping
-//      the link lands on the web event detail page or opens Our Atlas if
-//      installed (universal-link setup from Phase 2).
+//   2) 'Copy link' / 'More sharing options' → the event URL with the
+//      sender's generic invite token (/events/<id>?invite=<token>), via the
+//      clipboard or the system share sheet (Messages, WhatsApp, mail, ...).
+//      Tapping it opens Our Atlas if installed, else the web landing page
+//      (app/events/[id].tsx): event card, "<name> invited you", friends
+//      going, Get the app. The token is minted on first use.
 
 import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import { Check, Search, Share2, X } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { Check, Link, Search, Share2, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
 import type { ShareTarget } from './share-sheet-context';
 import { useSession } from '@/lib/auth';
+import { eventUrl, getOrCreateInviteToken } from '@/lib/event-invites';
 import { EXTERNAL_EVENT_SHARE_ENABLED } from '@/lib/features';
 import { STATUS_COLORS } from '@/lib/status-colors';
 import { supabase } from '@/lib/supabase';
-
-const EVENT_URL_BASE = 'https://event-planner-plum-chi.vercel.app/events';
 
 type Friend = {
   id: string;
@@ -55,6 +57,10 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SendState>('idle');
   const [nativeBusy, setNativeBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  // The link is the same for every external share of this sheet; mint the
+  // token once, on the first tap, and reuse it.
+  const linkRef = useRef<Promise<string> | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -130,11 +136,31 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
     setTimeout(onClose, 1200);
   }
 
+  function shareLink(): Promise<string> {
+    if (!linkRef.current) {
+      linkRef.current = (userId ? getOrCreateInviteToken(userId) : Promise.resolve(null)).then((token) =>
+        eventUrl(target.eventId, token),
+      );
+    }
+    return linkRef.current;
+  }
+
+  async function handleCopyLink() {
+    const url = await shareLink();
+    try {
+      await Clipboard.setStringAsync(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard unavailable — nothing to show
+    }
+  }
+
   async function handleNativeShare() {
     setNativeBusy(true);
-    const url = `${EVENT_URL_BASE}/${target.eventId}`;
+    const url = await shareLink();
     try {
-      await Share.share({ message: `Check out ${target.title} on Our Atlas: ${url}`, url });
+      await Share.share({ message: `Come to ${target.title} with me on Our Atlas: ${url}`, url });
     } catch {
       // Sharing cancelled by user — swallow.
     }
@@ -235,10 +261,26 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
 
         {EXTERNAL_EVENT_SHARE_ENABLED ? (
         <View className="mt-8 border-t border-white/10 pt-6">
+          <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Invite someone not on Our Atlas</Text>
+          <Pressable
+            onPress={handleCopyLink}
+            className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70">
+            {copied ? (
+              <>
+                <Check size={15} color="#34D399" strokeWidth={3} />
+                <Text className="text-sm font-semibold text-emerald-400">Link copied</Text>
+              </>
+            ) : (
+              <>
+                <Link size={15} color="#F2F2F5" />
+                <Text className="text-sm font-semibold text-[#F2F2F5]">Copy link</Text>
+              </>
+            )}
+          </Pressable>
           <Pressable
             onPress={handleNativeShare}
             disabled={nativeBusy}
-            className="flex-row items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70 disabled:opacity-40">
+            className="mt-2 flex-row items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70 disabled:opacity-40">
             {nativeBusy ? (
               <ActivityIndicator color="#F2F2F5" />
             ) : (
@@ -249,7 +291,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
             )}
           </Pressable>
           <Text className="mt-2 text-center text-[11px] text-[#52525C]">
-            Opens iMessage, mail, or any installed app.
+            They’ll see the event, that you invited them, and who’s going.
           </Text>
         </View>
         ) : null}

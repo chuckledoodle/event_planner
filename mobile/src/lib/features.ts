@@ -16,14 +16,12 @@
 export const PHONE_VERIFICATION_ENABLED = true;
 
 /**
- * "More sharing options" on the event share sheet (system share sheet with
- * an event URL).
+ * External event links on the share sheet: "Copy link" + the system share
+ * sheet, both carrying /events/<id>?invite=<token>.
  *
- * OFF since 2026-09-12: there is no web page and no in-app route for
- * `/events/<id>`, so the link 404s for non-users and opens an unmatched
- * route for users. In-app sharing (event_shares → My Plans inbox) is
- * unaffected. Turn on once the event landing page + route exist; flip
- * `EVENT_URL_BASE` in share-sheet-content.tsx to ouratlas.world at the
- * same time.
+ * ON since 2026-09-30: the /events/[id] route + anon event_invite_preview
+ * RPC exist, and links use ouratlas.world (claimed by 1.0.2+ binaries).
+ * Was OFF 2026-09-12 → 09-30 while the URL 404'd. In-app sharing
+ * (event_shares → My Plans inbox) is independent of this flag.
  */
-export const EXTERNAL_EVENT_SHARE_ENABLED = false;
+export const EXTERNAL_EVENT_SHARE_ENABLED = true;

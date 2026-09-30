@@ -21,7 +21,7 @@ The device-aware web install banner (dismissible) is **live**. Remaining nudges 
 - **Duplicate accounts via Sign in with Apple** — "Hide My Email" returns an app-scoped relay address, so Supabase's email-based auto-linking can't match an existing Google/email user and creates a second account (same person, separate friends + events). Inherent to SIWA: asking for the real email afterwards is exactly what guideline 4 forbids. Remedy if it bites — a "Link Apple/Google" button in Settings calling `supabase.auth.linkIdentity()` (user must already be signed in; needs manual linking enabled in Supabase Auth). Do it *after* 1.0.1 is approved — it changes the login/account surface and shouldn't ride along with a build going back to App Review. Note `linkIdentity` only prevents duplicates; merging two accounts that already exist needs a custom admin Edge Function and is worth building reactively.
 - **Repo rename** — optional `event_planner` → `atlas` for consistency with the product name.
 - **Custom domain `ouratlas.world`** — bought 2026-08-27, not wired up. Touches web *and* native (Universal Links). See "Custom domain: `ouratlas.world`" below.
-- **Event landing page + in-app route for `/events/<id>`** — the share sheet's "More sharing options" is gated OFF (`EXTERNAL_EVENT_SHARE_ENABLED`, 2026-09-12) because the URL 404s on the web and opens an unmatched route in the app. To ship: web page (title/date/venue/Get the app; needs an anon-callable `event_preview(id)` since events RLS requires auth), app route that opens the event sheet, flip `EVENT_URL_BASE` to `ouratlas.world`, then re-enable the flag. First thing after 1.0.2 is live.
+- **Event landing page + in-app route for `/events/<id>` — BUILT 2026-09-30** (`feat/event-invite-links`): `app/events/[id].tsx` + anon `event_invite_preview` RPC; share sheet has Copy link + system share, both `/events/<id>?invite=<generic token>` on `ouratlas.world`; landing shows inviter + friends-going count (counts only), explicit "Add <name> as a friend". Flag `EXTERNAL_EVENT_SHARE_ENABLED` is ON. Open: web `og:` tags per event (static export can't; needs an edge/function or prerender).
 - **Notify when a friend RSVPs to an event I'm going to** — the `rsvp` push only goes to `events.created_by` (user-created events; curated events notify nobody). Idea: also notify attendees when a friend marks going/interested on an event they're going to. Decide volume rules first (friends only? going only? one push per event?). Raised 2026-09-11 from the parents' TestFlight test.
 
 
@@ -49,7 +49,7 @@ in 5 places, 2 web and 3 native.
 | Supabase auth redirect allow-list (dev + prod) | Google OAuth PKCE callback on web | dashboard config |
 | `mobile/app.json` iOS `associatedDomains` | `applinks:...` | **new EAS Build + submission** |
 | `mobile/app.json` Android `intentFilters` host | App Links autoVerify | **new EAS Build** |
-| `invite-link-card.tsx` `INVITE_BASE`, `share-sheet-content.tsx` `EVENT_URL_BASE` | share/invite URL bases | `eas update` (JS-only) |
+| `lib/friend-discovery.ts` `INVITE_URL_BASE`/`PROFILE_URL_BASE`, `lib/event-invites.ts` `EVENT_URL_BASE` | share/invite URL bases (all on `ouratlas.world` since 1.0.2 / 2026-09-30) | `eas update` (JS-only) |
 
 **Ordering trap:** the two URL-base constants look like a safe JS-only change, but a shared link
 pointing at `ouratlas.world` while the installed binary still only claims `...vercel.app` in

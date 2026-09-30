@@ -32,7 +32,7 @@ let didPlaySplash = Platform.OS === 'web';
 // while the PKCE code exchange is in flight.
 // 'invite' and 'p' are share-link landing pages: signed-out web visitors must
 // see the inviter / profile before being asked to install or sign in.
-const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app', 'invite', 'p'];
+const PUBLIC_SEGMENTS = ['privacy', 'terms', 'support', 'auth', 'get-app', 'invite', 'p', 'events'];
 
 // Hardened init: if Sentry or PostHog throw at startup, the app should still
 // launch. Standalone (preview / production) builds are much stricter than the
