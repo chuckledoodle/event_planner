@@ -1,21 +1,19 @@
 // Model fallback chain for LLM calls.
 //
-// Vercel AI Gateway enforces per-model rate limits on the free tier. Cycling
-// across models with separate underlying providers (Mistral, Google, DeepSeek)
-// effectively multiplies our throughput without paying — if the first is
-// capped for this minute, the second still has headroom.
+// Primary: Gemini 2.5 Flash Lite — cheapest of the candidates, fastest first
+// token, 1M context so no scraped page is ever truncated, reliable with
+// Zod-schema structured output. Fallback: Mistral Small, a different provider,
+// so a Google outage doesn't stall the queue. (The team is on paid AI Gateway
+// credits since 2026-09-30, so per-model free-tier caps no longer apply; the
+// chain is for provider resilience, not throughput.)
 //
 // All models here must reliably handle Zod-schema structured output. Small
 // open-weight models on Groq (gpt-oss-20b, gpt-oss-120b) were tried and
 // consistently failed schema validation, so they're excluded.
-//
-// Once we have paid AI Gateway credits, this can shrink to a single cheap
-// model and the loop in classify.ts / extract.ts becomes a no-op.
 
 export const FALLBACK_MODELS: readonly string[] = [
-  'mistral/mistral-small',
   'google/gemini-2.5-flash-lite',
-  'deepseek/deepseek-v3.2',
+  'mistral/mistral-small',
 ]
 
 // Vercel AI Gateway's free-tier rate-limit message is stable enough to match
