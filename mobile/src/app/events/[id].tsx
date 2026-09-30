@@ -54,7 +54,9 @@ function goingLine(inviter: NonNullable<EventInvitePreview['inviter']>): string 
   const verb = inviter.rsvp === 'going' ? 'is going' : 'is interested';
   const n = inviter.friends_going_count ?? 0;
   if (n === 0) return `${inviter.name} ${verb}`;
-  return `${inviter.name} and ${n} ${n === 1 ? 'friend are' : 'friends are'} going`;
+  // Possessive on purpose: the count is the INVITER's friends, and the
+  // reader has no account yet, so "3 friends" would read as theirs.
+  return `${inviter.name} and ${n} of ${inviter.name}’s ${n === 1 ? 'friend is' : 'friends are'} going`;
 }
 
 export default function EventLinkScreen() {
