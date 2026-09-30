@@ -35,7 +35,7 @@ import { classifyEvent } from '../sync-curated-events/classify.ts'
 import { extractEvent } from '../sync-curated-events/extract.ts'
 import { mapWithConcurrency } from '../sync-curated-events/concurrency.ts'
 import { LLM_CONCURRENCY, CLAIM_LIMIT } from '../sync-curated-events/concurrency-config.ts'
-import { isRateLimitError } from '../sync-curated-events/models.ts'
+import { isRetryableModelError } from '../sync-curated-events/models.ts'
 import { parseNyLocalIso } from '../sync-curated-events/time.ts'
 
 export type RunProcessResult = ProcessStats & { queue_depth_after: number }
@@ -120,7 +120,9 @@ async function processRow(
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    if (isRateLimitError(err)) {
+    // Rate-limited OR free-tier-gated: every fallback model refused, so defer
+    // with backoff instead of failing the row on its first attempt.
+    if (isRetryableModelError(err)) {
       const decision = await deferForRateLimit(supabase, row, message)
       return decision === 'retry' ? { kind: 'rate_limited' } : { kind: 'failed_permanent', error: message }
     }
