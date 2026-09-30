@@ -17,30 +17,12 @@ export const EVENT_URL_BASE = 'https://ouratlas.world/events';
 
 /**
  * The caller's generic invite token (invite_links row with no phone
- * target; one per user, RLS-scoped). Created on first use. Null on error.
+ * target; one per user). Minted server-side on first use: clients have no
+ * INSERT on invite_links. Null on error.
  */
-export async function getOrCreateInviteToken(userId: string): Promise<string | null> {
-  const read = () =>
-    supabase
-      .from('invite_links')
-      .select('token')
-      .eq('user_id', userId)
-      .is('target_phone_sha256', null)
-      .maybeSingle();
-  const { data } = await read();
-  if (data?.token) return data.token as string;
-  const { data: inserted, error } = await supabase
-    .from('invite_links')
-    .insert({ user_id: userId })
-    .select('token')
-    .maybeSingle();
-  if (inserted?.token) return inserted.token as string;
-  // Unique-index race (another device inserted first): read again.
-  if (error) {
-    const { data: again } = await read();
-    return (again?.token as string | undefined) ?? null;
-  }
-  return null;
+export async function getOrCreateInviteToken(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_or_create_invite_token');
+  return error ? null : (data as string);
 }
 
 export function eventUrl(eventId: string, inviteToken?: string | null): string {

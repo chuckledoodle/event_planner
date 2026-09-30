@@ -28,6 +28,7 @@ import { useSession } from '@/lib/auth';
 import { clipboardPayload, stashDeferredLink } from '@/lib/deferred-link';
 import { eventInvitePreview, type EventInvitePreview } from '@/lib/event-invites';
 import { eventVenueLabel } from '@/lib/event-location';
+import { setPendingEventOpen } from '@/lib/pending-event-open';
 import { supabase } from '@/lib/supabase';
 
 type State =
@@ -56,7 +57,7 @@ function goingLine(inviter: NonNullable<EventInvitePreview['inviter']>): string 
   if (n === 0) return `${inviter.name} ${verb}`;
   // Possessive on purpose: the count is the INVITER's friends, and the
   // reader has no account yet, so "3 friends" would read as theirs.
-  return `${inviter.name} and ${n} of ${inviter.name}’s ${n === 1 ? 'friend is' : 'friends are'} going`;
+  return `${inviter.name} and ${n} of ${inviter.name}’s friends ${n === 1 ? 'is' : 'are'} going`;
 }
 
 export default function EventLinkScreen() {
@@ -64,7 +65,7 @@ export default function EventLinkScreen() {
   const token = typeof invite === 'string' && invite.length > 0 ? invite : null;
   const router = useRouter();
   const { session, loading } = useSession();
-  const { openEvent, closeEvent, bumpRefresh } = useEventSheet();
+  const { closeEvent, bumpRefresh } = useEventSheet();
   const { closeFriend } = useFriendSheet();
   const { closeShare } = useShareSheet();
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -104,18 +105,12 @@ export default function EventLinkScreen() {
     Linking.openURL(APP_STORE_URL);
   }
 
+  // Presenting the sheet here (or right after router.replace) is lost in
+  // the route transition; PushBridge opens it once the tab shell is up.
   function viewEvent() {
     if (state.kind !== 'ready') return;
-    const ev = state.event;
+    setPendingEventOpen(state.event.id);
     router.replace('/');
-    openEvent(ev.id, {
-      title: ev.title,
-      date: ev.date,
-      venueName: ev.venue_name,
-      externalUrl: ev.external_url,
-      source: ev.source,
-      admissionType: ev.admission_type,
-    });
   }
 
   async function addFriend() {

@@ -104,3 +104,40 @@ $$;
 
 revoke all on function public.event_invite_preview(uuid, uuid) from public;
 grant execute on function public.event_invite_preview(uuid, uuid) to anon, authenticated;
+
+-- ------------------------------------------------------------
+-- get_or_create_invite_token: the share sheet's generic token
+-- ------------------------------------------------------------
+-- Clients lost INSERT on invite_links in the 2026-09-11 hardening (rows
+-- are minted by SECURITY DEFINER RPCs only), so the share sheet asks for
+-- its generic row here. One per user (partial unique index); reused
+-- forever, same as the profile share link.
+create or replace function public.get_or_create_invite_token()
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller uuid := auth.uid();
+  result uuid;
+begin
+  if caller is null then
+    raise exception 'unauthenticated';
+  end if;
+  select token into result
+    from public.invite_links
+    where user_id = caller and target_phone_sha256 is null;
+  if result is null then
+    insert into public.invite_links (user_id)
+      values (caller)
+      on conflict (user_id) where target_phone_sha256 is null do update
+        set user_id = excluded.user_id
+      returning token into result;
+  end if;
+  return result;
+end;
+$$;
+
+revoke all on function public.get_or_create_invite_token() from public;
+grant execute on function public.get_or_create_invite_token() to authenticated;

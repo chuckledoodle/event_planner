@@ -138,9 +138,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
 
   function shareLink(): Promise<string> {
     if (!linkRef.current) {
-      linkRef.current = (userId ? getOrCreateInviteToken(userId) : Promise.resolve(null)).then((token) =>
-        eventUrl(target.eventId, token),
-      );
+      linkRef.current = getOrCreateInviteToken().then((token) => eventUrl(target.eventId, token));
     }
     return linkRef.current;
   }

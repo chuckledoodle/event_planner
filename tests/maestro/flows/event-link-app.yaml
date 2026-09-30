@@ -1,0 +1,30 @@
+# In-app landing for /events/<id>?invite=<token> as a signed-in user who is
+# not yet friends with the inviter: card + "Add <name> as a friend" → tap →
+# connected. Needs -e EVENT_URL (custom scheme) plus the login env of run.sh.
+#   maestro test -e EMAIL=... -e PASSWORD=... -e EVENT_URL="atlas://events/<id>?invite=<token>" event-link-app.yaml
+appId: com.chuckgerard.atlas
+---
+- runFlow: _connect-and-login.yaml
+- openLink: ${EVENT_URL}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible: ".*invited you"
+    timeout: 30000
+- assertVisible: "Chelsea Flea.*"
+- assertVisible: "Jon Test and 1 of Jon Test’s friends is going"
+- assertVisible: "View event"
+- takeScreenshot: event-link-app-landing
+- tapOn: "Add Jon Test as a friend"
+- extendedWaitUntil:
+    visible: "You and Jon Test are now friends."
+    timeout: 15000
+- takeScreenshot: event-link-app-connected
+- tapOn: "View event"
+- extendedWaitUntil:
+    visible: "Interested"
+    timeout: 20000
+- takeScreenshot: event-link-app-event-sheet
