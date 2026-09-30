@@ -1,12 +1,13 @@
-// Deferred deep links: an invite token or profile code that arrived before
-// the app was installed (or before sign-in) and must survive until the
-// right moment -- the Settings phone field for invites, first landing for profiles.
+// Deferred deep links: an invite token, profile code, or event link that
+// arrived before the app was installed (or before sign-in) and must survive
+// until the right moment -- the Settings phone field for invites, first
+// landing for profiles and events.
 //
 // Two sources:
 //   1. The app itself opening /invite/<token> or /p/<code> while signed out.
 //   2. The web landing page writing `ouratlas:invite:<token>` /
-//      `ouratlas:profile:<code>` to the clipboard before sending the visitor
-//      to the App Store. Reading the clipboard triggers the iOS paste prompt,
+//      `ouratlas:profile:<code>` / `ouratlas:event:<id>[:<token>]` to the
+//      clipboard before sending the visitor to the App Store. Reading the clipboard triggers the iOS paste prompt,
 //      so it's only attempted from an explicit user tap (see onboarding).
 //
 // Storage is AsyncStorage, same best-effort stance as last-auth-provider.
@@ -16,19 +17,36 @@ import * as Clipboard from 'expo-clipboard';
 
 export type DeferredLink =
   | { kind: 'invite'; token: string }
-  | { kind: 'profile'; code: string };
+  | { kind: 'profile'; code: string }
+  // An event share link. `token` is the phone invite that rode along
+  // (/events/<id>?invite=<token>), or null for a plain event link.
+  | { kind: 'event'; eventId: string; token: string | null };
 
 const KEY = 'deferred_link';
-const CLIPBOARD_RE = /^ouratlas:(invite|profile):([A-Za-z0-9-]{8,})$/;
+const CLIPBOARD_RE = /^ouratlas:(invite|profile|event):([A-Za-z0-9-]{8,})(?::([A-Za-z0-9-]{8,}))?$/;
 
 export function clipboardPayload(link: DeferredLink): string {
-  return link.kind === 'invite' ? `ouratlas:invite:${link.token}` : `ouratlas:profile:${link.code}`;
+  switch (link.kind) {
+    case 'invite':
+      return `ouratlas:invite:${link.token}`;
+    case 'profile':
+      return `ouratlas:profile:${link.code}`;
+    case 'event':
+      return link.token ? `ouratlas:event:${link.eventId}:${link.token}` : `ouratlas:event:${link.eventId}`;
+  }
 }
 
 export function parseClipboardPayload(text: string): DeferredLink | null {
   const m = CLIPBOARD_RE.exec(text.trim());
   if (!m) return null;
-  return m[1] === 'invite' ? { kind: 'invite', token: m[2] } : { kind: 'profile', code: m[2] };
+  switch (m[1]) {
+    case 'invite':
+      return { kind: 'invite', token: m[2] };
+    case 'profile':
+      return { kind: 'profile', code: m[2] };
+    default:
+      return { kind: 'event', eventId: m[2], token: m[3] ?? null };
+  }
 }
 
 export async function stashDeferredLink(link: DeferredLink): Promise<void> {
