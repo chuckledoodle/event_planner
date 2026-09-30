@@ -59,15 +59,22 @@ const SYSTEM_PROMPT =
   `INCLUDE events like: author talks, panels, film screenings and series, concerts and DJ sets, comedy shows ` +
   `(stand-up, improv, sketch), open mics, bar/brewery trivia and open jam sessions, dance parties and ` +
   `after-hours nights, beer/wine festivals and venue parties, adult workshops, book clubs, guided tours, ` +
-  `twilight/after-hours programs, and open studios.\n\n` +
+  `twilight/after-hours programs, open studios, and drop-in fitness or dance-fitness classes (yoga, Zumba, ` +
+  `Shape Up NYC → wellness).\n\n` +
   `EXCLUDE events like: children's or teen programming, storytimes, homework help, ESL / literacy classes, ` +
   `résumé and job-search help, senior center activities, memory-care programs, board meetings, ` +
-  `computer-basics classes, business services (notary, tax help), and instructional classes ` +
-  `(skate lessons, fitness classes, cooking lessons). Members-only and livestream/Zoom-only events ` +
+  `computer-basics classes, business services (notary, tax help), and multi-session courses or lessons ` +
+  `where attendees are students (skate lessons, cooking lessons, "Part 2 of 2" software courses). ` +
+  `Members-only and livestream/Zoom-only events ` +
   `should be excluded. A routine beer/product release with no event around it is not relevant.\n\n` +
+  `Audience tags are unreliable: NYPL applies "50+" to most general adult programming, so treat ` +
+  `"Adults, 50+" as open to all adults and judge the event by its title and description. Exclude as ` +
+  `senior programming only when the event itself says so (e.g. "Creative Aging", "Senior", ` +
+  `"for adults 50 and older", memory programs).\n\n` +
   `Few-shot calls: free improv mic → relevant (comedy); brewery trivia night → relevant (community); ` +
   `open bluegrass jam → relevant (music); beer festival → relevant; themed 21+ dance night → relevant ` +
-  `(nightlife); "Skaterobics" class or beginner skate lesson → not relevant; routine can release → not ` +
+  `(nightlife); drop-in Zumba or Shape Up NYC class → relevant (wellness); beginner skate lesson → not ` +
+  `relevant; routine can release → not ` +
   `relevant; virtual/Zoom lecture → not relevant.\n\n` +
   `The 'reason' field must quote a specific phrase from the title or description as evidence — do not invent ` +
   `justifications. If the source description is 3 sentences or fewer and free of marketing fluff, return ` +

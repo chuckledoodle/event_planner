@@ -84,15 +84,21 @@ const SYSTEM_PROMPT =
   `INCLUDE events like: author talks, panels, film screenings and series, concerts and DJ sets, comedy ` +
   `shows (stand-up, improv, sketch), open mics, bar/brewery trivia and open jam sessions, dance parties ` +
   `and after-hours nights, beer/wine festivals and venue parties, adult workshops, book clubs, guided ` +
-  `tours, twilight/after-hours programs, and open studios.\n\n` +
+  `tours, twilight/after-hours programs, open studios, and drop-in fitness or dance-fitness classes ` +
+  `(yoga, Zumba, Shape Up NYC → wellness).\n\n` +
   `EXCLUDE events like: children's or teen programming, storytimes, homework help, ESL / literacy classes, ` +
   `résumé and job-search help, senior center activities, memory-care programs, board meetings, ` +
-  `computer-basics classes, business services, and instructional classes (skate lessons, fitness classes, ` +
-  `cooking lessons). MEMBERS-ONLY and livestream/Zoom-only events should be excluded (mark not relevant). ` +
+  `computer-basics classes, business services, and multi-session courses or lessons where attendees are ` +
+  `students (skate lessons, cooking lessons, "Part 2 of 2" software courses). MEMBERS-ONLY and ` +
+  `livestream/Zoom-only events should be excluded (mark not relevant). ` +
   `A routine beer/product release with no event around it is not relevant.\n\n` +
+  `Do not exclude an event merely because it lists "50+" among its audiences; exclude as senior ` +
+  `programming only when the page itself says it is for older adults (e.g. "Creative Aging", ` +
+  `"for adults 50 and older").\n\n` +
   `Few-shot calls: free improv mic → relevant (comedy); brewery trivia night → relevant (community); ` +
-  `open bluegrass jam → relevant (music); themed 21+ dance night → relevant (nightlife); "Skaterobics" ` +
-  `class or beginner skate lesson → not relevant; routine can release → not relevant; virtual/Zoom ` +
+  `open bluegrass jam → relevant (music); themed 21+ dance night → relevant (nightlife); drop-in Zumba ` +
+  `or Shape Up NYC class → relevant (wellness); beginner skate lesson → not relevant; routine can ` +
+  `release → not relevant; virtual/Zoom ` +
   `lecture → not relevant.\n\n` +
   `Anti-hallucination: 'reason' must quote a phrase verbatim from the page. Don't invent dates, ` +
   `addresses, or prices. Return null for any field the page doesn't clearly state.\n\n` +
