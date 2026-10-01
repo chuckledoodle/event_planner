@@ -29,6 +29,7 @@ import {
   View,
 } from 'react-native';
 
+import DatingModeToggle from '@/components/dating/dating-mode-toggle';
 import PhoneNumberField from '@/components/profile/phone-number-field';
 import { isProfileComplete, useSession, type Profile } from '@/lib/auth';
 import { PHONE_VERIFICATION_ENABLED } from '@/lib/features';
@@ -303,6 +304,7 @@ export default function SettingsPanel() {
               onToggleHelp={() => setOpenHelp(openHelp === 'discoverable' ? null : 'discoverable')}
               helpText="When on, people who share a mutual friend with you can see you and your events in their friend-of-friend list. Turn off to be visible only to your direct friends."
             />
+            {session ? <DatingModeToggle userId={session.user.id} /> : null}
           </View>
         </View>
 
