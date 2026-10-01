@@ -31,15 +31,14 @@ export default function DateScreen() {
     <SafeAreaView className="flex-1 bg-[#080D16]">
       <AtlasBackground />
       <ScrollView contentContainerClassName="px-6 pt-4 pb-12">
-        <Text className="text-2xl font-bold text-[#F2F2F5]">Date</Text>
         {!enabled ? (
-          <Text className="mt-3 text-sm leading-relaxed text-[#8E8E98]">
+          <Text className="text-sm leading-relaxed text-[#8E8E98]">
             Turn on Discover Date mode in Profile → Settings to see this deck.
           </Text>
         ) : (
           <>
             {!DISCOVER_DATE_LIVE ? (
-              <View className="mt-3 rounded-xl border border-[#3B7DD8]/40 bg-[#3B7DD8]/15 px-3 py-2.5">
+              <View className="rounded-xl border border-[#3B7DD8]/40 bg-[#3B7DD8]/15 px-3 py-2.5">
                 <Text className="text-xs font-semibold text-[#F2F2F5]">Not live yet</Text>
                 <Text className="mt-1 text-xs leading-relaxed text-[#C7C7CF]">
                   This is a preview of your deck. Discover Date opens once enough people in NYC have
