@@ -16,7 +16,7 @@ import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-shee
 import { Image } from 'expo-image';
 import { Check, Search, Share2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Share, Text, View } from 'react-native';
 
 import type { ShareTarget } from './share-sheet-context';
 import { useSession } from '@/lib/auth';
@@ -145,8 +145,13 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   async function handleNativeShare() {
     setNativeBusy(true);
     const url = await shareLink();
+    // No "on Our Atlas": the event isn't hosted here, and the link preview
+    // + landing page carry the brand. iOS: the URL goes in `url` only --
+    // with it in `message` too, Messages pastes the link twice (seen
+    // 2026-10-01). Android ignores `url`, so there it rides in the text.
+    const text = `Want to come to ${target.title} with me?`;
     try {
-      await Share.share({ message: `Come to ${target.title} with me on Our Atlas: ${url}`, url });
+      await Share.share(Platform.OS === 'ios' ? { message: text, url } : { message: `${text} ${url}` });
     } catch {
       // Sharing cancelled by user — swallow.
     }
