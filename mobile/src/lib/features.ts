@@ -25,3 +25,14 @@ export const PHONE_VERIFICATION_ENABLED = true;
  * (event_shares → My Plans inbox) is independent of this flag.
  */
 export const EXTERNAL_EVENT_SHARE_ENABLED = true;
+
+/**
+ * Discover Date mode is open (pool-density gate passed).
+ *
+ * OFF since 2026-10-01: the mode ships as a waitlist. Opting in creates a
+ * dating_profiles row and shows the Date tab with placeholder cards; the
+ * real deck, ranking and the push to waitlisted users land when this flips.
+ * The gate becomes server-side once a pool exists; until then this constant
+ * is the gate.
+ */
+export const DISCOVER_DATE_LIVE = false;
