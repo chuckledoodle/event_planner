@@ -1,6 +1,6 @@
 # Discover Date mode
 
-Status: **waitlist build on `feat/discover-date`** (2026-10-01). Dev migration applied; prod not touched. Not device-tested yet.
+Status: **merged to main (PR #40, 2026-10-01)**. Migration on dev + prod. Web live on ouratlas.world. Native: pending `eas update --environment production --channel production` (1.0.2). Not device-tested yet.
 
 ## What ships now
 - Settings → Our Atlas → last row: "Discover Date mode" toggle + ⓘ explainer (spec copy; "Remove dating profile" link when a profile exists).
@@ -21,6 +21,5 @@ Status: **waitlist build on `feat/discover-date`** (2026-10-01). Dev migration a
 RFD ranking, pool rules (contact exclusion via mutual-contact edges, FoF toggle UI — column exists), gate threshold + server-side gate, push to waitlisted users, deck cadence + exploration slots, post-event prompt. See spec in PR / chat (2026-10-01).
 
 ## Next
-1. Device test (toggle, opt-in, pause, remove, tab show/hide, web nav).
-2. Prod migration when the branch merges (say "prod").
-3. Ship via `eas update --environment production` + web deploy.
+1. `eas update --environment production --channel production` (Chuck).
+2. Device test (toggle, opt-in, pause, remove, tab show/hide, web nav).
