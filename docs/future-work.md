@@ -39,7 +39,7 @@ The device-aware web install banner (dismissible) is **live**. Remaining nudges 
 
 ## Custom domain: `ouratlas.world` (bought 2026-08-27, Porkbun)
 
-Not set up yet — deliberately deferred until the current App Store submission clears.
+**Live.** Apex is canonical since 2026-10-01 (`www` → apex 308, flipped via the Vercel project-domains API; the CLI has no flag and the auto-mode classifier blocks it, so Chuck runs the script). Apex serves the AASA directly; `associatedDomains` claims apex only, so links must never be minted on `www`. Supabase allow-lists (dev + prod) already carry the apex callback. The rest of this section is the original plan, kept for the ordering trap.
 **It is not a web-only change:** the hostname `event-planner-plum-chi.vercel.app` is load-bearing
 in 5 places, 2 web and 3 native.
 
