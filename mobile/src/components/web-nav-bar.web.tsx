@@ -8,11 +8,13 @@
 // [Legal dropdown].
 
 import { type Href, usePathname, useRouter } from 'expo-router';
-import { Apple, Calendar, ChevronDown, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
+import { Apple, Calendar, ChevronDown, Heart, Sparkles, User, Users, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { APP_STORE_URL } from '@/lib/app-store';
+import { useSession } from '@/lib/auth';
+import { useDatingModeEnabled } from '@/lib/dating-profile';
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
 import { useUnreadShareCount } from '@/lib/shared-events';
 
@@ -25,9 +27,13 @@ const BADGE = '#3B7DD8';
 
 type NavDef = { href: Href; label: string; icon: LucideIcon };
 
+// Date sits between Discover and My Plans and only renders while the
+// user's Discover Date mode is on.
+const DATE_NAV: NavDef = { href: '/date', label: 'Date', icon: Heart };
 const NAV: NavDef[] = [
   { href: '/', label: 'Friends', icon: Users },
   { href: '/discover', label: 'Discover', icon: Sparkles },
+  DATE_NAV,
   { href: '/my-plans', label: 'My Plans', icon: Calendar },
   { href: '/profile', label: 'Profile', icon: User },
 ];
@@ -43,6 +49,9 @@ export default function WebNavBar() {
   const router = useRouter();
   const unreadShares = useUnreadShareCount();
   const pendingFriendReqs = useIncomingFriendRequestCount();
+  const { session } = useSession();
+  const datingEnabled = useDatingModeEnabled(session?.user.id);
+  const nav = datingEnabled ? NAV : NAV.filter((n) => n !== DATE_NAV);
 
   const badgeFor = (href: string): string | undefined => {
     const n = href === '/my-plans' ? unreadShares : href === '/profile' ? pendingFriendReqs : 0;
@@ -54,7 +63,7 @@ export default function WebNavBar() {
     <View style={styles.bar}>
       <Brand />
       <View style={styles.tabRow}>
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <NavItem
             key={String(n.href)}
             def={n}

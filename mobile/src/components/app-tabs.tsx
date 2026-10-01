@@ -1,14 +1,18 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
 import { Colors } from '@/constants/theme';
+import { useSession } from '@/lib/auth';
+import { useDatingModeEnabled } from '@/lib/dating-profile';
 import { useIncomingFriendRequestCount } from '@/lib/friend-requests';
 import { useUnreadShareCount } from '@/lib/shared-events';
 
-// Tab order (left to right): Friends → Discover → My Plans → Profile.
+// Tab order (left to right): Friends → Discover → [Date] → My Plans → Profile.
+// Date only shows while the user's Discover Date mode is on (`hidden` otherwise).
 // Each tab's icon uses an SF Symbol on iOS (native + scales cleanly with the
 // system tab bar) with the old home.png as a fallback src for other targets.
 // - Friends: `person.3.fill` — communal, "your people on the map"
 // - Discover: `sparkles` — featured / curated events
+// - Date: `heart.fill` — Discover Date deck
 // - My Plans: `calendar` — literal
 // - Profile: `person.crop.circle.fill` — standard identity icon
 //
@@ -20,6 +24,8 @@ import { useUnreadShareCount } from '@/lib/shared-events';
 // this back through a per-screen theme signal, not the system setting.
 export default function AppTabs() {
   const colors = Colors.dark;
+  const { session } = useSession();
+  const datingEnabled = useDatingModeEnabled(session?.user.id);
   const unreadShares = useUnreadShareCount();
   const pendingFriendReqs = useIncomingFriendRequestCount();
   // iOS caps native tab badges visually — show "99+" for anything over 99.
@@ -44,6 +50,15 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>Discover</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf="sparkles"
+          src={require('@/assets/images/tabIcons/home.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="date" hidden={!datingEnabled}>
+        <NativeTabs.Trigger.Label>Date</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf="heart.fill"
           src={require('@/assets/images/tabIcons/home.png')}
           renderingMode="template"
         />
