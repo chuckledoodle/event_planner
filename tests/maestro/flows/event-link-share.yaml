@@ -1,4 +1,4 @@
-# Share sheet: Copy link + system share are offered under the friend picker.
+# Share sheet: the invite-link button is offered above the friend picker.
 #   maestro test -e EMAIL=... -e PASSWORD=... event-link-share.yaml
 appId: com.chuckgerard.atlas
 ---
@@ -16,16 +16,10 @@ appId: com.chuckgerard.atlas
     visible: "Interested"
     timeout: 20000
 - tapOn: "Share"
+# The invite section sits above the friend list: visible with no scroll.
 - extendedWaitUntil:
-    visible: "Search friends"
+    visible: "Invite someone not on Our Atlas"
     timeout: 15000
-- scrollUntilVisible:
-    element: "More sharing options"
-    direction: DOWN
-- assertVisible: "Invite someone not on Our Atlas"
+- assertVisible: "Share invite link"
+- assertVisible: "Search friends"
 - takeScreenshot: event-link-share-sheet
-- tapOn: "Copy link"
-- extendedWaitUntil:
-    visible: "Link copied"
-    timeout: 10000
-- takeScreenshot: event-link-share-copied
