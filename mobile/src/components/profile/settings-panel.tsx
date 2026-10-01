@@ -12,7 +12,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { Check, ChevronRight } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -548,20 +548,20 @@ function PrivacyToggle({
   );
 }
 
-// Help & support opens the same Support page the App Store links to; the
-// page ends with the contact address for questions and feedback.
+// Help and Support opens the same Support page the App Store links to; the
+// page ends with the contact address for questions and feedback. Styled
+// like the Notifications card header (2026-10-01): the whole card is the
+// tap target, with a right-pointing glyph since it navigates instead of
+// expanding.
 function SupportSection() {
   const router = useRouter();
   return (
-    <View className="mt-8 rounded-2xl border border-white/10 bg-[#0F1523] p-5">
-      <Text className="text-xs uppercase tracking-wider text-[#52525C]">Support</Text>
-      <Pressable
-        onPress={() => router.push(Platform.OS === 'web' ? '/support' : '/(app)/profile/support')}
-        accessibilityRole="button"
-        className="mt-3 flex-row items-center justify-between py-2 active:opacity-70">
-        <Text className="text-sm text-[#F2F2F5]">Help & support</Text>
-        <ChevronRight size={16} color="#52525C" />
-      </Pressable>
-    </View>
+    <Pressable
+      onPress={() => router.push(Platform.OS === 'web' ? '/support' : '/(app)/profile/support')}
+      accessibilityRole="button"
+      className="mt-8 flex-row items-center justify-between rounded-2xl border border-white/10 bg-[#0F1523] p-5 active:opacity-70">
+      <Text className="text-xs uppercase tracking-wider text-[#52525C]">Help and Support</Text>
+      <Text className="text-xs text-[#52525C]">▸</Text>
+    </Pressable>
   );
 }
