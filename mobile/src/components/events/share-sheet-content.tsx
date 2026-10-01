@@ -1,19 +1,20 @@
-// Share sheet body. Two ways to share:
-//   1) Friend picker with search + multi-select + explicit "Share" button.
+// Share sheet body. Two ways to share, invite link first so it is visible
+// without scrolling past the friend list (2026-10-01):
+//   1) 'Share invite link' → the event URL with the sender's generic invite
+//      token (/events/<id>?invite=<token>) through the system share sheet
+//      (Messages, WhatsApp, mail; iOS puts Copy in there too, so there is
+//      no separate copy button). Tapping it opens Our Atlas if installed,
+//      else the web landing page (app/events/[id].tsx): event card,
+//      "<name> invited you", friends going, Get the app. Token minted on
+//      first use.
+//   2) Friend picker with search + multi-select + explicit "Share" button.
 //      On submit, batch-inserts rows into event_shares. Recipients don't get
 //      notified yet (follow-up when push infrastructure lands); this stores
 //      the intent so we have data to notify on later.
-//   2) 'Copy link' / 'More sharing options' → the event URL with the
-//      sender's generic invite token (/events/<id>?invite=<token>), via the
-//      clipboard or the system share sheet (Messages, WhatsApp, mail, ...).
-//      Tapping it opens Our Atlas if installed, else the web landing page
-//      (app/events/[id].tsx): event card, "<name> invited you", friends
-//      going, Get the app. The token is minted on first use.
 
 import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
-import * as Clipboard from 'expo-clipboard';
-import { Check, Link, Search, Share2, X } from 'lucide-react-native';
+import { Check, Search, Share2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
@@ -57,9 +58,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SendState>('idle');
   const [nativeBusy, setNativeBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  // The link is the same for every external share of this sheet; mint the
-  // token once, on the first tap, and reuse it.
+  // Mint the token once, on the first tap, and reuse it.
   const linkRef = useRef<Promise<string> | null>(null);
 
   const load = useCallback(async () => {
@@ -143,17 +142,6 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
     return linkRef.current;
   }
 
-  async function handleCopyLink() {
-    const url = await shareLink();
-    try {
-      await Clipboard.setStringAsync(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard unavailable — nothing to show
-    }
-  }
-
   async function handleNativeShare() {
     setNativeBusy(true);
     const url = await shareLink();
@@ -185,7 +173,30 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
           </Text>
         </View>
 
-        <View className="mt-5 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
+        {EXTERNAL_EVENT_SHARE_ENABLED ? (
+          <View className="mt-5 border-b border-white/10 pb-5">
+            <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Invite someone not on Our Atlas</Text>
+            <Pressable
+              onPress={handleNativeShare}
+              disabled={nativeBusy}
+              className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-[#3B7DD8]/40 bg-[#3B7DD8]/10 px-4 py-3 active:opacity-70 disabled:opacity-40">
+              {nativeBusy ? (
+                <ActivityIndicator color="#F2F2F5" />
+              ) : (
+                <>
+                  <Share2 size={15} color="#F2F2F5" />
+                  <Text className="text-sm font-semibold text-[#F2F2F5]">Share invite link</Text>
+                </>
+              )}
+            </Pressable>
+            <Text className="mt-2 text-center text-[11px] text-[#52525C]">
+              Messages, mail, copy, or any app. They’ll see the event, that you invited them, and who’s going.
+            </Text>
+          </View>
+        ) : null}
+
+        <Text className="mt-5 text-xs font-semibold uppercase tracking-wider text-[#52525C]">Friends on Our Atlas</Text>
+        <View className="mt-3 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
           <Search size={14} color="#8E8E98" />
           <BottomSheetTextInput
             value={query}
@@ -257,42 +268,6 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
           )}
         </Pressable>
 
-        {EXTERNAL_EVENT_SHARE_ENABLED ? (
-        <View className="mt-8 border-t border-white/10 pt-6">
-          <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Invite someone not on Our Atlas</Text>
-          <Pressable
-            onPress={handleCopyLink}
-            className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70">
-            {copied ? (
-              <>
-                <Check size={15} color="#34D399" strokeWidth={3} />
-                <Text className="text-sm font-semibold text-emerald-400">Link copied</Text>
-              </>
-            ) : (
-              <>
-                <Link size={15} color="#F2F2F5" />
-                <Text className="text-sm font-semibold text-[#F2F2F5]">Copy link</Text>
-              </>
-            )}
-          </Pressable>
-          <Pressable
-            onPress={handleNativeShare}
-            disabled={nativeBusy}
-            className="mt-2 flex-row items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 active:opacity-70 disabled:opacity-40">
-            {nativeBusy ? (
-              <ActivityIndicator color="#F2F2F5" />
-            ) : (
-              <>
-                <Share2 size={15} color="#F2F2F5" />
-                <Text className="text-sm font-semibold text-[#F2F2F5]">More sharing options</Text>
-              </>
-            )}
-          </Pressable>
-          <Text className="mt-2 text-center text-[11px] text-[#52525C]">
-            They’ll see the event, that you invited them, and who’s going.
-          </Text>
-        </View>
-        ) : null}
       </BottomSheetScrollView>
     </>
   );
