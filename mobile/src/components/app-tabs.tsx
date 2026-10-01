@@ -1,4 +1,6 @@
+import { useRouter, usePathname, type Href } from 'expo-router';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { useEffect, useRef } from 'react';
 
 import { Colors } from '@/constants/theme';
 import { useSession } from '@/lib/auth';
@@ -26,6 +28,7 @@ export default function AppTabs() {
   const colors = Colors.dark;
   const { session } = useSession();
   const datingEnabled = useDatingModeEnabled(session?.user.id);
+  useKeepFocusAcrossTabSetChange(datingEnabled);
   const unreadShares = useUnreadShareCount();
   const pendingFriendReqs = useIncomingFriendRequestCount();
   // iOS caps native tab badges visually — show "99+" for anything over 99.
@@ -85,4 +88,35 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
     </NativeTabs>
   );
+}
+
+// expo-router keys its NativeTabsView on the set of visible tabs, so
+// toggling Date's `hidden` remounts the whole bar; on mount the native bar
+// reports tab 0 (Friends) as a user tap and the navigator jumps there
+// (2026-10-01, Chuck: toggling in Settings flipped to Friends). Remember
+// where we were when the set changes and steer back if the remount moved
+// us. The window is short so a real tap right after is never undone.
+const RESTORE_WINDOW_MS = 600;
+function useKeepFocusAcrossTabSetChange(datingEnabled: boolean) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const lastPath = useRef(pathname);
+  const restoreTo = useRef<string | null>(null);
+
+  // The tab set changes exactly when datingEnabled does: pin where we are.
+  useEffect(() => {
+    restoreTo.current = lastPath.current;
+    const t = setTimeout(() => { restoreTo.current = null; }, RESTORE_WINDOW_MS);
+    return () => clearTimeout(t);
+  }, [datingEnabled]);
+
+  // If the remount moved us off the pinned tab, go back.
+  useEffect(() => {
+    const target = restoreTo.current;
+    if (target && pathname !== target) {
+      restoreTo.current = null;
+      router.navigate(target as Href);
+    }
+    lastPath.current = pathname;
+  }, [pathname, router]);
 }
