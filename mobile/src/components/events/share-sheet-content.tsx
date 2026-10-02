@@ -17,6 +17,7 @@ import { Image } from 'expo-image';
 import { Check, Search, Share2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Share, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ShareTarget } from './share-sheet-context';
 import { useSession } from '@/lib/auth';
@@ -41,6 +42,7 @@ type FriendshipRow = {
 type SendState = 'idle' | 'sending' | 'sent';
 
 export default function ShareSheetContent({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const userId = session?.user.id;
 
@@ -159,7 +161,7 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <Pressable
         onPress={onClose}
         hitSlop={12}
@@ -169,7 +171,8 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
       </Pressable>
 
       <BottomSheetScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16 }}
         keyboardShouldPersistTaps="handled">
         <View className="pr-10">
           <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Share</Text>
@@ -249,10 +252,15 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
           )}
         </View>
 
+      </BottomSheetScrollView>
+
+      {/* Pinned below the list so it's visible without scrolling, however
+          long the friend list is (2026-10-01, Chuck). */}
+      <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) }}>
         <Pressable
           onPress={handleShare}
           disabled={selected.size === 0 || state !== 'idle'}
-          className={`mt-6 flex-row items-center justify-center gap-2 rounded-xl px-4 py-3 active:opacity-80 disabled:opacity-40 ${
+          className={`flex-row items-center justify-center gap-2 rounded-xl px-4 py-3 active:opacity-80 disabled:opacity-40 ${
             state === 'sent' ? 'bg-emerald-600' : 'bg-[#3B7DD8]'
           }`}>
           {state === 'sending' ? (
@@ -272,9 +280,8 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
             </Text>
           )}
         </Pressable>
-
-      </BottomSheetScrollView>
-    </>
+      </View>
+    </View>
   );
 }
 

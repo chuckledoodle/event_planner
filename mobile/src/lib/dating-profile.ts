@@ -2,7 +2,8 @@
 // filters). Owner-only RLS; see 20261001120000_dating_profiles.sql.
 //
 // One row per user. Toggle off = enabled:false (paused, row kept so
-// re-enabling is instant). "Remove dating profile" = delete.
+// re-enabling is instant). No client-side delete; the row goes with the
+// account (ON DELETE CASCADE).
 //
 // The row is held in a small module-level store so the tab bar (shows the
 // Date tab when enabled), Settings (the toggle) and the Date screen all see
@@ -112,19 +113,6 @@ export async function setDatingEnabled(userId: string, enabled: boolean): Promis
     console.warn('[dating-profile] toggle failed:', error.message);
     publish(prev);
     return { ok: false, msg: SAVE_FAILED };
-  }
-  return { ok: true };
-}
-
-/** "Remove dating profile": delete the row. Filters are gone. */
-export async function deleteDatingProfile(userId: string): Promise<DatingOpResult> {
-  const prev = current;
-  publish(null);
-  const { error } = await supabase.from('dating_profiles').delete().eq('user_id', userId);
-  if (error) {
-    console.warn('[dating-profile] delete failed:', error.message);
-    publish(prev);
-    return { ok: false, msg: "Couldn't remove. Check your connection and try again." };
   }
   return { ok: true };
 }
