@@ -39,7 +39,7 @@ export default function GetAppScreen() {
             Get Our Atlas for iPhone
           </Text>
           <Text style={{ color: '#8E8E98', fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10 }}>
-            The app is the best way to use Atlas — push notifications when friends make plans, a
+            The app is the best way to use Our Atlas — push notifications when friends make plans, a
             native map, and it&apos;s faster than the web. Scan the code with your iPhone camera.
           </Text>
 

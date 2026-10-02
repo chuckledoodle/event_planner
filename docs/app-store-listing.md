@@ -3,7 +3,7 @@
 Paste-ready copy for each field. All lengths respect Apple's caps.
 
 **Note on names**:
-- **App Store name** (public, in search results): `Our Atlas` (Name field) + `Together in the City` (Subtitle field). Apple renders these on two lines; the em-dash convention used in docs is shorthand.
+- **App Store name** (public, in search results): `Our Atlas` (Name field) + `See what's on. See who's going` (Subtitle field, 30 chars exactly; was `Together in the City` until 2026-10-01). Apple renders these on two lines; the em-dash convention used in docs is shorthand.
 - **On-device icon caption** (from `app.json` `name` field): `Our Atlas`
 - **Bundle ID** (permanent): `com.chuckgerard.atlas` — the lowercase `atlas` in the bundle ID is immutable post-submission and stays as-is.
 
@@ -12,7 +12,7 @@ Paste-ready copy for each field. All lengths respect Apple's caps.
 | Field | Value |
 |---|---|
 | App name | `Our Atlas` |
-| Subtitle (30 chars) | `Together in the City` |
+| Subtitle (30 chars) | `See what's on. See who's going` |
 | Bundle ID | `com.chuckgerard.atlas` |
 | SKU (any string) | `atlas-ios-1` |
 | Primary language | English (U.S.) |
