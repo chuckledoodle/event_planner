@@ -207,7 +207,7 @@ export default function LoginScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-5xl font-bold tracking-widest text-[#F2F2F5]">ATLAS</Text>
           <Text className="mt-3 text-center text-sm text-[#8E8E98]">
-            Meet up with Friends or Friends of Friends. Do stuff near you.
+            Meet up with friends or friends of friends. Do stuff near you.
           </Text>
 
           <View className="mt-10 w-full max-w-sm rounded-2xl border border-white/10 bg-[#0F1523] p-6">
