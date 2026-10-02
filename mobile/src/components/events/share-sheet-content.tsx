@@ -170,92 +170,69 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
         <X size={16} color="#F2F2F5" />
       </Pressable>
 
+      {/* Layout (2026-10-01, Chuck): everything visible without scrolling.
+          Header, Friends label + search, the friend list (the only part
+          that scrolls), then the share button and the invite block, all
+          inside the sheet's fixed height. */}
+      <View className="px-5 pr-14">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Share</Text>
+        <Text numberOfLines={2} className="mt-1 text-lg font-semibold text-[#F2F2F5]">
+          {target.title}
+        </Text>
+      </View>
+
+      <Text className="mt-5 px-5 text-xs font-semibold uppercase tracking-wider text-[#52525C]">Friends on Our Atlas</Text>
+      <View className="mx-5 mt-3 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
+        <Search size={14} color="#8E8E98" />
+        <BottomSheetTextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search friends"
+          placeholderTextColor="#52525C"
+          autoCapitalize="none"
+          autoCorrect={false}
+          // text-[14px] not text-sm: a lineHeight on an iOS TextInput clips descenders (g, p).
+          className="flex-1 py-3 text-[14px] text-[#F2F2F5]"
+        />
+        {query.length > 0 ? (
+          <Pressable onPress={() => setQuery('')} hitSlop={8}>
+            <X size={14} color="#8E8E98" />
+          </Pressable>
+        ) : null}
+      </View>
+
       <BottomSheetScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}
         keyboardShouldPersistTaps="handled">
-        <View className="pr-10">
-          <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Share</Text>
-          <Text numberOfLines={2} className="mt-1 text-lg font-semibold text-[#F2F2F5]">
-            {target.title}
-          </Text>
-        </View>
-
-        {EXTERNAL_EVENT_SHARE_ENABLED ? (
-          <View className="mt-5 border-b border-white/10 pb-5">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Invite someone not on Our Atlas</Text>
-            <Pressable
-              onPress={handleNativeShare}
-              disabled={nativeBusy}
-              className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-[#3B7DD8]/40 bg-[#3B7DD8]/10 px-4 py-3 active:opacity-70 disabled:opacity-40">
-              {nativeBusy ? (
-                <ActivityIndicator color="#F2F2F5" />
-              ) : (
-                <>
-                  <Share2 size={15} color="#F2F2F5" />
-                  <Text className="text-sm font-semibold text-[#F2F2F5]">Share invite link</Text>
-                </>
-              )}
-            </Pressable>
-            <Text className="mt-2 text-center text-[11px] text-[#52525C]">
-              Messages, mail, copy, or any app. They’ll see the event, that you invited them, and who’s going.
-            </Text>
+        {friends === null ? (
+          <View className="py-6">
+            <ActivityIndicator color="#8E8E98" />
           </View>
-        ) : null}
-
-        <Text className="mt-5 text-xs font-semibold uppercase tracking-wider text-[#52525C]">Friends on Our Atlas</Text>
-        <View className="mt-3 flex-row items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
-          <Search size={14} color="#8E8E98" />
-          <BottomSheetTextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search friends"
-            placeholderTextColor="#52525C"
-            autoCapitalize="none"
-            autoCorrect={false}
-            // text-[14px] not text-sm: a lineHeight on an iOS TextInput clips descenders (g, p).
-            className="flex-1 py-3 text-[14px] text-[#F2F2F5]"
-          />
-          {query.length > 0 ? (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
-              <X size={14} color="#8E8E98" />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View className="mt-4">
-          {friends === null ? (
-            <View className="py-6">
-              <ActivityIndicator color="#8E8E98" />
-            </View>
-          ) : friends.length === 0 ? (
-            <Text className="py-4 text-center text-sm text-[#52525C]">
-              You don&apos;t have any friends yet. Add some from your Profile.
-            </Text>
-          ) : filtered.length === 0 ? (
-            <Text className="py-4 text-center text-sm text-[#52525C]">
-              No friends match &quot;{query}&quot;.
-            </Text>
-          ) : (
-            <View className="gap-1.5">
-              {filtered.map((f) => (
-                <FriendRow
-                  key={f.id}
-                  friend={f}
-                  selected={selected.has(f.id)}
-                  shared={alreadyShared.has(f.id)}
-                  rsvp={rsvpByFriend[f.id] ?? null}
-                  onToggle={() => toggle(f.id)}
-                />
-              ))}
-            </View>
-          )}
-        </View>
-
+        ) : friends.length === 0 ? (
+          <Text className="py-4 text-center text-sm text-[#52525C]">
+            You don&apos;t have any friends yet. Add some from your Profile.
+          </Text>
+        ) : filtered.length === 0 ? (
+          <Text className="py-4 text-center text-sm text-[#52525C]">
+            No friends match &quot;{query}&quot;.
+          </Text>
+        ) : (
+          <View className="gap-1.5">
+            {filtered.map((f) => (
+              <FriendRow
+                key={f.id}
+                friend={f}
+                selected={selected.has(f.id)}
+                shared={alreadyShared.has(f.id)}
+                rsvp={rsvpByFriend[f.id] ?? null}
+                onToggle={() => toggle(f.id)}
+              />
+            ))}
+          </View>
+        )}
       </BottomSheetScrollView>
 
-      {/* Pinned below the list so it's visible without scrolling, however
-          long the friend list is (2026-10-01, Chuck). */}
       <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) }}>
         <Pressable
           onPress={handleShare}
@@ -280,6 +257,28 @@ export default function ShareSheetContent({ target, onClose }: { target: ShareTa
             </Text>
           )}
         </Pressable>
+
+        {EXTERNAL_EVENT_SHARE_ENABLED ? (
+          <View className="mt-4 border-t border-white/10 pt-4">
+            <Text className="text-xs font-semibold uppercase tracking-wider text-[#52525C]">Invite someone not on Our Atlas</Text>
+            <Pressable
+              onPress={handleNativeShare}
+              disabled={nativeBusy}
+              className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-[#3B7DD8]/40 bg-[#3B7DD8]/10 px-4 py-3 active:opacity-70 disabled:opacity-40">
+              {nativeBusy ? (
+                <ActivityIndicator color="#F2F2F5" />
+              ) : (
+                <>
+                  <Share2 size={15} color="#F2F2F5" />
+                  <Text className="text-sm font-semibold text-[#F2F2F5]">Share invite link</Text>
+                </>
+              )}
+            </Pressable>
+            <Text className="mt-2 text-center text-[11px] text-[#52525C]">
+              Messages, mail, copy, or any app. They’ll see the event, that you invited them, and who’s going.
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );
