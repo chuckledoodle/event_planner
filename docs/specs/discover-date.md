@@ -4,7 +4,7 @@ Status: **merged to main (PR #40, 2026-10-01)**. Migration on dev + prod. Web li
 
 ## What ships now
 - Settings → Our Atlas → last row: "Discover Date mode" toggle + ⓘ explainer (spec copy). No "Remove dating profile" (dropped 2026-10-01); off = pause, row kept.
-- First enable: opt-in → filters (birth year, I am, show me, age range) with inline "going live soon" banner. Finish = toggle on. Dismiss = nothing saved.
+- First enable, one modal, three screens: opt-in (explainer + "not live yet" blurb) → Me (year born, gender) → Dating Preferences (genders, ages). Finish = toggle on. Close = nothing saved. (Two-step layout 2026-10-01; mock: claude.ai/artifact/7mL4CnsbEghXBgmdQE5CTo.)
 - Toggle off = pause (`enabled=false`, filters kept). Row deleted only with the account (cascade).
 - Date tab (native `heart.fill`, web `Heart`) between Discover and My Plans, only while enabled. Shows 6 template cards + "Not live yet" banner; Pass / Interested / Going disabled.
 - Status line under the toggle while gated: "Going live soon. We'll let you know when Discover Date opens."
@@ -15,7 +15,7 @@ Status: **merged to main (PR #40, 2026-10-01)**. Migration on dev + prod. Web li
 - `DISCOVER_DATE_LIVE = false` in `lib/features.ts` is the gate until a server-side pool check exists.
 
 ## Decisions (2026-10-01, Chuck)
-- Own age = birth year only. Genders = Woman / Man / Non-binary; "show me" multi-select. Tab order Friends · Discover · Date · My Plans · Profile, web included. Live-soon notice = inline banner on filters step. No waitlist count shown; no "On the list" phrasing.
+- Own age = birth year only. Genders = Woman / Man / Non-binary; "show me" multi-select. Tab order Friends · Discover · Date · My Plans · Profile, web included. Live-soon notice = on the opt-in screen only (moved off the filter steps 2026-10-01). Section names: Me / Dating Preferences; labels Gender, Genders, Ages. No waitlist count shown; no "On the list" phrasing.
 
 ## Deferred
 RFD ranking, pool rules (contact exclusion via mutual-contact edges, FoF toggle UI — column exists), gate threshold + server-side gate, push to waitlisted users, deck cadence + exploration slots, post-event prompt. See spec in PR / chat (2026-10-01).
