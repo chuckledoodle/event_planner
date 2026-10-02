@@ -14,10 +14,11 @@ import { supabase } from './supabase';
 
 export type Gender = 'woman' | 'man' | 'non_binary';
 
-export const GENDER_OPTIONS: { value: Gender; label: string }[] = [
-  { value: 'woman', label: 'Woman' },
-  { value: 'man', label: 'Man' },
-  { value: 'non_binary', label: 'Non-binary' },
+// `label` for the user's own gender, `plural` for who they want to match.
+export const GENDER_OPTIONS: { value: Gender; label: string; plural: string }[] = [
+  { value: 'woman', label: 'Woman', plural: 'Women' },
+  { value: 'man', label: 'Man', plural: 'Men' },
+  { value: 'non_binary', label: 'Non-binary', plural: 'Non-binary' },
 ];
 
 export const MIN_AGE = 18;
