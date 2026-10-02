@@ -23,7 +23,11 @@ import { useSession } from '@/lib/auth';
 
 const EVENT_SNAPS = ['45%', '90%'];
 const FRIEND_SNAPS = ['85%'];
-const SHARE_SNAPS = ['55%', '90%'];
+// Share sheet: one tall detent and no dynamic sizing. Its layout is a
+// fixed header, a scrolling friend list, and a fixed button + invite block;
+// dynamic sizing would add the list's content height as a detent and open
+// the sheet at that, hiding the fixed block below (2026-10-01).
+const SHARE_SNAPS = ['85%'];
 
 export function SheetsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
@@ -181,6 +185,7 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
             accessible={false}
             ref={shareSheetRef}
             snapPoints={SHARE_SNAPS}
+            enableDynamicSizing={false}
             enablePanDownToClose
             onDismiss={() => {
               shareUp.current = false;
