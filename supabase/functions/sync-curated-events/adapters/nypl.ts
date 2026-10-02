@@ -14,12 +14,19 @@
 // -created (newest first) with a JSON:API filter on future occurrence dates.
 // For each event, expand its date children to per-occurrence rows in the
 // requested window and drop kids/teen programming before returning.
+//
+// Chunked (2026-10-02): one invocation fetches PAGES_PER_RUN pages starting
+// at page[offset] = chunk * PAGES_PER_RUN * pageSize, then reports hasMore
+// through opts.pagination; the runner queues the next chunk as a separate
+// request. A single request walking all 20 pages (650 candidates) hit the
+// 150s idle timeout on the 2026-10-02 prod pass.
 
 import type { Candidate, ClassifyCandidate, NormalizedEvent, FetchOptions } from '../types.ts'
 
 const JSONAPI_BASE = 'https://drupal.nypl.org/jsonapi'
 const DEFAULT_PAGE_SIZE = 50
-const MAX_PAGES = 20                              // hard safety cap
+const MAX_PAGES = 20                              // hard safety cap, across all chunks
+const PAGES_PER_RUN = 4                           // pages per invocation (~200 events)
 const USER_AGENT = 'EventPlannerBot/1.0 (+contact via app)'
 
 // Deterministic pre-LLM drops keyed on NYPL's own taxonomies. Titles and
@@ -42,6 +49,7 @@ type JsonApiRelData = { data: JsonApiRelRef | JsonApiRelRef[] }
 
 type NyplLibrary = {
   id: string
+  type: string
   attributes: {
     title: string
     field_as_address: {
@@ -56,6 +64,7 @@ type NyplLibrary = {
 
 type NyplDateEvent = {
   id: string
+  type: string
   attributes: {
     field_event_date: {
       value: string        // ISO UTC
@@ -67,6 +76,7 @@ type NyplDateEvent = {
 
 type NyplParagraphLocation = {
   id: string
+  type: string
   attributes: {
     field_ts_external_location?: string | null
     field_bool_both_locations?: boolean
@@ -215,9 +225,16 @@ export async function fetchNyplEvents(opts: FetchOptions): Promise<Candidate[]> 
     'field_erm_audience_interest',
   ].join(','))
 
-  const maxPages = opts.maxPages ?? MAX_PAGES
+  // opts.maxPages (?test=true) caps this invocation; otherwise one chunk.
+  const chunk = opts.pagination?.page ?? 0
+  const pagesThisRun = opts.maxPages ?? PAGES_PER_RUN
+  const firstPage = chunk * PAGES_PER_RUN
+  const pagesLeftInCap = Math.max(0, MAX_PAGES - firstPage)
+  const maxPages = Math.min(pagesThisRun, pagesLeftInCap)
+  if (firstPage * pageSize > 0) params.set('page[offset]', String(firstPage * pageSize))
+
   const out: NormalizedEvent[] = []
-  let url: string | null = `${JSONAPI_BASE}/node/event?${params.toString()}`
+  let url: string | null = maxPages > 0 ? `${JSONAPI_BASE}/node/event?${params.toString()}` : null
   let pageCount = 0
 
   while (url && pageCount < maxPages) {
@@ -248,6 +265,11 @@ export async function fetchNyplEvents(opts: FetchOptions): Promise<Candidate[]> 
     }
 
     url = page.links?.next?.href ?? null
+  }
+
+  // More pages at the source, and the cap allows another chunk.
+  if (opts.pagination && url && pageCount === maxPages && firstPage + pageCount < MAX_PAGES) {
+    opts.pagination.hasMore = true
   }
 
   return out.map<ClassifyCandidate>((event) => ({

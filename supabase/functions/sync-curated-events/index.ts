@@ -8,6 +8,8 @@
 //                     this form, so the source list lives only in sources.ts
 //                     (the old cron carried its own copy and silently missed
 //                     four sources added later).
+//   ?page=N           Chunk index for a paging source (NYPL); the runner
+//                     queues N+1 itself while the source has more.
 //   ?test=true        Cap each adapter to a single page + small page size.
 //
 // This stage only fetches sources and writes candidates to
@@ -24,6 +26,11 @@ Deno.serve(async (req) => {
   const test = url.searchParams.get('test') === 'true'
   const refresh = url.searchParams.get('refresh') === 'true'
   const sourceParam = url.searchParams.get('source')
+  const pageParam = url.searchParams.get('page')
+  const page = pageParam === null ? undefined : Number(pageParam)
+  if (page !== undefined && (!Number.isInteger(page) || page < 0)) {
+    return json({ error: `bad page '${pageParam}'` }, 400)
+  }
 
   const all = enabledSources()
   if (!sourceParam) return fanOut(all, { test, refresh })
@@ -32,7 +39,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const result: RunFetchResult = await runFetch({ sources: [sourceParam as EventSource], test, refresh })
+    const result: RunFetchResult = await runFetch({ sources: [sourceParam as EventSource], test, refresh, page })
     return json(result)
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500)

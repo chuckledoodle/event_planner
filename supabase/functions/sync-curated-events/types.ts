@@ -81,6 +81,7 @@ export type FetchStats = {
   candidates_enqueued: number       // net-new writes to the queue
   candidates_deduped: number        // already present in queue or events
   errors: string[]                  // per-source fetch failures
+  next_page?: number                // set when this run queued another chunk
 }
 
 // ---------- process-stage stats ---------- //
@@ -105,6 +106,11 @@ export type FetchOptions = {
   maxPages?: number                 // caps pagination; used by ?test=true
   pageSize?: number                 // overrides adapter's default page size
   errorSink?: string[]              // adapters push per-event fetch errors here
+  // Chunked fetch for heavy sources (NYPL). `page` is the chunk index the
+  // runner is on; an adapter that pages sets `hasMore` when the source had
+  // more past its chunk, and the runner queues the next chunk as its own
+  // invocation (one request can't finish NYPL inside the 150s idle limit).
+  pagination?: { page: number; hasMore: boolean }
 }
 
 export type Adapter = (opts: FetchOptions) => Promise<Candidate[]>
