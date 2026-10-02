@@ -56,12 +56,7 @@ export default function DatingModeToggle({ userId }: Props) {
       ) : null}
       {error ? <Text className="mt-1.5 text-xs text-red-400">{error}</Text> : null}
 
-      <DatingExplainerSheet
-        visible={explainerOpen}
-        onClose={() => setExplainerOpen(false)}
-        userId={userId}
-        hasProfile={!!profile}
-      />
+      <DatingExplainerSheet visible={explainerOpen} onClose={() => setExplainerOpen(false)} />
       <DatingOptInSheet
         visible={optInOpen}
         onClose={() => setOptInOpen(false)}
