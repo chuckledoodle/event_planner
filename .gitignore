@@ -58,3 +58,6 @@ tests/integration/.cast.json
 
 # Maestro run artifacts (logs contain env values)
 tests/maestro/out/
+
+# prod ops backups (scripts/prod/purge-*.sh)
+scripts/prod/backups/

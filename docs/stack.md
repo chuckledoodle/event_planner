@@ -63,11 +63,18 @@ vercel logs <deployment-url>      # Live logs
 
 ## Migration workflow
 1. Write SQL in `supabase/migrations/<timestamp>_name.sql`
-2. `supabase link --project-ref ikakeopprtfcvoyyxxkn` (dev)
-3. `supabase db push` — verify
-4. `supabase link --project-ref pctwlpxzqyyxwqearegz` (prod)
-5. `supabase db push`
-6. Commit migration file
+2. Dev stays linked (`ikakeopprtfcvoyyxxkn`): `supabase db push` — verify
+3. Commit, PR, merge
+4. Prod, only when Chuck says "prod": `bash scripts/prod/apply-migration.sh supabase/migrations/<file>.sql`
+   (Management API; never `supabase link` to prod). Edge functions: `supabase functions deploy <fn> --project-ref pctwlpxzqyyxwqearegz`, one per call.
+
+## Prod ops scripts (`scripts/prod/`)
+Management API + pg_net, token from `.env.local`; see `_lib.sh`. Run from the repo root.
+- `run-crons-once.sh` — one pass of the paused syncs (TM, NYC.gov, NY Cares, seeded, curated fan-out incl. NYPL chunks), then drains the LLM queue. ~10 min. `SKIP_DRAIN=1` to stop after the syncs.
+- `purge-1-count-backup.sh` then `purge-2-delete.sh` — the purge cron by hand (failed_permanent > 30 days). Step 1 counts + backs up to `scripts/prod/backups/` (gitignored); step 2 refuses without a matching same-day backup.
+- `users.sh` — list users with last seen, friends, RSVPs, dating opt-in.
+- `apply-migration.sh <file>` — apply + record one migration on prod.
+`SUPABASE_PROJECT_REF=ikakeopprtfcvoyyxxkn bash scripts/prod/users.sh` points a read-only script at dev.
 
 ## Deploy workflow
 - **Web**: commit + `git push origin main` → Vercel builds the Expo Web export (~4–7 min; slower than the old Next.js build because it installs `mobile/` deps + runs `expo export`). Rollback = Vercel Instant Rollback.
