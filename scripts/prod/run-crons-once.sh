@@ -11,13 +11,13 @@ source "$(dirname "$0")/_lib.sh"
 
 echo "== 1. firing syncs"
 declare -a SYNCS=(sync-ticketmaster sync-nyc-events sync-new-york-cares sync-atlas-seeded-events)
-declare -A IDS
-for fn in "${SYNCS[@]}"; do IDS[$fn]=$(fire_fn "$fn" 300000); echo "  $fn id=${IDS[$fn]}"; done
+declare -a IDS=()   # parallel to SYNCS (macOS bash 3.2 has no declare -A)
+for fn in "${SYNCS[@]}"; do id=$(fire_fn "$fn" 300000); IDS+=("$id"); echo "  $fn id=$id"; done
 FAN_ID=$(fire_fn sync-curated-events 300000); echo "  sync-curated-events (fan-out) id=$FAN_ID"
 
 echo "== 2. sync responses"
-for fn in "${SYNCS[@]}"; do
-  res=$(wait_for "${IDS[$fn]}" 300); echo "  $fn: ${res%%|*} ${res#*|}" | cut -c1-230
+for i in "${!SYNCS[@]}"; do
+  fn=${SYNCS[$i]}; res=$(wait_for "${IDS[$i]}" 300); echo "  $fn: ${res%%|*} ${res#*|}" | cut -c1-230
 done
 res=$(wait_for "$FAN_ID" 120); echo "  fan-out: ${res%%|*} ${res#*|}" | cut -c1-120
 

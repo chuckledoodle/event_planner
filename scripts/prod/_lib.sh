@@ -22,7 +22,9 @@ q() {
 
 # jpy <json> <python>  : runs python with r = parsed JSON. Quote the python
 # in single quotes; use double quotes inside it.
-jpy() { J="$1" python3 -c "import json,os; r=json.loads(os.environ['J']); $2"; }
+jpy() { J="$1" python3 -c "import json,os,sys; r=json.loads(os.environ['J'])
+if isinstance(r, dict): sys.exit('prod API returned an error instead of rows: ' + json.dumps(r)[:500])
+$2"; }
 
 # fire_fn <edge-function> [timeout_ms] -> pg_net request id
 fire_fn() {
